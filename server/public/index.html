@@ -1363,7 +1363,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.2";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.3";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4428,7 +4428,6 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.2";
   }
   /* Restguthaben in Prozent (aufgerundet, damit „0 %“ erst bei wirklich leerem Guthaben erscheint) */
   function pct(a) { return a && a.limit ? Math.max(0, Math.min(100, Math.ceil(a.left / a.limit * 100))) : 0; }
-  function euro(x) { return (Math.round((x || 0) * 100) / 100).toFixed(2).replace('.', ',') + '\u00a0€'; }
   function fmtId(id) { return String(id || '').toUpperCase().replace(/(.{4})(?=.)/g, '$1-'); }
   function iosBrowser() {
     var nav = g.navigator || {};
@@ -5914,7 +5913,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.2";
     root.appendChild(learn);
 
     var data;
-    if (S.server && S.isOwner()) data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Gerät'),
+    if (S.server && S.isOwner()) data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Daten'),
+      h('p', { class: 'muted small' }, 'Deine Karten und dein Lernstand liegen auf diesem Gerät und in deinem Konto auf dem Server.'),
       h('button', { class: 'btn', id: 'signout', onclick: function () {
         ask('Auf diesem Gerät abmelden?', 'Deine Karten bleiben auf dem Server. Auf diesem Gerät wird alles entfernt; mit deinem Zugangscode meldest du dich wieder an.', 'Abmelden').then(function (y) {
           if (!y) return;
@@ -5951,9 +5951,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.2";
     var p = h('section', { class: 'panel', id: 'acct-panel' }, h('p', { class: 'eyebrow' }, 'Konto')), a = app.account, info = S.syncInfo, owner = S.isOwner();
     if (!app.accountAsked) { app.accountAsked = true; refreshAccount(); }
     if (owner) {
-      p.appendChild(h('p', null, 'Dein eigenes Konto, ohne Limit.'));
-      if (a && a.pool) p.appendChild(h('p', { class: 'muted small', id: 'pool' }, 'Alle anderen zusammen in diesem Monat: ' + euro(a.pool.spent) + ' von ' + euro(a.pool.limit) + '.'));
-      p.appendChild(adminList());
+      p.appendChild(h('p', { class: 'bal' }, h('strong', { id: 'bal-left' }, 'Unbegrenzt'), h('span', { class: 'muted' }, ' Guthaben')));
+      p.appendChild(h('p', { class: 'muted small' }, 'Das Guthaben brauchst du für Importe und Beispielsätze. Lernen kostet nichts.'));
     } else if (a && a.limit != null) {
       var frac = a.limit ? Math.max(0, Math.min(1, a.left / a.limit)) : 0;
       p.appendChild(h('p', { class: 'bal' }, h('strong', { id: 'bal-left' }, pct(a) + ' %'), h('span', { class: 'muted' }, ' Guthaben übrig')));
@@ -5972,33 +5971,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.2";
         S.srv('/api/account/code', {}).then(function (r) { app.xfer = { code: r.code, minutes: r.minutes, exp: Date.now() + r.minutes * 60e3 }; render(); }, function (er) { toast(er.message, 5000); render(); });
       } }, 'Auf anderem Gerät nutzen'),
       h('button', { class: owner ? 'btn wide' : 'btn', type: 'button', id: 'srv-sync', onclick: function (e) { e.currentTarget.disabled = true; S.syncNow().then(function () { toast('Gesichert.'); refreshAccount(); render(); }, function (er) { toast(er.message, 5000); render(); }); } }, 'Jetzt sichern')));
-    if (owner && g.location.origin !== S.server.url) {
-      var host = S.server.url.replace(/^https?:\/\//, '');
-      p.appendChild(h('p', { class: 'muted small', id: 'srv-move' }, 'Tipp: Die App läuft direkt auf deinem Server: ',
-        h('a', { href: S.server.url + '/', target: '_blank', rel: 'noopener', style: 'color:var(--accent)' }, host), '. Öffne sie dort in Safari, lege sie auf den Home-Bildschirm und melde dich mit deinem Zugangscode an.'));
-    }
     return p;
-  }
-  /* Nur für den Besitzer: alle Konten, Guthaben erhöhen */
-  function adminList() {
-    var box = h('details', { class: 'admin', id: 'admin', open: app.adminOpen ? '' : null, ontoggle: function (e) {
-      app.adminOpen = e.currentTarget.open;
-      if (app.adminOpen && !app.admin) loadAdmin();
-    } }, h('summary', null, 'Konten der anderen'));
-    var ad = app.admin;
-    if (!ad) box.appendChild(h('p', { class: 'muted small' }, 'Lade …'));
-    else if (ad.err) box.appendChild(h('p', { class: 'muted small' }, ad.err.message));
-    else if (!ad.accounts.length) box.appendChild(h('p', { class: 'muted small' }, 'Noch hat niemand sonst ein Konto.'));
-    else ad.accounts.forEach(function (x) {
-      var decks = Math.max(0, (x.docs || 0) - 1);
-      box.appendChild(h('div', { class: 'arow' },
-        h('div', { class: 'stack-xs' }, h('strong', { class: 'mono' }, fmtId(x.id)),
-          h('span', { class: 'muted small' }, euro(x.spent) + ' von ' + euro(x.limit) + ' · ' + plural(decks, 'Deck', 'Decks') + ' · zuletzt ' + agoText(x.seen)))));
-    });
-    return box;
-  }
-  function loadAdmin() {
-    S.srv('/api/admin/accounts').then(function (r) { app.admin = r; }, function (e) { app.admin = { err: e }; }).then(function () { if (app.route === 'optionen') render(); });
   }
   function pushPanel() {
     var p = h('section', { class: 'panel', id: 'push-panel' }, h('p', { class: 'eyebrow' }, 'Erinnerungen'));
