@@ -1283,6 +1283,14 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       '6. Prüfe jede Form auf ' + NAME + ': ' + P.check + '.',
       ask7
     ];
+    var check = [
+      'SPRACHPRÜFUNG (zuerst)',
+      'Das Deck ist für ' + NAME + '. Stell zuerst fest, welche Fremdsprache das Material lehrt; Erklärungen und Übersetzungen auf Deutsch oder Englisch zählen nicht. ' +
+      'Lehrt das Material keine ' + NAME + 'kenntnisse, sondern eine andere Sprache, gib ausschließlich diese eine Zeile aus und sonst nichts: ' +
+      '{"k":"falsche_sprache","code":"<ISO-639-1-Code der Sprache des Materials>","name":"<Name dieser Sprache auf Deutsch>"}. ' +
+      'Enthält das Material Teile in mehreren Fremdsprachen, nimm nur die Teile auf ' + NAME + '.',
+      ''
+    ];
     var lines = [
       'Du bist ein erfahrener ' + P.teacher + ' und erstellst Lernkarten für eine Karteikarten-App mit Wiederholsystem.',
       'Die lernende Person spricht ' + L + ' und lernt ' + NAME + ' (Niveau ' + lv + ').',
@@ -1292,7 +1300,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       'Erzeuge daraus Lernkarten, mit denen man nicht nur Wörter lernt, sondern die Struktur der Sprache versteht: ' + (P.focus || 'Genus und Artikel, Konjugation, Satzbau, Regeln und ihre Ausnahmen') + '.',
       '',
       'SO GEHST DU VOR'
-    ].concat(steps).concat([''], levelGuide(lv, P, LG)).concat([
+    ].concat(steps).concat([''], check, levelGuide(lv, P, LG)).concat([
       '',
       'UMFANG',
       amount,
@@ -1335,7 +1343,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -3428,7 +3436,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
      o: {key, model, lang, kinds, amount, signal, onProgress({job, jobs, cards, phase})}
      Ergebnis: {cards, records, bad, usage, truncated} */
   S.runImport = function (jobs, o) {
-    var seen = {}, cards = [], records = [], bad = 0, usage = { input: 0, output: 0 }, truncated = false;
+    var seen = {}, cards = [], records = [], bad = 0, usage = { input: 0, output: 0 }, truncated = false, wrong = null;
     var idx = 0;
 
     function prepImages(job) {
@@ -3467,10 +3475,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
         function finish(res) {
           var parsed = S.parseRecords(res.text);
           bad += parsed.bad;
+          if (res.usage) { usage.input += res.usage.input; usage.output += res.usage.output; }
+          var w = parsed.records.filter(function (x) { return x && /^falsche[_ ]?sprache$/i.test(String(x.k || '')); })[0];
+          if (w && String(w.code || '').toLowerCase() !== o.tl) { wrong = { code: String(w.code || '').toLowerCase().slice(0, 3), name: String(w.name || '').slice(0, 40) }; return; }
           var fresh = S.cardsFromRecords(parsed.records, o.lang, seen, o.tl);
           records = records.concat(parsed.records);
           cards = cards.concat(fresh);
-          if (res.usage) { usage.input += res.usage.input; usage.output += res.usage.output; }
           if (o.onProgress) o.onProgress({ job: idx + 1, jobs: jobs.length, name: job.name, cards: cards, round: round });
           if (res.truncated) {
             if (round < 2 && parsed.records.length) return runJob(job, round + 1, true);
@@ -3503,7 +3513,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
     }
 
     function next() {
-      if (idx >= jobs.length) return { cards: cards, records: records, bad: bad, usage: usage, truncated: truncated };
+      if (wrong || idx >= jobs.length) return { cards: wrong ? [] : cards, records: records, bad: bad, usage: usage, truncated: truncated, wrong: wrong };
       return runJob(jobs[idx], 0, false).then(function () { idx++; return next(); });
     }
     return Promise.resolve().then(next);
@@ -5564,6 +5574,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
         onchange: function (e) { onFiles(e.target.files); e.target.value = ''; } })));
     if (imp.busy) root.appendChild(h('div', { class: 'rowflex' }, h('span', { class: 'spinner' }), h('span', null, 'Datei wird gelesen …')));
     imp.errors.forEach(function (e) { root.appendChild(h('div', { class: 'note bad', role: 'alert' }, e)); });
+    if (imp.wrongLang) root.appendChild(wrongLangNote(imp));
     if (imp.error) {
       root.appendChild(h('div', { class: 'note bad', role: 'alert' }, h('strong', null, imp.error.message || 'Fehler'), imp.error.detail ? h('span', { class: 'detail' }, imp.error.detail) : null));
     }
@@ -5603,18 +5614,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
       opts.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'target' }, 'Ziel')), sel));
       if (imp.target === 'new') opts.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'dname' }, 'Name des Decks')),
         h('input', { class: 'inp', id: 'dname', value: imp.name, oninput: function (e) { imp.name = e.target.value; } })));
-      // Sprache (nur bei neuem Deck wählbar) und Niveau
-      var tlSel = langSelect('tl', imp.tl, function (v) {
-        imp.tl = v; app.meta.settings.importTl = v; saveMeta();
-        if (!S.LANGS[v]) prepareLang(v); else render();
-      }, imp.target !== 'new');
+      // Sprache: vom Deck bzw. vom Konto; passt das Material nicht dazu, meldet sich der Import (falsche_sprache)
       if (!S.langListCache && S.server) S.langList().then(function () { if (app.route === 'import' && app.imp === imp) render(); }, function () { /* nur eingebaute */ });
       var lvSel = h('select', { class: 'sel', id: 'level', onchange: function (e) { imp.level = e.target.value; if (imp.target === 'new') { app.meta.settings.importLevel = imp.level; saveMeta(); } render(); } },
         S.LEVELS.map(function (k) { return h('option', { value: k }, LEVEL_TXT[k]); }));
       lvSel.value = imp.level;
-      opts.appendChild(h('div', { class: 'row2' },
-        h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'tl' }, 'Sprache')), tlSel),
-        h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'level' }, 'Niveau')), lvSel)));
+      opts.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'level' }, 'Niveau'), h('span', { class: 'fsub fmean', id: 'imp-lang' }, 'Sprache: ' + langName(imp.tl))), lvSel));
       if (S.levelRank(imp.level) >= 2) opts.appendChild(h('p', { class: 'muted small', id: 'level-note' }, S.levelRank(imp.level) >= 3
         ? 'Ab ' + imp.level + ': Zeiten und Modi, Umformungen, feste Wendungen und Erklärungen auf ' + S.LANG(imp.tl).de + ' („Welches Wort ist gemeint?“).'
         : 'Ab B1: mehrere Zeiten, Umformungen und feste Wendungen statt Grundlagen.'));
@@ -5677,7 +5682,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
       return Object.assign({}, m, { blocks: m.blocks.map(function (b) { return { text: b.text, images: [] }; }) });
     });
     var jobs = S.planJobs(mats);
-    imp.step = 'running'; imp.error = null; imp.ctl = new AbortController();
+    imp.step = 'running'; imp.error = null; imp.wrongLang = null; imp.ctl = new AbortController();
     var lock = null;   // Bildschirm wach halten, damit iOS die Anfrage nicht unterbricht
     try { if (g.navigator.wakeLock) g.navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {}); } catch (e) { /* egal */ }
     function unlock() { try { if (lock) lock.release(); } catch (e) { /* egal */ } lock = null; }
@@ -5689,8 +5694,14 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
       onProgress: function (p) { imp.prog = p; paintProgress(); }
     }).then(function (res) {
       unlock();
+      if (res.wrong && res.wrong.code !== imp.tl) {
+        imp.step = 'pick'; imp.wrongLang = res.wrong; imp.usage = res.usage;
+        if (app.route === 'import') render(); else toast('Das Material passt nicht zur Sprache des Decks. Sieh im Import nach.', 5000);
+        refreshAccount(function () { /* still */ });
+        return;
+      }
       takeCards(imp, res.cards); imp.usage = res.usage; imp.truncated = res.truncated; imp.bad = res.bad;
-      if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Aus dem Material sind keine verwertbaren Karten entstanden.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal oder wähle ein anderes Modell.') }; }
+      if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Aus dem Material sind keine verwertbaren Karten entstanden.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal, gern mit einem besser lesbaren Foto oder einer anderen Datei.') }; }
       else imp.step = 'review';
       if (app.route === 'import') render(); else toast(imp.cards.length + ' neue Karten sind fertig. Sieh sie dir im Import an.', 5000);
       refreshAccount(function () { /* still */ });
@@ -5702,6 +5713,19 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
       else { imp.step = 'pick'; imp.error = err && err.code === 'cancelled' ? null : (err || { message: 'Unbekannter Fehler.' }); }
       if (app.route === 'import') render();
     });
+  }
+  /* Das Material ist in einer anderen Sprache als das Deck: nichts importieren, neues Deck in der richtigen Sprache anbieten */
+  function wrongLangNote(imp) {
+    var wl = imp.wrongLang, name = S.LANGS[wl.code] ? S.LANGS[wl.code].de : (S.langListCache || []).some(function (l) { return l.code === wl.code; }) ? langName(wl.code) : (wl.name || wl.code);
+    var d = imp.target !== 'new' ? deckById(imp.target) : null;
+    return h('div', { class: 'note warn', id: 'wrong-lang', role: 'alert' },
+      h('strong', null, 'Das Material ist auf ' + name + ', nicht auf ' + langName(imp.tl) + '.'),
+      h('span', null, 'Es wurden keine Karten erzeugt' + (d ? ', „' + d.name + '“ bleibt unverändert.' : '.')),
+      /^[a-z]{2,3}$/.test(wl.code) ? h('button', { class: 'btn primary', type: 'button', id: 'wrong-lang-go', style: 'align-self:flex-start', onclick: function () {
+        imp.wrongLang = null; imp.target = 'new'; imp.tl = wl.code; imp.level = imp.level || 'A1';
+        app.meta.settings.importTl = wl.code; saveMeta();
+        prepareLang(wl.code).then(function (ok) { if (ok && app.imp === imp) generate(); });
+      } }, 'Als neues Deck auf ' + name + ' importieren') : null);
   }
   function paintProgress() {
     var p = app.imp && app.imp.prog, a = $('prog-a'), n = $('prog-n'), l = $('prog-l');
