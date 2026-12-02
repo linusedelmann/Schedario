@@ -7,7 +7,7 @@ Mit dem Server
 - kann **jeder** Recap nutzen: Wer die Adresse öffnet und auf **Los geht’s** tippt, bekommt ein eigenes Konto mit eigenen Karten,
 - hat jedes Konto ein **Claude-Guthaben** (Standard: einmalig 1,20 €, wird nicht zurückgesetzt). Ist es aufgebraucht, geht Lernen weiter, nur Importe und Beispielsätze nicht mehr,
 - gibt es ein **Gesamtlimit** für alle Gäste zusammen (Standard: 20 € pro Monat), damit dich niemand mit vielen neuen Konten viel Geld kostet,
-- hast **du** (mit dem Zugangscode) ein Konto ohne Limit und siehst in den Optionen alle anderen Konten. Mit **+2 €** gibst du jemandem mehr Guthaben,
+- hast **du** (mit dem Zugangscode) ein Konto ohne Limit und siehst in den Optionen alle anderen Konten. Das Guthaben jedes Kontos ist immer der Wert von `GUTHABEN_EUR`,
 - liegen Karten und Lernstand auf dem Server: automatisches Backup, mehrere Geräte (zweites Gerät per 8-stelligem Code),
 - erinnert die App jeden Tag zur gewählten Uhrzeit, wenn Karten fällig sind,
 - bleibt dein Claude-API-Key auf dem Server. Niemand braucht einen eigenen.
@@ -71,7 +71,7 @@ Ebenfalls unter **Variables and Secrets**, Typ **Text**:
 
 | Name                       | Standard | Bedeutung |
 |----------------------------|----------|-----------|
-| `GUTHABEN_EUR`             | `1.2`    | Guthaben jedes Kontos (einmalig, kein Reset). Gilt auch für bestehende Konten, außer du hast deren Guthaben mit **+2 €** erhöht |
+| `GUTHABEN_EUR`             | `1.2`    | Guthaben jedes Kontos (einmalig, kein Reset). Gilt für alle Konten, auch bestehende |
 | `BUDGET_MONAT_EUR`         | `20`     | Höchstens so viel dürfen alle Gäste zusammen pro Kalendermonat verbrauchen (neu ab dem 1., 01:00 Uhr deutscher Zeit) |
 | `USD_PRO_EUR`              | `1.15`   | Umrechnung: Claude rechnet in US-Dollar ab |
 | `KONTEN_PRO_TAG`           | `4`      | So viele neue Konten pro Tag insgesamt (alle Netze zusammen) |

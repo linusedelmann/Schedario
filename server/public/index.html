@@ -1363,7 +1363,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.1";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.2";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5993,11 +5993,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.1";
       var decks = Math.max(0, (x.docs || 0) - 1);
       box.appendChild(h('div', { class: 'arow' },
         h('div', { class: 'stack-xs' }, h('strong', { class: 'mono' }, fmtId(x.id)),
-          h('span', { class: 'muted small' }, euro(x.spent) + ' von ' + euro(x.limit) + ' · ' + plural(decks, 'Deck', 'Decks') + ' · zuletzt ' + agoText(x.seen))),
-        h('button', { class: 'btn', type: 'button', 'aria-label': '2 Euro mehr für ' + fmtId(x.id), onclick: function (e) {
-          e.currentTarget.disabled = true;
-          S.srv('/api/admin/limit', { id: x.id, limit: Math.round((x.limit + 2) * 100) / 100 }).then(function () { toast('Limit jetzt ' + euro(x.limit + 2) + '.'); loadAdmin(); }, function (er) { toast(er.message, 5000); render(); });
-        } }, '+2 €')));
+          h('span', { class: 'muted small' }, euro(x.spent) + ' von ' + euro(x.limit) + ' · ' + plural(decks, 'Deck', 'Decks') + ' · zuletzt ' + agoText(x.seen)))));
     });
     return box;
   }

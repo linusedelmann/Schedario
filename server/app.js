@@ -154,9 +154,8 @@ export class Backend {
   num(name, def) { const x = parseFloat(this.env[name]); return isFinite(x) && x >= 0 ? x : def; }
   usdPerEur() { return this.num('USD_PRO_EUR', 1.15) || 1.15; }
   startCents() { return Math.round(this.num('GUTHABEN_EUR', 1.2) * 100); }
-  /* Guthaben eines Kontos in Cent: das Startguthaben (GUTHABEN_EUR, gilt auch rückwirkend), außer du hast es für das Konto selbst festgelegt.
-     Neue Konten speichern kein l. Ältere Konten mit l = 200 (die früheren 2 €) folgen ebenfalls GUTHABEN_EUR; ein anderer Wert gilt als von dir festgelegt. */
-  limitCents(acct) { return acct.lc || (acct.l != null && acct.l !== 200) ? (acct.l || 0) : this.startCents(); }
+  /* Guthaben jedes Kontos in Cent: immer GUTHABEN_EUR aus Cloudflare (einmalig, kein Reset, kein Nachladen) */
+  limitCents() { return this.startCents(); }
   poolMicro() { return Math.round(this.num('BUDGET_MONAT_EUR', 20) * this.usdPerEur() * 1e6); }
   micro(cents) { return Math.round(cents / 100 * this.usdPerEur() * 1e6); }
   eur(micro) { return micro / 1e6 / this.usdPerEur(); }
@@ -256,15 +255,6 @@ export class Backend {
       case 'GET /api/admin/accounts':
         if (!me.owner) return fail(403, 'forbidden', 'Nur für den Besitzer des Servers.');
         return ok(this.accounts());
-      case 'POST /api/admin/limit': {
-        if (!me.owner) return fail(403, 'forbidden', 'Nur für den Besitzer des Servers.');
-        const acct = typeof body.id === 'string' && /^[a-z0-9]{12}$/.test(body.id) ? db.kvGet('acct:' + body.id) : null;
-        const lim = Number(body.limit);
-        if (!acct) return fail(404, 'no_account', 'Dieses Konto gibt es nicht.');
-        if (!(lim >= 0 && lim <= 1000)) return fail(400, 'bad_limit', 'Das Limit muss zwischen 0 und 1000 € liegen.');
-        acct.l = Math.round(lim * 100); acct.lc = true; db.kvPut('acct:' + body.id, acct);
-        return ok({ ok: true, account: this.info({ u: body.id, owner: false, acct }) });
-      }
     }
     return fail(404, 'not_found', 'Unbekannt: ' + method + ' ' + path);
   }
