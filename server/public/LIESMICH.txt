@@ -32,8 +32,13 @@ Gut zu wissen
     Karte am Tag dran (z. B. nicht "amico" und "der Freund" am selben Tag).
   - Eigener Server (optional, kostenlos bei Cloudflare): Karten auf allen Geräten,
     tägliche Erinnerungen, API-Key bleibt auf dem Server. Anleitung: SERVER.md im Repo.
+  - Sprachen und Niveaus: Beim Import eines neuen Decks wählst du Italienisch oder
+    Französisch und das Niveau (A1 bis C2). Ab B1 kommen Umformungen dazu ("Setze ins
+    passé composé"), ab B2 Erklärungskarten in der Zielsprache ("Welches Wort ist
+    gemeint?"). Beispielsätze im Übersetzer passen sich dem Niveau an. Das Niveau
+    eines Decks lässt sich auf der Deck-Seite ändern; die Sprache bleibt fest.
   - Gegenteile: Zu jedem Wort mit einem gebräuchlichen Gegenteil (grande – piccolo,
-    aprire – chiudere, il giorno – la notte) entstehen Themenkarten "Gegenteile · …",
+    ouvrir – fermer, il giorno – la notte) entstehen Themenkarten "Gegenteile · …",
     gefragt in beide Richtungen. Claude liefert sie beim Import, die App ergänzt aus
     einer eingebauten Liste. Neue Gegenteile kommen beim Lernen zuerst dran.
   - Update einspielen: die neuen Dateien ins selbe Repository hochladen ("Add file" >
