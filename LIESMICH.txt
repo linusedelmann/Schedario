@@ -30,6 +30,8 @@ Gut zu wissen
   - Keine Wiederholungen: Ein Wort, das schon in irgendeinem Deck steckt, wird beim
     Import nicht noch einmal angelegt. Beim Lernen kommt pro Wort höchstens eine
     Karte am Tag dran (z. B. nicht "amico" und "der Freund" am selben Tag).
+  - Eigener Server (optional, kostenlos bei Cloudflare): Karten auf allen Geräten,
+    tägliche Erinnerungen, API-Key bleibt auf dem Server. Anleitung: SERVER.md im Repo.
   - Gegenteile: Zu jedem Wort mit einem gebräuchlichen Gegenteil (grande – piccolo,
     aprire – chiudere, il giorno – la notte) entstehen Themenkarten "Gegenteile · …",
     gefragt in beide Richtungen. Claude liefert sie beim Import, die App ergänzt aus

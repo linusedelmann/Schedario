@@ -1,0 +1,26 @@
+# Schedario-Server (Cloudflare Workers, kostenloser Plan reicht)
+# Geheimnisse NICHT hier eintragen, sondern im Cloudflare-Dashboard als „Secret“:
+#   ANTHROPIC_API_KEY  – dein Claude-API-Key
+#   ZUGANGSCODE        – ein langes Passwort (mind. 10 Zeichen), das du einmal in der App eingibst
+name = "schedario"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+keep_vars = true
+
+# Die App selbst (index.html, sw.js, …); /api/ geht immer an den Worker
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Erinnerungen: alle 15 Minuten prüfen, ob es Zeit ist
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
