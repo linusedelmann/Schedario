@@ -5,7 +5,7 @@ export const ALLOW_HEADERS = 'content-type, x-schedario-code, x-recap-token, ant
 
 function origins(env, req) {
   const own = new URL(req.url).origin;
-  return [own].concat(String(env.ORIGINS || 'https://linusedelmann.github.io').split(',').map(s => s.trim()).filter(Boolean));
+  return [own].concat(String(env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean));
 }
 function corsHeaders(req, env) {
   const o = req.headers.get('origin');

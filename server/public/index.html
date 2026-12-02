@@ -4969,7 +4969,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.1"; S.SEED = "{\"k\":\"n
       });
       list.appendChild(det);
     });
-    root.appendChild(list);
+    root.appendChild(retag(list, imp.tl || 'it'));
     root.appendChild(saveBtn);
     root.appendChild(h('button', { class: 'btn ghost', id: 'discard', onclick: function () {
       ask('Karten verwerfen?', 'Die erzeugten Karten gehen verloren.', 'Verwerfen', true).then(function (y) { if (y) { app.imp = null; render(); } });

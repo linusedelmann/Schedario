@@ -129,7 +129,7 @@ export class Backend {
     this.now = (deps && deps.now) || (() => Date.now());
     this.rand = (deps && deps.rand) || ((n) => crypto.getRandomValues(new Uint8Array(n)));
   }
-  subject() { return this.env.VAPID_SUBJECT || 'https://linusedelmann.github.io/Schedario/'; }
+  subject() { return this.env.VAPID_SUBJECT || 'https://recapquiz.org'; }
   async vapid() {
     let v = this.db.kvGet('vapid');
     if (!v) { v = await makeVapid(); this.db.kvPut('vapid', v); }
@@ -263,7 +263,7 @@ export class Backend {
   /* ---------- Konten ---------- */
   async newAccount(a) {
     const db = this.db, now = this.now(), day = new Date(now).toISOString().slice(0, 10), ip = await this.ipKey(a);
-    if ((db.kvGet('rl:new:' + day + ':' + ip) || 0) >= this.num('KONTEN_PRO_TAG_UND_NETZ', 30) || (db.kvGet('rl:new:' + day) || 0) >= this.num('KONTEN_PRO_TAG', 300))
+    if ((db.kvGet('rl:new:' + day + ':' + ip) || 0) >= this.num('KONTEN_PRO_TAG_UND_NETZ', 30) || (db.kvGet('rl:new:' + day) || 0) >= this.num('KONTEN_PRO_TAG', 4))
       return fail(429, 'too_many', 'Heute wurden schon zu viele neue Konten angelegt. Bitte morgen noch einmal versuchen.');
     this.bump('rl:new:' + day + ':' + ip, Infinity); this.bump('rl:new:' + day, Infinity);
     let id;

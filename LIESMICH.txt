@@ -1,42 +1,25 @@
 Recap – Lernkarten aus deinem Unterricht, mit Claude
 ================================================
 
-Inhalt dieses Ordners
-  index.html             die komplette App (läuft auch allein)
-  sw.js                  macht die App offline startfähig
-  manifest.webmanifest   Name und Icon für den Home-Bildschirm
-  icon-180.png, icon-512.png
+Recap läuft unter https://recapquiz.org (Cloudflare Worker „schedario“).
 
-So kommt die App aufs iPhone (einmalig, ca. 10 Minuten)
-  1. Auf github.com anmelden, "New repository" wählen, Name z. B. "schedario",
-     Sichtbarkeit "Public", "Create repository".
-  2. Im neuen Repository auf "uploading an existing file" klicken, alle fünf
-     Dateien aus diesem Ordner hineinziehen, "Commit changes".
-  3. Settings > Pages > "Deploy from a branch", Branch "main", Ordner "/ (root)",
-     "Save". Nach etwa einer Minute steht dort die Adresse:
-     https://DEIN-NAME.github.io/schedario/
-  4. Diese Adresse auf dem iPhone in Safari öffnen, auf "Teilen" tippen,
+Inhalt dieses Repos
+  server/                der Server (Cloudflare Worker)
+  server/public/         die App selbst: index.html, sw.js, manifest.webmanifest, Icons
+  SERVER.md              Einrichtung des Servers, Limits, Fehlerbehebung
+
+So kommt die App aufs iPhone
+  1. https://recapquiz.org in Safari öffnen, auf "Teilen" tippen,
      "Zum Home-Bildschirm" wählen.
-  5. In der App unter "Optionen" den Claude-API-Key eintragen und
-     "Speichern und testen" antippen.
-     Den Key gibt es in der Claude Console: https://platform.claude.com/settings/keys
+  2. Die App vom Home-Bildschirm öffnen und "Los geht's" antippen
+     (oder als Besitzer: "Ich habe einen Code").
 
 Gut zu wissen
-  - Die Seite ist öffentlich erreichbar, enthält aber weder deinen Key noch deine
-    Karten. Beides liegt nur auf deinem Gerät.
-  - Karten und Lernstand liegen im Speicher des Browsers. Unter "Optionen" kannst
-    du ein Backup exportieren und auf einem anderen Gerät laden.
-  - Lernen geht offline. Für den Import braucht die App Internet.
+  - Karten und Lernstand liegen auf dem Server und auf dem Gerät. Lernen geht offline,
+    für Import und Abgleich braucht die App Internet.
   - Keine Wiederholungen: Ein Wort, das schon in irgendeinem Deck steckt, wird beim
     Import nicht noch einmal angelegt. Beim Lernen kommt pro Wort höchstens eine
     Karte am Tag dran (z. B. nicht "amico" und "der Freund" am selben Tag).
-  - Eigener Server (kostenlos bei Cloudflare): Jeder, der die Adresse öffnet, bekommt mit
-    einem Tippen ein Konto mit 2 € Claude-Guthaben (einmalig), für alle Gäste zusammen gilt
-    ein Limit von 20 € im Monat. Du meldest dich mit deinem Zugangscode an: ohne Limit, mit
-    Konten-Liste und "+2 €". Dazu: Karten auf allen Geräten (zweites Gerät per Code),
-    tägliche Erinnerungen, der API-Key bleibt auf dem Server. Anleitung: SERVER.md im Repo.
-  - Diese GitHub-Seite ist die Variante ohne Server: Dort trägt man einen eigenen API-Key ein,
-    und Backups gehen als Datei.
   - Sprachen und Niveaus: Beim Import eines neuen Decks wählst du Italienisch oder
     Französisch und das Niveau (A1 bis C2). Ab B1 kommen Umformungen dazu ("Setze ins
     passé composé"), ab B2 Erklärungskarten in der Zielsprache ("Welches Wort ist
@@ -46,11 +29,6 @@ Gut zu wissen
     ouvrir – fermer, il giorno – la notte) entstehen Themenkarten "Gegenteile · …",
     gefragt in beide Richtungen. Claude liefert sie beim Import, die App ergänzt aus
     einer eingebauten Liste. Neue Gegenteile kommen beim Lernen zuerst dran.
-  - Update einspielen: die neuen Dateien ins selbe Repository hochladen ("Add file" >
-    "Upload files", vorhandene werden ersetzt). Die App zeigt die neue Version
-    spätestens beim zweiten Öffnen; die Versionsnummer steht unten in "Optionen".
-    Karten, Lernstand und Key bleiben dabei erhalten, solange die Adresse gleich bleibt.
-
-Am PC ausprobieren
-  index.html im Browser öffnen. Falls der Browser den Aufruf der Claude-API von
-  einer lokalen Datei blockiert, die gehostete Adresse verwenden.
+  - Update einspielen: Änderungen in server/ ins Repo pushen. Cloudflare baut den
+    Worker automatisch neu; die App zeigt die neue Version spätestens beim zweiten
+    Öffnen. Die Versionsnummer steht unten in "Optionen".

@@ -62,6 +62,7 @@ Ebenfalls unter **Variables and Secrets**, Typ **Text**:
 | `GUTHABEN_EUR`             | `2`      | Startguthaben jedes neuen Kontos (einmalig) |
 | `BUDGET_MONAT_EUR`         | `20`     | Höchstens so viel dürfen alle Gäste zusammen pro Kalendermonat verbrauchen |
 | `USD_PRO_EUR`              | `1.15`   | Umrechnung: Claude rechnet in US-Dollar ab |
+| `KONTEN_PRO_TAG`           | `4`      | So viele neue Konten pro Tag insgesamt (alle Netze zusammen) |
 | `KONTEN_PRO_TAG_UND_NETZ`  | `30`     | So viele neue Konten pro Tag aus einem Netz (z. B. Schul-WLAN) |
 
 Gäste dürfen Claude Sonnet 5.5 und Claude Haiku 5.5 nutzen. Abgerechnet wird nach den Listenpreisen von Anthropic,
