@@ -1,6 +1,6 @@
 // Recap-Server – Konten, Karten-Abgleich, Claude-Guthaben und Erinnerungen. Läuft im Durable Object „Store“.
 // Keine Cloudflare-Importe: lässt sich mit MemDb auch in Node testen.
-import { makeVapid, sendPush, b64u } from './webpush.js';
+import { makeVapid, sendPush, vapidJwt, b64u } from './webpush.js';
 import { costMicro } from './price.js';
 
 export const VERSION = '2';
@@ -135,6 +135,16 @@ export class Backend {
     if (!v) { v = await makeVapid(); this.db.kvPut('vapid', v); }
     return v;
   }
+  /* Push an ein Abo. Das VAPID-Token gilt 12 Stunden und wird 6 Stunden lang wiederverwendet. */
+  async push(sub, payload, now) {
+    const v = await this.vapid(), aud = new URL(sub.endpoint).origin, k = 'jwt:' + aud;
+    let j = this.db.kvGet(k);
+    if (!j || j.pk !== v.publicKey || j.sub !== this.subject() || now - j.at > 6 * 3600e3 || j.at > now) {
+      j = { t: await vapidJwt(sub.endpoint, v, this.subject(), now), at: now, pk: v.publicKey, sub: this.subject() };
+      this.db.kvPut(k, j);
+    }
+    return sendPush(sub, payload, v, this.subject(), this.fetch, now, 6 * 3600, j.t);
+  }
 
   /* Geld: Konten rechnen in µ$ (Millionstel Dollar), angezeigt wird Euro */
   num(name, def) { const x = parseFloat(this.env[name]); return isFinite(x) && x >= 0 ? x : def; }
@@ -211,9 +221,9 @@ export class Backend {
         const sub = db.kvGet(K('sub'));
         if (!sub) return fail(409, 'no_sub', 'Erinnerungen sind auf keinem Gerät eingeschaltet.');
         const lang = (db.kvGet(K('prefs')) || {}).lang;
-        const r = await sendPush(sub, { title: 'Recap', body: lang === 'en' ? 'This is what your reminders look like.' : 'So sehen deine Erinnerungen aus.', n: null }, await this.vapid(), this.subject(), this.fetch, this.now());
-        if (r.gone) db.kvDel(K('sub'));
-        return r.ok ? ok({ ok: true }) : { status: 502, body: { error: { type: 'push_failed', message: r.gone ? 'Das Abo ist abgelaufen. Bitte Erinnerungen neu einschalten.' : 'Der Push-Dienst hat abgelehnt (' + r.status + ').', detail: r.detail } } };
+        const r = await this.push(sub, { title: 'Recap', body: lang === 'en' ? 'This is what your reminders look like.' : 'So sehen deine Erinnerungen aus.', n: null }, this.now());
+        if (r.gone) { db.kvDel(K('sub')); db.kvPut(K('prefs'), Object.assign({}, db.kvGet(K('prefs')) || {}, { on: false })); }
+        return r.ok ? ok({ ok: true }) : { status: 502, body: { error: { type: 'push_failed', gone: r.gone, message: r.gone ? 'Das Abo passt nicht mehr. Bitte „Täglich erinnern“ aus- und wieder einschalten.' : 'Der Push-Dienst hat abgelehnt (' + r.status + (r.reason ? ': ' + r.reason : '') + ').', detail: r.detail } } };
       }
       case 'POST /api/account/code': {
         if (me.owner) return fail(409, 'owner', 'Auf deinen anderen Geräten meldest du dich mit deinem Zugangscode an.');
@@ -366,9 +376,9 @@ export class Backend {
     if (!day) return 'kein Plan';
     const due = Math.max(0, day.due | 0), neu = Math.max(0, day.neu | 0);
     if (!due && !neu) return 'nichts fällig';
-    const r = await sendPush(sub, { title: 'Recap', body: reminderText(due, neu, prefs.lang), n: due + neu }, await this.vapid(), this.subject(), this.fetch, now);
+    const r = await this.push(sub, { title: 'Recap', body: reminderText(due, neu, prefs.lang), n: due + neu }, now);
     if (r.gone) { db.kvDel(K('sub')); db.kvPut(K('prefs'), Object.assign({}, prefs, { on: false })); return 'Abo abgelaufen'; }
-    return r.ok ? 'gesendet' : 'Fehler ' + r.status;
+    return r.ok ? 'gesendet' : 'Fehler ' + r.status + (r.reason ? ' ' + r.reason : '');
   }
   tidy(now) {
     const db = this.db, day = new Date(now).toISOString().slice(0, 10);

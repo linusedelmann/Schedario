@@ -1,4 +1,4 @@
-// Schedario-Server – Web Push (RFC 8291 Verschlüsselung, RFC 8292 VAPID), nur WebCrypto, keine Pakete.
+// Recap-Server – Web Push (RFC 8291 Verschlüsselung, RFC 8292 VAPID), nur WebCrypto, keine Pakete.
 const enc = new TextEncoder();
 
 export function b64u(bytes) {
@@ -61,20 +61,25 @@ export async function encryptPayload(sub, text) {
   return concat(salt, rs, new Uint8Array([asPublic.length]), asPublic, cipher);
 }
 
-/* Push senden. Ergebnis: {ok, status, gone} – gone = Abo existiert nicht mehr */
-export async function sendPush(sub, payload, vapid, subject, fetchImpl, nowMs, ttl = 6 * 3600) {
+/* Push senden. Ergebnis: {ok, status, gone, reason} – gone = Abo existiert nicht mehr (oder gehört zu einem anderen Schlüssel).
+   Nur die Pflicht-Kopfzeilen: Topic und Urgency sind freiwillig, und Apple lehnt sie manchmal mit 400 ab.
+   jwt: schon fertiges Token (Apple möchte es höchstens einmal pro Stunde neu). */
+export async function sendPush(sub, payload, vapid, subject, fetchImpl, nowMs, ttl = 6 * 3600, jwt = null) {
   const body = await encryptPayload(sub, JSON.stringify(payload));
-  const jwt = await vapidJwt(sub.endpoint, vapid, subject, nowMs);
+  const t = jwt || await vapidJwt(sub.endpoint, vapid, subject, nowMs);
   const res = await fetchImpl(sub.endpoint, {
     method: 'POST',
     headers: {
       'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream',
-      TTL: String(ttl), Urgency: 'normal', Topic: 'schedario',
-      Authorization: 'vapid t=' + jwt + ', k=' + vapid.publicKey
+      TTL: String(ttl), Authorization: 'vapid t=' + t + ', k=' + vapid.publicKey
     },
     body
   });
-  let detail = '';
-  if (!res.ok) { try { detail = (await res.text()).slice(0, 200); } catch (e) { /* egal */ } }
-  return { ok: res.ok, status: res.status, gone: res.status === 404 || res.status === 410, detail };
+  let detail = '', reason = '';
+  if (!res.ok) {
+    try { detail = (await res.text()).slice(0, 300); } catch (e) { /* egal */ }
+    try { reason = String(JSON.parse(detail).reason || ''); } catch (e) { reason = ''; }
+  }
+  const gone = res.status === 404 || res.status === 410 || reason === 'VapidPkHashMismatch';
+  return { ok: res.ok, status: res.status, gone, reason, detail };
 }
