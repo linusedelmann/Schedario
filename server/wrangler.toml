@@ -2,7 +2,7 @@
 # Geheimnisse NICHT hier eintragen, sondern im Cloudflare-Dashboard als „Secret“:
 #   ANTHROPIC_API_KEY  – dein Claude-API-Key
 #   ZUGANGSCODE        – dein Passwort als Besitzer (mind. 10 Zeichen): Konto ohne Limit, Konten-Liste
-# Optional als „Text“: GUTHABEN_EUR (2), BUDGET_MONAT_EUR (20), USD_PRO_EUR (1.15), KONTEN_PRO_TAG (4), KONTEN_PRO_TAG_UND_NETZ (30)
+# Optional als „Text“: GUTHABEN_EUR (1.2), BUDGET_MONAT_EUR (20), USD_PRO_EUR (1.15), KONTEN_PRO_TAG (4), KONTEN_PRO_TAG_UND_NETZ (30)
 name = "schedario"
 main = "worker.js"
 compatibility_date = "2025-09-01"

@@ -1216,7 +1216,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     function q(s) { return JSON.stringify(s); }
     var amount = {
       kompakt: 'Regeln und Lückensätze: nur die wichtigsten (höchstens 3 "regel", höchstens 2 "luecke").',
-      normal: 'Regeln und Lückensätze: jede im Material erkennbare Regel einmal (verwandte Regeln in einer Karte zusammengefasst), dazu etwa ein "luecke" pro Regel, höchstens 6; bei kurzem Material (ein paar Zeilen) höchstens 2.',
+      normal: 'Regeln und Lückensätze: jede im Material erkennbare Regel einmal (verwandte Regeln in einer Karte zusammengefasst), höchstens 8 "regel"; dazu etwa ein "luecke" pro Regel, höchstens 6; bei kurzem Material (ein paar Zeilen) höchstens 2 von beidem.',
       gruendlich: 'Regeln und Lückensätze: jede Regel und jede Ausnahme einzeln, dazu 8 bis 15 "luecke", auch gemischte.'
     }[o.amount || 'normal'];
     var types = [];
@@ -1226,19 +1226,20 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       'Bei zahlen zusätzlich "von" und "bis" (z. B. 0 bis 100; reichen die Beispiele bis zu Jahreszahlen, dann bis 2100). ' +
       'Behandelt das Material eines dieser Themen, gib genau eine generator-Zeile dafür aus und KEINE weiteren Karten für einzelne Zahlen, Uhrzeiten, Daten, Wochentage, Monate oder Jahreszeiten.');
     if (bund && on('vokabel')) types.push(
-      '{"k":"muster","thema":' + q(en ? 'Food and drink' : 'Essen und Trinken') + ',"q":' + q(en ? 'In ' + LG.en + (hasArt ? ', with the article' : '') : 'Auf ' + NAME + (hasArt ? ', mit Artikel' : '')) + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'breakfast' : 'das Frühstück') + ',"a":' + q(P.pool[0]) + '},{"f":' + q(en ? 'lunch' : 'das Mittagessen') + ',"a":' + q(P.pool[1]) + '},{"f":' + q(en ? 'dinner' : 'das Abendessen') + ',"a":' + q(P.pool[2]) + '}]}\n' +
+      '{"k":"muster","thema":' + q(en ? 'Food and drink' : 'Essen und Trinken') + ',"q":' + q(en ? 'In ' + LG.en + (hasArt ? ', with the article' : '') : 'Auf ' + NAME + (hasArt ? ', mit Artikel' : '')) + ',"items":[[' + q(en ? 'breakfast' : 'das Frühstück') + ',' + q(P.pool[0]) + '],[' + q(en ? 'lunch' : 'das Mittagessen') + ',' + q(P.pool[1]) + '],[' + q(en ? 'dinner' : 'das Abendessen') + ',' + q(P.pool[2]) + ']]}\n' +
       '   Themenkarte: bündelt 4 bis 12 zusammengehörige Einträge. Die App fragt pro Abfrage 2 bis 3 davon, bevorzugt neue und zuletzt falsche. ' +
-      'f = Frage (was angezeigt wird), a = Antwort (was getippt wird), optional "alt":[…] für weitere richtige Antworten. sprache = Sprache von f und a: "' + me + '-' + K + '" (Normalfall), "' + K + '-' + me + '" oder "' + K + '-' + K + '". ' +
+      'Jeder Eintrag ist ein Array [f, a]: f = Frage (was angezeigt wird), a = Antwort (was getippt wird); weitere richtige Antworten einfach anhängen: [f, a, alt1, alt2]. ' +
+      'Im Normalfall ist f auf ' + L + ' und a auf ' + NAME + '; nur wenn es anders ist, "sprache" angeben: "' + K + '-' + me + '" (f auf ' + NAME + ', a auf ' + L + ') oder "' + K + '-' + K + '". ' +
       '"beidseitig":true, wenn auch umgekehrt gefragt werden darf (Gegensatzpaare, Land ↔ Nationalität). ' +
       'Nomen stehen ' + (hasArt ? 'mit bestimmtem Artikel' : 'ohne Artikel') + ' in der Antwort (' + P.nounAns + '), Verben in der Grundform, Wendungen so, wie sie im Material stehen. ' +
       (exOn('vokabel').length ? 'Zusatzangaben wie ' + exOn('vokabel').map(function (e) { return e.de; }).join(' und ') + ' gehören in Themenkarten als "alt" bzw. in die Antwort, wenn sie zum Lernstoff gehören. ' : '') +
-      'Weitere Beispiele: {"k":"muster","thema":' + q(en ? P.expr[1] : P.expr[0]) + ',"q":' + q(en ? P.expr[3] : P.expr[2]) + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'He is hungry.' : 'Er hat Hunger.') + ',"a":' + q(P.expr[4]) + '},…]} ' +
-      'und für Fragemuster {"k":"muster","thema":' + q(en ? 'Asking questions' : 'Fragen stellen') + ',"q":' + q(en ? 'How do you ask?' : 'Wie fragst du?') + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'Ask someone their age.' : 'Frag nach dem Alter.') + ',"a":' + q(P.ask) + '},…]}.');
+      'Weitere Beispiele: {"k":"muster","thema":' + q(en ? P.expr[1] : P.expr[0]) + ',"q":' + q(en ? P.expr[3] : P.expr[2]) + ',"items":[[' + q(en ? 'He is hungry.' : 'Er hat Hunger.') + ',' + q(P.expr[4]) + '],…]} ' +
+      'und für Fragemuster {"k":"muster","thema":' + q(en ? 'Asking questions' : 'Fragen stellen') + ',"q":' + q(en ? 'How do you ask?' : 'Wie fragst du?') + ',"items":[[' + q(en ? 'Ask someone their age.' : 'Frag nach dem Alter.') + ',' + q(P.ask) + '],…]}.');
     if (on('gegenteil')) types.push(
       '{"k":"muster","thema":' + q(en ? 'Opposites · Adjectives' : 'Gegenteile · Eigenschaften') + ',"q":' + q(en ? 'What is the opposite?' : 'Was ist das Gegenteil?') + ',"sprache":"' + K + '-' + K + '","beidseitig":true,"items":[' +
       P.opp.map(function (x) { return '{"f":' + q(x[0]) + ',"a":' + q(x[1]) + ',"g":' + q(en ? x[3] : x[2]) + '}'; }).join(',') + ']}\n' +
       '   GEGENTEILE: Nur Paare, bei denen BEIDE Wörter im Material vorkommen – ' + P.oppEx + '. ' +
-      'Ergänze keine Gegenteile, die nicht im Material stehen; gibt es keine solchen Paare, lass diesen Kartentyp ganz weg. Jedes Wort nur in einem Paar. g = die beiden Bedeutungen auf ' + L + ', durch " ↔ " getrennt. ' +
+      'Ergänze keine Gegenteile, die nicht im Material stehen; gibt es keine solchen Paare, lass diesen Kartentyp ganz weg. Jedes Wort nur in einem Paar. Hier sind die Einträge Objekte {"f","a","g"}; g = die beiden Bedeutungen auf ' + L + ', durch " ↔ " getrennt. ' +
       'Beim Lernen steht das gefragte Wort zusammen mit seiner Bedeutung aus g da; daran muss eindeutig erkennbar sein, welches Gegenteil gesucht ist. ' +
       'Hat ein Wort mehrere gebräuchliche Gegenteile' + (P.oppAmbig ? ' (' + P.oppAmbig + ')' : '') + ', ' +
       'mach die Bedeutung in g mit einer kurzen Klammer eindeutig, z. B. ' + q(en ? 'old (thing) ↔ new (thing)' : 'alt (Sache) ↔ neu (Sache)') + '. Lässt es sich so nicht eindeutig machen, lass das Paar weg. ' +
@@ -1269,7 +1270,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     if (on('regel')) types.push(
       '{"k":"regel","thema":' + q(P.ruleTheme ? P.ruleTheme[en ? 1 : 0] : en ? 'Definite article' : 'Bestimmter Artikel') + ',"q":' + q(en ? P.rule[1] : P.rule[0]) +
       ',"a":' + q(P.rule[2]) + ',"kurz":[' + q(P.rule[3]) + '],"src":"S. 1"}\n' +
-      '   Eine Frage pro Regel oder Ausnahme; die Frage darf die Antwort nicht verraten. a = kurze Antwort, der Kern fett (**…**), Wörter auf ' + NAME + ' kursiv (*…*), dann 2 bis 3 Beispiele, möglichst aus dem Material. ' +
+      '   Eine Frage pro Regel oder Ausnahme; die Frage darf die Antwort nicht verraten. Eine Regel gilt für mehrere Wörter: Die Besonderheit eines einzelnen Worts (z. B. ein unregelmäßiger Plural) ist keine Regelkarte, sondern gehört in dessen Nomen- oder Verbkarte. a = kurze Antwort, der Kern fett (**…**), Wörter auf ' + NAME + ' kursiv (*…*), dann 2 bis 3 Beispiele, möglichst aus dem Material. ' +
       '"kurz" nur angeben, wenn sich die Antwort in höchstens drei Wörtern eintippen lässt (ein Artikel, eine Endung, eine Verbform); dann alle akzeptierten Schreibweisen auflisten. thema = kurzes Etikett für das Grammatikthema.');
     if (on('luecke')) types.push(
       '{"k":"luecke","thema":' + q(P.clozeTheme ? P.clozeTheme[en ? 1 : 0] : (en ? 'Grammar' : 'Grammatik')) + ',"satz":' + q(P.cloze[0]) + ',"a":' + q(P.cloze[1]) + ',"m":' +
@@ -1281,7 +1282,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
 
     var where = o.pdf ? 'Das Material ist das angehängte PDF' + (o.name ? ' (' + o.name + ')' : '') + '.'
       : 'Das Material steht oben zwischen <material> und </material>' + (o.hasImages ? '; die beigefügten Bilder gehören dazu' : '') + '.';
-    var ask7 = '7. Formuliere jede Frage so, dass eindeutig ist, welche Antwort erwartet wird: ein Wort, ein Wort mit Artikel, eine Verbform oder ein ganzer Satz. Bei Themenkarten sagt q die Form der Antwort (z. B. „Auf ' + NAME + ', mit Artikel“, „Antworte im ganzen Satz“); f nennt genau, was gefragt ist. Bei Regelkarten mit kurz sagt die Frage, was getippt werden soll (z. B. „Welcher Artikel …?“).';
+    var ask7 = '7. Formuliere jede Frage so, dass eindeutig ist, welche Antwort erwartet wird: ein Wort, ein Wort mit Artikel, eine Verbform oder ein ganzer Satz. Bei Themenkarten sagt q die Form der Antwort (z. B. „Auf ' + NAME + ', mit Artikel“, „Antworte im ganzen Satz“); f nennt genau, was gefragt ist. Bei Regelkarten mit kurz sagt die Frage, was getippt werden soll (z. B. „Welcher Artikel …?“). Eine Antwort ist genau ein Wort, eine Wendung oder ein Satz, keine Aufzählung mehrerer Antworten; gehören mehrere Wörter zu einer Frage, mach daraus je einen eigenen Eintrag.';
     var steps = bund ? [
       '1. Erkenne zuerst die Struktur des Materials: Welche Themen hat es (z. B. Uhrzeit, Tagesablauf, Freizeit, Essen), welche Muster wiederholen sich (Fragen und Antworten, Gegensatzpaare, feste Wendungen), welche Grammatik wird geübt? Hat ein Arbeitsblatt leere Spalten oder Lücken (z. B. für Genus, Artikel und Bedeutung neben einer Wortliste), fülle sie selbst korrekt aus: Die Lösungen sind der Lernstoff.',
       '2. Mach daraus wenige, flexible Karten statt einer Karte pro Wort: ' + (hasGen ? 'generator für Zahlen, Uhrzeit, Datum, Wochentage, Monate und Jahreszeiten; ' : '') + 'Themenkarten für zusammengehörigen Wortschatz und für Satzmuster' + (hasGen ? '' : ' (auch für Zahlen, Uhrzeit, Datum, Wochentage und Monate)') + '; regel für die Grammatik dahinter.',
@@ -1325,7 +1326,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       amount,
       '',
       'AUSGABEFORMAT',
-      'Gib ausschließlich JSON Lines aus: pro Zeile genau ein JSON-Objekt. Keine Einleitung, kein Markdown, keine Codeblöcke, kein Schlusssatz.',
+      'Gib ausschließlich JSON Lines aus: pro Zeile genau ein JSON-Objekt, kompakt ohne Leerzeichen zwischen den Feldern. Keine Einleitung, kein Markdown, keine Codeblöcke, kein Schlusssatz. Lass optionale Felder weg, wenn sie nichts Neues sagen.',
       'Fragen, Erklärungen und Bedeutungen auf ' + L + '. Wörter und Sätze der Zielsprache immer auf ' + NAME + '. "src" = Fundstelle (z. B. "S. 2" oder "Folie 3", so wie im Material markiert); weglassen, wenn keine erkennbar ist.',
       'Erlaubte Kartentypen, je mit Beispielzeile. Die Beispielzeilen zeigen nur das Format: Übernimm ihren Inhalt nicht, wenn er im Material nicht vorkommt.',
       ''
@@ -1362,7 +1363,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.4";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -2027,7 +2028,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.4";
     }
     if (k === 'muster' || k === 'thema' || k === 'themenkarte' || k === 'pool' || k === 'gruppe') {
       var items = (Array.isArray(r.items) ? r.items : Array.isArray(r.eintraege) ? r.eintraege : []).map(function (it) {
-        if (Array.isArray(it)) it = { f: it[0], a: it[1] };
+        if (Array.isArray(it)) it = { f: it[0], a: it[1], alt: it.slice(2).filter(function (x) { return typeof x === 'string' && x.trim(); }) };
         if (!it || typeof it !== 'object') return null;
         var f = String(it.f || it.q || it.frage || '').replace(/\s+/g, ' ').trim(), a = String(it.a || it.antwort || '').replace(/\s+/g, ' ').trim();
         var alt = Array.isArray(it.alt) ? it.alt.map(String).filter(Boolean) : it.alt ? String(it.alt).split(/\s*\/\s*/) : [];
@@ -2036,7 +2037,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.4";
       }).filter(Boolean);
       var seen = {}; items = items.filter(function (it) { var key = S.norm(it.f); if (seen[key]) return false; seen[key] = 1; return true; }).slice(0, 20);
       // intern steht „it“ für die Zielsprache: de-fr wird zu de-it
-      var sp = String(r.sprache || r.richtung || 'de-' + tl).toLowerCase().replace(/\s/g, '');
+      var sp = String(r.sprache || r.richtung || (L === 'en' ? 'en-' : 'de-') + tl).toLowerCase().replace(/\s/g, '');
       if (tl !== 'it') sp = sp.split('-').map(function (x) { return x === tl ? 'it' : x === 'it' ? '?' : x; }).join('-');
       if (!/^(de|en|it)-(de|en|it)$/.test(sp)) sp = 'de-it';
       var thema = String(r.thema || '').trim(), q = String(r.q || r.frage || '').trim() || (sp.slice(-2) === 'it' ? (L === 'en' ? 'In ' + LG.en + '?' : 'Auf ' + LG.de + '?') : (L === 'en' ? 'What does it mean?' : 'Was bedeutet das?'));
@@ -4434,8 +4435,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.4";
     return /iPhone|iPad|iPod/.test(nav.userAgent || '') && !(nav.standalone === true || (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches));
   }
   /* Modell: Karten erzeugen immer mit Sonnet (gründlicher), Übersetzer und Beispielsätze mit Haiku (schnell, günstig) */
-  var SONNET = 'claude-sonnet-5-5', HAIKU = 'claude-haiku-5-5';
-  function importModel() { return SONNET; }
+  var OPUS = 'claude-opus-5-5', SONNET = 'claude-sonnet-5-5', HAIKU = 'claude-haiku-5-5';
+  function importModel() { return OPUS; }
   function fixModel() {
     var list = app.models;
     if (list && list.length && !list.some(function (x) { return x.id === app.meta.settings.model; })) {

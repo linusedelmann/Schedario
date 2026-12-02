@@ -29,7 +29,7 @@ export async function handleFetch(req, env, deps) {
     const st = parseFloat(env.GUTHABEN_EUR), txt = (v, n) => String(v || '').trim().slice(0, n);
     // Impressum: steht in Cloudflare-Variablen, nicht im öffentlichen Repository
     const legal = env.IMPRESSUM_NAME ? { name: txt(env.IMPRESSUM_NAME, 120), address: txt(env.IMPRESSUM_ANSCHRIFT, 300), email: txt(env.IMPRESSUM_EMAIL, 120) } : null;
-    return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 2, legal }, req, env);
+    return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 1.2, legal }, req, env);
   }
   const auth = { code: req.headers.get('x-schedario-code') || '', token: req.headers.get('x-recap-token') || '', ip: req.headers.get('cf-connecting-ip') || '' };
   if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);

@@ -8,7 +8,7 @@ export const PRICES = {
   'claude-fable-5-2': { in: 10, out: 50, cw: 12.5, cr: 1 }
 };
 // Was Gäste nutzen dürfen (dein eigenes Konto darf alles)
-export const GUEST_MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];
+export const GUEST_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
 // Was eine Gast-Anfrage enthalten darf (keine Werkzeuge, keine Zusatzdienste)
 export const GUEST_KEYS = ['model', 'max_tokens', 'messages', 'system', 'stream', 'thinking', 'temperature', 'top_p', 'top_k', 'stop_sequences', 'metadata'];
 export const GUEST_MAX_TOKENS = 64000;

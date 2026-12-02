@@ -153,7 +153,10 @@ export class Backend {
   /* Geld: Konten rechnen in µ$ (Millionstel Dollar), angezeigt wird Euro */
   num(name, def) { const x = parseFloat(this.env[name]); return isFinite(x) && x >= 0 ? x : def; }
   usdPerEur() { return this.num('USD_PRO_EUR', 1.15) || 1.15; }
-  startCents() { return Math.round(this.num('GUTHABEN_EUR', 2) * 100); }
+  startCents() { return Math.round(this.num('GUTHABEN_EUR', 1.2) * 100); }
+  /* Guthaben eines Kontos in Cent: das Startguthaben (GUTHABEN_EUR, gilt auch rückwirkend), außer du hast es für das Konto selbst festgelegt.
+     Neue Konten speichern kein l. Ältere Konten mit l = 200 (die früheren 2 €) folgen ebenfalls GUTHABEN_EUR; ein anderer Wert gilt als von dir festgelegt. */
+  limitCents(acct) { return acct.lc || (acct.l != null && acct.l !== 200) ? (acct.l || 0) : this.startCents(); }
   poolMicro() { return Math.round(this.num('BUDGET_MONAT_EUR', 20) * this.usdPerEur() * 1e6); }
   micro(cents) { return Math.round(cents / 100 * this.usdPerEur() * 1e6); }
   eur(micro) { return micro / 1e6 / this.usdPerEur(); }
@@ -186,7 +189,7 @@ export class Backend {
   info(me) {
     const spent = this.eur(me.acct.s || 0);
     if (me.owner) return { owner: true, spent, pool: { spent: this.eur(this.pool(this.now())), limit: this.eur(this.poolMicro()) } };
-    const limit = me.acct.l / 100;
+    const limit = this.limitCents(me.acct) / 100;
     return { owner: false, id: me.u, spent, limit, left: Math.max(0, limit - spent), rec: !!me.acct.rk };
   }
 
@@ -259,7 +262,7 @@ export class Backend {
         const lim = Number(body.limit);
         if (!acct) return fail(404, 'no_account', 'Dieses Konto gibt es nicht.');
         if (!(lim >= 0 && lim <= 1000)) return fail(400, 'bad_limit', 'Das Limit muss zwischen 0 und 1000 € liegen.');
-        acct.l = Math.round(lim * 100); db.kvPut('acct:' + body.id, acct);
+        acct.l = Math.round(lim * 100); acct.lc = true; db.kvPut('acct:' + body.id, acct);
         return ok({ ok: true, account: this.info({ u: body.id, owner: false, acct }) });
       }
     }
@@ -279,7 +282,7 @@ export class Backend {
     this.bump('rl:new:' + day + ':' + ip, Infinity); this.bump('rl:new:' + day, Infinity);
     let id;
     do { id = this.pick(ID_ALPHA, 12); } while (db.kvGet('acct:' + id));
-    const sec = b64u(this.rand(24)), acct = { h: [await sha(sec)], c: now, seen: now, s: 0, l: this.startCents() };
+    const sec = b64u(this.rand(24)), acct = { h: [await sha(sec)], c: now, seen: now, s: 0 };
     const recovery = await this.newRecovery(id, acct);
     db.kvPut('acct:' + id, acct);
     return ok({ token: id + '.' + sec, recovery, account: this.info({ u: id, owner: false, acct }) });
@@ -325,7 +328,7 @@ export class Backend {
   accounts() {
     const list = this.db.kvList('acct:').filter(([k]) => k !== 'acct:' + OWNER).map(([k, a]) => {
       const id = k.slice(5);
-      return { id, created: a.c, seen: a.seen, spent: this.eur(a.s || 0), limit: a.l / 100, docs: this.db.count(id), requests: a.n || 0 };
+      return { id, created: a.c, seen: a.seen, spent: this.eur(a.s || 0), limit: this.limitCents(a) / 100, docs: this.db.count(id), requests: a.n || 0 };
     }).sort((x, y) => (y.seen || 0) - (x.seen || 0));
     const own = this.db.kvGet('acct:' + OWNER) || {};
     return { accounts: list, pool: { spent: this.eur(this.pool(this.now())), limit: this.eur(this.poolMicro()) }, owner: { spent: this.eur(own.s || 0) } };
@@ -337,7 +340,7 @@ export class Backend {
     const me = await this.who(a);
     if (me.fail) return Object.assign({ ok: false }, me.fail);
     if (me.owner) return { ok: true, u: OWNER, owner: true };
-    const now = this.now(), poolLeft = this.poolMicro() - this.pool(now), own = this.micro(me.acct.l) - (me.acct.s || 0);
+    const now = this.now(), poolLeft = this.poolMicro() - this.pool(now), own = this.micro(this.limitCents(me.acct)) - (me.acct.s || 0);
     if (own <= 0) return Object.assign({ ok: false }, fail(402, 'recap_budget', 'Dein Guthaben ist aufgebraucht. Lernen geht weiter, nur Importe und Beispielsätze nicht mehr.'));
     if (poolLeft <= 0) return Object.assign({ ok: false }, fail(402, 'recap_pool', 'Das gemeinsame Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.'));
     return { ok: true, u: me.u, owner: false, left: Math.min(own, poolLeft), pool: poolLeft < own, leftEur: this.eur(Math.min(own, poolLeft)) };
