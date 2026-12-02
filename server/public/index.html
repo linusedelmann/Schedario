@@ -1343,7 +1343,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5511,10 +5511,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
   /* ---------- Import ---------- */
   var KINDS = [['nomen', 'Nomen & Artikel'], ['verb', 'Verben & Konjugation'], ['vokabel', 'Wortschatz'], ['gegenteil', 'Gegenteile'], ['regel', 'Regeln'], ['luecke', 'Lückensätze'], ['umformung', 'Umformungen', 2]];
   var LEVEL_TXT = { A1: 'A1 · Anfänger', A2: 'A2 · Grundlagen', B1: 'B1 · Mittelstufe', B2: 'B2 · Mittelstufe+', C1: 'C1 · Fachkundig', C2: 'C2 · Experte' };
+  /* Ein Konto, eine Sprache: die beim Anlegen gewählte (ältere Konten: die ihres ersten Decks) */
+  function accountTl() {
+    var st = app.meta.settings, d = app.meta.decks.filter(function (x) { return !x.example; })[0] || app.meta.decks[0];
+    return st.importTl || (d && d.tl) || 'it';
+  }
   function newImp() {
     return { step: 'pick', materials: [], errors: [], busy: false, showText: false, name: '', target: 'new',
       kinds: { nomen: true, verb: true, vokabel: true, gegenteil: true, regel: true, luecke: true, umformung: true }, amount: 'normal', mode: app.meta.settings.importMode || 'gebuendelt', images: true,
-      tl: app.meta.settings.importTl || 'it', level: app.meta.settings.importLevel || 'A1',
+      tl: accountTl(), level: app.meta.settings.importLevel || 'A1',
       prog: null, cards: [], off: {}, error: null, ctl: null, usage: null, truncated: false, bad: 0 };
   }
   function baseName(n) { return String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim() || 'Neues Deck'; }
@@ -5607,7 +5612,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
       var sel = h('select', { class: 'sel', id: 'target', onchange: function (e) {
         imp.target = e.target.value;
         var d = deckById(imp.target);
-        if (d) { imp.tl = d.tl || 'it'; imp.level = d.level || 'A1'; } else { imp.tl = app.meta.settings.importTl || 'it'; imp.level = app.meta.settings.importLevel || 'A1'; }
+        if (d) { imp.tl = d.tl || 'it'; imp.level = d.level || 'A1'; } else { imp.tl = accountTl(); imp.level = app.meta.settings.importLevel || 'A1'; }
         render();
       } }, h('option', { value: 'new' }, 'Neues Deck'), app.meta.decks.map(function (d) { return h('option', { value: d.id }, 'Zu „' + d.name + '“ hinzufügen'); }));
       sel.value = imp.target;
@@ -5720,12 +5725,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
     var d = imp.target !== 'new' ? deckById(imp.target) : null;
     return h('div', { class: 'note warn', id: 'wrong-lang', role: 'alert' },
       h('strong', null, 'Das Material ist auf ' + name + ', nicht auf ' + langName(imp.tl) + '.'),
-      h('span', null, 'Es wurden keine Karten erzeugt' + (d ? ', „' + d.name + '“ bleibt unverändert.' : '.')),
-      /^[a-z]{2,3}$/.test(wl.code) ? h('button', { class: 'btn primary', type: 'button', id: 'wrong-lang-go', style: 'align-self:flex-start', onclick: function () {
-        imp.wrongLang = null; imp.target = 'new'; imp.tl = wl.code; imp.level = imp.level || 'A1';
-        app.meta.settings.importTl = wl.code; saveMeta();
-        prepareLang(wl.code).then(function (ok) { if (ok && app.imp === imp) generate(); });
-      } }, 'Als neues Deck auf ' + name + ' importieren') : null);
+      h('span', null, 'Es wurden keine Karten erzeugt' + (d ? ', „' + d.name + '“ bleibt unverändert' : '') + '. In diesem Konto lernst du ' + langName(accountTl()) + ' – lade bitte nur Unterlagen in dieser Sprache hoch.'));
   }
   function paintProgress() {
     var p = app.imp && app.imp.prog, a = $('prog-a'), n = $('prog-n'), l = $('prog-l');
@@ -5841,7 +5841,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
       h('input', { type: 'checkbox', class: 'switch', id: 'strict', checked: st.strict, onchange: function (e) { st.strict = e.target.checked; saveMeta(); } })));
     var lsel = h('select', { class: 'sel', id: 'lang', style: 'width:auto;min-width:150px', onchange: function (e) { st.lang = e.target.value; saveMeta(); } }, h('option', { value: 'de' }, 'Deutsch'), h('option', { value: 'en' }, 'Englisch'));
     lsel.value = st.lang;
-    learn.appendChild(h('div', { class: 'opt' }, h('label', { for: 'lang' }, 'Sprache neuer Karten'), lsel));
+    learn.appendChild(h('div', { class: 'opt' }, h('label', { for: 'lang' }, 'Bedeutungen und Erklärungen auf'), lsel));
     root.appendChild(learn);
 
     var data;
@@ -5892,6 +5892,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.1";
       p.appendChild(h('p', { class: 'muted small' }, 'Das Guthaben brauchst du für Importe und Beispielsätze. Lernen kostet nichts.' + (a.id ? ' Konto ' + fmtId(a.id) + '.' : '')));
       p.appendChild(recoveryPanel(a));
     } else p.appendChild(h('p', { class: 'muted small' }, 'Konto wird geladen …'));
+    p.appendChild(h('p', { class: 'muted small', id: 'acct-lang' }, 'Sprache des Kontos: ' + langName(accountTl()) + '.'));
     p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt gesichert: ' + agoText(info.at) + '.' : 'Abgleich fehlgeschlagen: ' + info.err.message));
     var x = app.xfer && app.xfer.exp > Date.now() ? app.xfer : null;
     if (x) p.appendChild(h('div', { class: 'note', id: 'xfer-box', role: 'status' }, h('span', null, 'Auf dem anderen Gerät Recap öffnen, „Ich habe einen Code“ antippen und eingeben:'),
