@@ -314,8 +314,8 @@ export class Backend {
     if (me.fail) return Object.assign({ ok: false }, me.fail);
     if (me.owner) return { ok: true, u: OWNER, owner: true };
     const now = this.now(), poolLeft = this.poolMicro() - this.pool(now), own = this.micro(me.acct.l) - (me.acct.s || 0);
-    if (own <= 0) return Object.assign({ ok: false }, fail(402, 'recap_budget', 'Dein Claude-Guthaben von ' + euro(me.acct.l / 100) + ' ist aufgebraucht. Lernen geht weiter, nur Importe und Beispielsätze nicht mehr.'));
-    if (poolLeft <= 0) return Object.assign({ ok: false }, fail(402, 'recap_pool', 'Das gemeinsame Claude-Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.'));
+    if (own <= 0) return Object.assign({ ok: false }, fail(402, 'recap_budget', 'Dein Guthaben ist aufgebraucht. Lernen geht weiter, nur Importe und Beispielsätze nicht mehr.'));
+    if (poolLeft <= 0) return Object.assign({ ok: false }, fail(402, 'recap_pool', 'Das gemeinsame Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.'));
     return { ok: true, u: me.u, owner: false, left: Math.min(own, poolLeft), pool: poolLeft < own, leftEur: this.eur(Math.min(own, poolLeft)) };
   }
   /* Nach der Antwort: Verbrauch abbuchen. Gibt die Kosten in µ$ zurück. */
@@ -352,7 +352,7 @@ export class Backend {
     const lock = db.kvGet('lang:lock:' + code);
     if (lock && now - lock.at < LANG_LOCK_MIN * 60e3) return no(409, 'lang_busy', 'Das Profil für ' + LANG_LIST[code][0] + ' wird gerade erstellt. Bitte in ein paar Minuten noch einmal versuchen.');
     if (!me.owner) {
-      if (this.poolMicro() - this.pool(now) < LANG_RESERVE) return no(402, 'recap_pool', 'Das gemeinsame Claude-Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.');
+      if (this.poolMicro() - this.pool(now) < LANG_RESERVE) return no(402, 'recap_pool', 'Das gemeinsame Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.');
       if (!this.bump('rl:lang:' + new Date(now).toISOString().slice(0, 10), LANG_PER_DAY)) return no(429, 'too_many', 'Heute wurden schon viele neue Sprachen eingerichtet. Bitte morgen noch einmal versuchen.');
     }
     db.kvPut('lang:lock:' + code, { at: now, u: me.u });
@@ -373,7 +373,7 @@ export class Backend {
     this.db.kvDel('lang:lock:' + code);
     let prof;
     try { prof = cleanProfile(extractJson(text), code); }
-    catch (e) { return Object.assign({ ok: false }, fail(502, 'lang_bad', 'Claude hat kein brauchbares Profil geliefert (' + e.message + '). Bitte noch einmal versuchen.')); }
+    catch (e) { return Object.assign({ ok: false }, fail(502, 'lang_bad', 'Das Sprachprofil ist unbrauchbar geworden (' + e.message + '). Bitte noch einmal versuchen.')); }
     prof.made = this.now(); prof.model = LANG_MODEL;
     this.db.kvPut('lang:' + code, prof);
     return { ok: true, profile: prof };

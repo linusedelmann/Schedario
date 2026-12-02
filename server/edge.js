@@ -52,7 +52,7 @@ async function claude(req, env, deps, auth, url, path) {
   if (who.owner && req.headers.get('anthropic-beta')) h['anthropic-beta'] = req.headers.get('anthropic-beta');
   const api = 'https://api.anthropic.com' + path.slice(4);
   const out = (up) => { const o = Object.assign({ 'cache-control': 'no-store' }, corsHeaders(req, env)); ['content-type', 'retry-after', 'request-id'].forEach(k => { const v = up.headers.get(k); if (v) o[k] = v; }); return o; };
-  const down = () => json(502, err('upstream', 'Der Server erreicht Claude gerade nicht.'), req, env);
+  const down = () => json(502, err('upstream', 'Der Server erreicht den KI-Dienst gerade nicht.'), req, env);
 
   if (path === '/api/v1/models') {
     let up;
@@ -84,8 +84,8 @@ async function claude(req, env, deps, auth, url, path) {
       if (!(n >= 0)) n = Math.ceil(raw.byteLength / 4);
       if (worst(n) > who.left)
         return json(402, err(who.pool ? 'recap_pool' : 'recap_short', who.pool
-          ? 'Das gemeinsame Claude-Budget für diesen Monat ist fast aufgebraucht. Ab dem 1. geht es weiter.'
-          : 'Dein Claude-Guthaben reicht für diese Anfrage nicht mehr (noch ' + euro(who.leftEur) + '). Kürzere Texte oder Claude Haiku brauchen weniger.'), req, env);
+          ? 'Das gemeinsame Budget für diesen Monat ist fast aufgebraucht. Ab dem 1. geht es weiter.'
+          : 'Dein Restguthaben reicht für diesen Import nicht mehr. Kürzere Texte brauchen weniger.'), req, env);
     }
   }
 

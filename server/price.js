@@ -24,7 +24,7 @@ export function costMicro(model, u) {
 /* Problem einer Gast-Anfrage als Text, sonst null */
 export function guestProblem(b) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.messages)) return 'Ungültige Anfrage.';
-  if (GUEST_MODELS.indexOf(b.model) < 0) return 'Dieses Modell ist hier nicht freigegeben. Bitte in den Optionen Sonnet oder Haiku wählen.';
+  if (GUEST_MODELS.indexOf(b.model) < 0) return 'Dieses Modell ist hier nicht freigegeben.';
   for (const k in b) if (GUEST_KEYS.indexOf(k) < 0) return 'Diese Art von Anfrage ist hier nicht freigegeben (' + k + ').';
   if (!(b.max_tokens > 0 && b.max_tokens <= GUEST_MAX_TOKENS)) return 'Zu viele Tokens auf einmal angefragt.';
   return null;

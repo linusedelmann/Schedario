@@ -381,7 +381,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     var tb = document.getElementById('tabbar'); if (tb) tb.hidden = true;
     v.textContent = '';
     box.appendChild(el('h1', 'Die App konnte nicht starten.', { class: 'page-title' }));
-    box.appendChild(el('p', 'Deine Karten und dein Lernstand sind weiter auf diesem Gerät gespeichert. Sichere sie zur Vorsicht und schick den Fehlertext an Claude.'));
+    box.appendChild(el('p', 'Deine Karten und dein Lernstand sind weiter auf diesem Gerät gespeichert. Sichere sie zur Vorsicht und schick den Fehlertext an die Adresse im Impressum.'));
     box.appendChild(el('pre', errs.join('\n') || 'Kein Fehlertext. Die Seite wurde nicht vollständig geladen.', { class: 'pre', id: 'fatal-err' }));
     var row = el('div', '', { class: 'actions col' });
     var b1 = el('button', 'Neu laden', { class: 'btn primary big', type: 'button' }); b1.onclick = function () { location.reload(); };
@@ -1335,7 +1335,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -3302,12 +3302,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       401: 'Der API-Key wurde abgelehnt. Bitte in den Optionen prüfen.',
       403: 'Dieser API-Key darf das nicht (403).',
       404: 'Das gewählte Modell gibt es für diesen Key nicht. Bitte in den Optionen ein anderes wählen.',
-      402: 'Das Claude-Guthaben ist aufgebraucht.',
+      402: 'Das Guthaben ist aufgebraucht.',
       413: 'Die Datei ist für eine Anfrage zu groß.',
       429: 'Zu viele Anfragen oder Guthaben-Limit erreicht. Kurz warten und erneut versuchen.',
-      529: 'Claude ist gerade überlastet. Bitte in einer Minute erneut versuchen.'
-    }[status] || (!status ? 'Claude hat die Antwort abgebrochen.' : status >= 500 ? 'Die Claude-API hat einen Fehler gemeldet (' + status + ').' : 'Die Anfrage wurde abgelehnt (' + status + ').');
-    if (type === 'overloaded_error') msg = 'Claude ist gerade überlastet. Bitte in einer Minute erneut versuchen.';
+      529: 'Der Dienst ist gerade überlastet. Bitte in einer Minute erneut versuchen.'
+    }[status] || (!status ? 'Die Antwort wurde abgebrochen.' : status >= 500 ? 'Der Dienst hat einen Fehler gemeldet (' + status + ').' : 'Die Anfrage wurde abgelehnt (' + status + ').');
+    if (type === 'overloaded_error') msg = 'Der Dienst ist gerade überlastet. Bitte in einer Minute erneut versuchen.';
     if (type === 'schedario_code') msg = 'Der Zugangscode für deinen Server stimmt nicht. Bitte in den Optionen prüfen.';
     else if (type === 'setup' || type === 'upstream' || /^recap_/.test(type)) msg = detail || msg;
     else if (S.server && status === 401) msg = 'Der API-Key auf deinem Server wurde abgelehnt. Bitte das Secret ANTHROPIC_API_KEY prüfen.';
@@ -3316,7 +3316,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
   function netError(e) {
     if (e && e.name === 'AbortError') return { code: 'cancelled', message: 'Abgebrochen.' };
     if (e && e.code) return e;
-    return { code: 'network', message: 'Keine Verbindung zur Claude-API. Bist du online?', detail: String((e && e.message) || e) };
+    return { code: 'network', message: 'Keine Verbindung. Bist du online?', detail: String((e && e.message) || e) };
   }
 
   S.api = {
@@ -3385,7 +3385,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
           return pump();
         })
         .then(function () {
-          if (stop === 'refusal') throw { code: 'refusal', message: 'Claude hat diese Anfrage abgelehnt.', text: text };
+          if (stop === 'refusal') throw { code: 'refusal', message: 'Diese Anfrage wurde abgelehnt.', text: text };
           return { text: text, truncated: stop === 'max_tokens', stop: stop, usage: usage };
         })
         .catch(function (e) { var err = netError(e); if (text && !err.text) err.text = text; throw err; });
@@ -3983,7 +3983,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       if (e && e.status === 404 && o.fallbackModel && o.fallbackModel !== o.model) return call(o.fallbackModel, false);
       throw e;
     }).then(function (r) {
-      if (!String(r.text || '').trim() && r.truncated) throw { code: 'truncated', message: en ? 'Claude ran out of room for the answer.' : 'Claude hatte keinen Platz mehr für die Antwort.' };
+      if (!String(r.text || '').trim() && r.truncated) throw { code: 'truncated', message: en ? 'The answer was too long.' : 'Die Antwort war zu lang.' };
       return r;
     });
   };
@@ -4048,12 +4048,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
     return S.quickAsk({ key: o.key, model: o.model, fallbackModel: o.fallbackModel, lang: o.lang, signal: ctl.signal }, prompt).then(function (r) {
       clearTimeout(timer);
       var out = S.parseWordInfo(r.text);
-      if (!out.sents.length && !out.de) throw { code: 'parse', message: (en ? 'Claude did not send a usable answer.' : 'Claude hat keine brauchbare Antwort geschickt.') + (r.text ? ' („' + String(r.text).trim().slice(0, 60) + ' …“)' : ''), detail: String(r.text || '').slice(0, 200) };
+      if (!out.sents.length && !out.de) throw { code: 'parse', message: (en ? 'No usable answer received.' : 'Keine brauchbare Antwort erhalten.') + (r.text ? ' („' + String(r.text).trim().slice(0, 60) + ' …“)' : ''), detail: String(r.text || '').slice(0, 200) };
       if (out.sents.length) { try { cacheSet(ck, out); } catch (e) { /* Speicher voll: nur nicht merken */ } }
       return out;
     }, function (e) {
       clearTimeout(timer);
-      if (timedOut) throw { code: 'timeout', message: en ? 'No answer from Claude.' : 'Keine Antwort von Claude.' };
+      if (timedOut) throw { code: 'timeout', message: en ? 'No answer received.' : 'Keine Antwort erhalten.' };
       throw e;
     });
   };
@@ -4083,7 +4083,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
     var prompt = 'Übersetze diesen Text (' + LG.de + ') ins ' + (en ? 'Englische' : 'Deutsche') + '. Antworte nur mit der Übersetzung, ohne Anführungszeichen und ohne Erklärung:\n' + o.sentence;
     return S.quickAsk({ key: o.key, model: o.model, fallbackModel: o.fallbackModel, lang: o.lang, signal: o.signal }, prompt).then(function (r) {
       var t = String(r.text || '').trim().replace(/^["„“]|["“”]$/g, '');
-      if (!t) throw { code: 'parse', message: en ? 'No translation received.' : 'Claude hat keine Übersetzung geliefert.' };
+      if (!t) throw { code: 'parse', message: en ? 'No translation received.' : 'Keine Übersetzung erhalten.' };
       var out = { de: t };
       try { cacheSet(ck, out); } catch (e) { /* egal */ }
       return out;
@@ -4378,12 +4378,17 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
     return app.meta.decks.some(function (d) { return !d.example; }) ||
       Object.keys(app.cards).some(function (k) { var c = app.cards[k]; return c.p > 0 || c.last; });
   }
+  /* Restguthaben in Prozent (aufgerundet, damit „0 %“ erst bei wirklich leerem Guthaben erscheint) */
+  function pct(a) { return a && a.limit ? Math.max(0, Math.min(100, Math.ceil(a.left / a.limit * 100))) : 0; }
   function euro(x) { return (Math.round((x || 0) * 100) / 100).toFixed(2).replace('.', ',') + '\u00a0€'; }
   function fmtId(id) { return String(id || '').toUpperCase().replace(/(.{4})(?=.)/g, '$1-'); }
   function iosBrowser() {
     var nav = g.navigator || {};
     return /iPhone|iPad|iPod/.test(nav.userAgent || '') && !(nav.standalone === true || (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches));
   }
+  /* Modell: neue Decks mit Sonnet (gründlicher), Ergänzungen und Übersetzer mit Haiku (schnell, günstig) */
+  var SONNET = 'claude-sonnet-5-5', HAIKU = 'claude-haiku-5-5';
+  function importModel(imp) { return imp.target === 'new' ? SONNET : HAIKU; }
   function fixModel() {
     var list = app.models;
     if (list && list.length && !list.some(function (x) { return x.id === app.meta.settings.model; })) {
@@ -4507,7 +4512,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
         h('button', { class: 'btn primary', type: 'button', id: 'lang-retry', onclick: function () { var c = j.code; app.langJob = null; prepareLang(c); } }, 'Noch einmal'),
         h('button', { class: 'btn', type: 'button', id: 'lang-cancel', onclick: function () { app.langJob = null; render(); } }, 'Schließen')));
     var p = h('section', { class: 'panel', id: 'lang-job', 'aria-live': 'polite' },
-      h('div', { class: 'rowflex' }, h('span', { class: 'spinner' }), h('span', { class: 'grow' }, j.making ? 'Claude richtet ' + name + ' ein …' : name + ' wird geladen …')),
+      h('div', { class: 'rowflex' }, h('span', { class: 'spinner' }), h('span', { class: 'grow' }, j.making ? name + ' wird eingerichtet …' : name + ' wird geladen …')),
       j.making ? h('div', { class: 'prog' }, h('i', { id: 'lj-bar', style: 'width:4%' })) : null,
       j.making ? h('p', { class: 'muted small' }, 'Das passiert nur beim ersten Mal und gilt dann für alle, die ' + name + ' lernen. Es dauert ein bis zwei Minuten – lass die App so lange geöffnet.') : null);
     setTimeout(paintLangJob, 0);
@@ -4530,7 +4535,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
   function welcomePanel() {
     var busy = app.srvState === 'busy', err = app.srvState && app.srvState.err, start = app.serverStart == null ? 2 : app.serverStart;
     var p = h('section', { class: 'panel', id: 'welcome' }, h('p', { class: 'eyebrow' }, 'Willkommen'),
-      h('p', null, 'Recap macht aus deinem Unterrichtsmaterial Lernkarten. Du bekommst ein eigenes Konto mit ', h('strong', null, euro(start)), ' Guthaben für Claude. Deine Karten werden auf dem Server gesichert.'));
+      h('p', null, 'Recap macht aus deinem Unterrichtsmaterial Lernkarten. Du bekommst ein eigenes Konto mit Guthaben für deine Importe. Deine Karten werden auf dem Server gesichert.'));
     if (iosBrowser()) p.appendChild(h('div', { class: 'note', id: 'home-hint' }, h('span', null, h('strong', null, 'Tipp: '), 'Leg Recap zuerst auf den Home-Bildschirm (Teilen → Zum Home-Bildschirm) und starte es von dort. Sonst bleiben deine Karten in Safari.')));
     if (app.welcomeLang && !app.codeOpen) {
       var w = app.welcomeLang;
@@ -4539,7 +4544,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       p.appendChild(h('div', { class: 'row2', id: 'w-lang' },
         h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'w-tl' }, 'Welche Sprache lernst du?')), langSelect('w-tl', w.tl, function (v) { w.tl = v; render(); })),
         h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'w-lv' }, 'Niveau')), wlv)));
-      if (!S.LANGS[w.tl] && !langReady(w.tl)) p.appendChild(h('p', { class: 'muted small', id: 'w-new' }, 'Für ' + langName(w.tl) + ' richtet Claude nach dem Anlegen einmal ein Sprachprofil ein (Artikel, Grammatik, Beispiele). Das dauert ein bis zwei Minuten und gilt dann für alle, die ' + langName(w.tl) + ' lernen.'));
+      if (!S.LANGS[w.tl] && !langReady(w.tl)) p.appendChild(h('p', { class: 'muted small', id: 'w-new' }, langName(w.tl) + ' wird nach dem Anlegen einmal eingerichtet (Artikel, Grammatik, Beispiele). Das dauert ein bis zwei Minuten und gilt dann für alle, die ' + langName(w.tl) + ' lernen.'));
       p.appendChild(h('button', { class: 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: startAccount }, busy ? 'Einen Moment …' : 'Konto anlegen'));
       p.appendChild(h('p', { class: 'muted small' }, 'Ohne Name und E-Mail. Was gespeichert wird, steht in der ', h('a', { href: '#datenschutz' }, 'Datenschutzerklärung'), '.'));
     } else p.appendChild(h('button', { class: app.codeOpen ? 'btn wide' : 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: function () {
@@ -4651,7 +4656,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       H('3. Konto'),
       P('Beim Anlegen eines Kontos erzeugt der Server eine zufällige Kennung und einen geheimen Schlüssel. Der Schlüssel liegt nur auf deinem Gerät; der Server speichert davon lediglich einen Prüfwert. Für ein zweites Gerät gibt es einen Code, der 15 Minuten gilt. Name, E-Mail-Adresse oder Telefonnummer werden nicht abgefragt.'),
       H('4. Karten und Lernstand'),
-      P('Auf dem Server gespeichert werden: deine Decks und Karten, der Lernstand (Phase, Fälligkeit, richtig/falsch), deine Einstellungen (z. B. Sprache und Niveau), wann das Konto angelegt und zuletzt benutzt wurde sowie wie viel Claude-Guthaben du verbraucht hast. Das dient dazu, die App bereitzustellen, deine Karten zu sichern und zwischen deinen Geräten abzugleichen (Art. 6 Abs. 1 lit. b DSGVO). Der Betreiber sieht in einer Kontenübersicht nur Kennung, Datum, Verbrauch und Anzahl der gespeicherten Decks – nicht, wem ein Konto gehört.'),
+      P('Auf dem Server gespeichert werden: deine Decks und Karten, der Lernstand (Phase, Fälligkeit, richtig/falsch), deine Einstellungen (z. B. Sprache und Niveau), wann das Konto angelegt und zuletzt benutzt wurde sowie wie viel Guthaben du verbraucht hast. Das dient dazu, die App bereitzustellen, deine Karten zu sichern und zwischen deinen Geräten abzugleichen (Art. 6 Abs. 1 lit. b DSGVO). Der Betreiber sieht in einer Kontenübersicht nur Kennung, Datum, Verbrauch und Anzahl der gespeicherten Decks – nicht, wem ein Konto gehört.'),
       H('5. Claude (Anthropic)'),
       P('Wenn du Material importierst, Beispielsätze oder Übersetzungen abrufst oder eine neue Sprache einrichtest, schickt der Server den Inhalt (Text, Bilder, PDF bzw. das angetippte Wort) an die Claude-API von Anthropic PBC, USA, und gibt die Antwort an deine App zurück. Anthropic verarbeitet die Daten als Auftragsverarbeiter nach seinen kommerziellen Bedingungen und seinem Auftragsverarbeitungsvertrag; die Übermittlung in die USA stützt sich auf die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Nach eigenen Angaben verwendet Anthropic Daten aus der API nicht zum Training und löscht Ein- und Ausgaben innerhalb von 30 Tagen, außer bei Verstößen gegen die Nutzungsrichtlinien oder wenn das Gesetz eine längere Aufbewahrung verlangt.'),
       P('Recap speichert die hochgeladenen Dateien nicht, sondern nur die daraus erzeugten Karten. Bitte lade möglichst keine Unterlagen mit persönlichen Daten anderer hoch (z. B. Namen von Mitlernenden); Claude ist angewiesen, solche Angaben nicht in Karten zu übernehmen.'),
@@ -4698,7 +4703,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       var v = $('view');
       v.textContent = '';
       v.appendChild(h('div', { class: 'stack', style: 'padding-top:24px' }, h('div', { class: 'note bad', role: 'alert', id: 'render-error' },
-        h('strong', null, 'Hier ist ein Fehler passiert.'), h('span', null, 'Deine Daten sind gespeichert. Schick den Fehlertext an Claude.'),
+        h('strong', null, 'Hier ist ein Fehler passiert.'), h('span', null, 'Deine Daten sind gespeichert. Lade die App neu; passiert es wieder, schick den Fehlertext an die Adresse im Impressum.'),
         h('span', { class: 'detail' }, String((e && e.message) || e) + ' · ' + app.route + ' · ' + (S.VERSION || ''))),
         h('button', { class: 'btn primary big', onclick: function () { app.sess = null; app.imp = null; app.edit = null; app.rename = false; go('heute'); } }, 'Zur Startseite')));
       $('tabbar').hidden = false;
@@ -4845,11 +4850,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       placeTip(tip, el);
       if (tipCtl) tipCtl.abort();
       tipCtl = new AbortController();
-      S.wordInfo({ word: word, meaning: meaning, key: app.key, model: S.quickModel(app.models, app.meta.settings.model), fallbackModel: app.meta.settings.model, lang: L, tl: tl, level: level, signal: tipCtl.signal }).then(function (r) {
+      S.wordInfo({ word: word, meaning: meaning, key: app.key, model: HAIKU, fallbackModel: SONNET, lang: L, tl: tl, level: level, signal: tipCtl.signal }).then(function (r) {
         if (tipFor !== el) return;
         if (!meaning) showMeaning(r.de || '–', r.base && key2(r.base) !== key2(word) ? (en ? 'form of ' : 'von ') + r.base : '');
         if (r.sents.length) showExamples(r.sents);
-        else failed({ message: en ? 'Claude sent no example sentence.' : 'Claude hat keinen Beispielsatz geschickt.' });
+        else failed({ message: en ? 'No example sentence received.' : 'Kein Beispielsatz erhalten.' });
       }, function (e) {
         if (tipFor !== el || (e && e.code === 'cancelled')) return;
         if (!meaning) { mean.textContent = ''; noMeaning((e && e.message) || 'Fehler'); }
@@ -4882,7 +4887,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       sent.appendChild(h('button', { class: 'link', type: 'button', id: 'tip-sent', onclick: function (e) {
         var btn = e.currentTarget; btn.replaceWith(h('span', { class: 'rowflex tip-load' }, h('span', { class: 'spinner' }), h('span', null, en ? 'Translating …' : 'Übersetze …')));
         var ctl = new AbortController();
-        S.translateSentence({ sentence: ctx, key: app.key, model: S.quickModel(app.models, app.meta.settings.model), fallbackModel: app.meta.settings.model, lang: L, tl: tl, signal: ctl.signal }).then(function (r) {
+        S.translateSentence({ sentence: ctx, key: app.key, model: HAIKU, fallbackModel: SONNET, lang: L, tl: tl, signal: ctl.signal }).then(function (r) {
           if (tipFor !== el) return;
           sent.textContent = ''; sent.appendChild(h('p', { class: 'tip-ei', lang: tl }, ctx)); sent.appendChild(h('p', { class: 'tip-ed' }, r.de)); placeTip(tip, el);
         }, function (er) {
@@ -5446,7 +5451,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
   function baseName(n) { return String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim() || 'Neues Deck'; }
   function matSummary(m) {
     var st = m.stats || {}, parts = [];
-    if (m.type === 'pdf') parts.push('PDF, ' + (m.pdf.size / 1048576).toFixed(1).replace('.', ',') + ' MB, wird als Ganzes an Claude geschickt');
+    if (m.type === 'pdf') parts.push('PDF, ' + (m.pdf.size / 1048576).toFixed(1).replace('.', ',') + ' MB, wird als Ganzes ausgewertet');
     else if (m.type === 'image') parts.push('Foto');
     else {
       if (st.slides) parts.push(plural(st.slides, 'Folie', 'Folien'));
@@ -5482,16 +5487,16 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
     var root = h('div', { class: 'stack' });
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'page-title' }, 'Import')));
     if (!imp.materials.length) root.appendChild(h('p', { class: 'muted', id: 'imp-intro' },
-      'Lade hier die Unterlagen aus deinem Unterricht hoch: Arbeitsblätter, Folien, ein Foto von der Tafel oder deine Notizen. Claude macht daraus Lernkarten – so lernst du immer genau die Wörter und Regeln, die gerade im Kurs dran sind.'));
+      'Lade hier die Unterlagen aus deinem Unterricht hoch: Arbeitsblätter, Folien, ein Foto von der Tafel oder deine Notizen. Recap macht daraus Lernkarten – so lernst du immer genau die Wörter und Regeln, die gerade im Kurs dran sind.'));
     var broke = !!(S.server && app.account && !app.account.owner && app.account.left < 0.005);
     if (!app.key && app.serverHere) {
-      root.appendChild(h('div', { class: 'note warn', id: 'need-acct' }, h('span', null, h('strong', null, 'Noch kein Konto. '), 'Richte es auf der Startseite mit einem Tippen ein, dann erzeugt Claude die Karten.'),
+      root.appendChild(h('div', { class: 'note warn', id: 'need-acct' }, h('span', null, h('strong', null, 'Noch kein Konto. '), 'Richte es auf der Startseite mit einem Tippen ein, dann geht es los.'),
         h('button', { class: 'btn', style: 'align-self:flex-start', onclick: function () { go('heute'); } }, 'Zur Startseite')));
     } else if (!app.key) {
       root.appendChild(h('div', { class: 'note warn' }, h('span', null, h('strong', null, 'Claude-Zugang fehlt. '), 'Zum Erzeugen der Karten braucht die App einen API-Key.'),
         h('button', { class: 'btn', style: 'align-self:flex-start', onclick: function () { go('optionen'); } }, 'Einrichten')));
     } else if (broke) {
-      root.appendChild(h('div', { class: 'note warn', id: 'broke' }, h('span', null, h('strong', null, 'Dein Claude-Guthaben ist aufgebraucht. '), 'Lernen geht weiter, nur neue Importe nicht.')));
+      root.appendChild(h('div', { class: 'note warn', id: 'broke' }, h('span', null, h('strong', null, 'Dein Guthaben ist aufgebraucht. '), 'Lernen geht weiter, nur neue Importe nicht.')));
     }
     root.appendChild(h('label', { class: 'drop', for: 'file' },
       h('strong', null, imp.materials.length ? 'Weitere Datei hinzufügen' : 'Datei wählen'),
@@ -5576,8 +5581,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
         : h('div', { class: 'note', id: 'lang-need' }, h('span', null, langName(imp.tl) + ' ist auf diesem Gerät noch nicht eingerichtet. '),
           h('button', { class: 'btn', type: 'button', onclick: function () { prepareLang(imp.tl); } }, 'Jetzt einrichten')));
       root.appendChild(h('button', { class: 'btn primary big', id: 'gen', disabled: !app.key || broke || tlMissing, onclick: generate }, 'Karten erzeugen'));
-      if (S.server && app.account && !app.account.owner && !broke) root.appendChild(h('p', { class: 'muted small center', id: 'gen-bal' }, 'Claude-Guthaben: noch ' + euro(app.account.left)));
-      root.appendChild(h('p', { class: 'muted small center' }, 'Modell: ' + modelName(app.meta.settings.model) + '. Die Datei geht nur an die Claude-API.'));
+      if (S.server && app.account && !app.account.owner && !broke) root.appendChild(h('p', { class: 'muted small center', id: 'gen-bal' }, 'Guthaben: noch ' + pct(app.account) + ' %'));
     }
     return root;
   }
@@ -5621,13 +5625,13 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
     imp.prog = { job: 1, jobs: jobs.length, cards: [], waiting: true };
     render();
     S.runImport(jobs, {
-      key: app.key, model: app.meta.settings.model, lang: app.meta.settings.lang, tl: imp.tl, level: imp.level, kinds: imp.kinds, amount: imp.amount, mode: imp.mode, signal: imp.ctl.signal,
+      key: app.key, model: importModel(imp), lang: app.meta.settings.lang, tl: imp.tl, level: imp.level, kinds: imp.kinds, amount: imp.amount, mode: imp.mode, signal: imp.ctl.signal,
       existing: S.existingWords(allCards().map(function (e) { return e.card; }), 2500, imp.tl),
       onProgress: function (p) { imp.prog = p; paintProgress(); }
     }).then(function (res) {
       unlock();
       takeCards(imp, res.cards); imp.usage = res.usage; imp.truncated = res.truncated; imp.bad = res.bad;
-      if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Claude hat keine verwertbaren Karten geliefert.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal oder wähle ein anderes Modell.') }; }
+      if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Aus dem Material sind keine verwertbaren Karten entstanden.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal oder wähle ein anderes Modell.') }; }
       else imp.step = 'review';
       if (app.route === 'import') render(); else toast(imp.cards.length + ' neue Karten sind fertig. Sieh sie dir im Import an.', 5000);
       refreshAccount(function () { /* still */ });
@@ -5643,7 +5647,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
   function paintProgress() {
     var p = app.imp && app.imp.prog, a = $('prog-a'), n = $('prog-n'), l = $('prog-l');
     if (!p || !a) return;
-    a.textContent = (p.jobs > 1 ? 'Teil ' + p.job + ' von ' + p.jobs + ': ' : '') + (p.retry ? 'Die API ist ausgelastet, neuer Versuch in ' + p.retry + ' s …' : p.waiting ? 'Claude liest das Material …' : 'Claude schreibt die Karten …') + (p.round && !p.retry ? ' (Fortsetzung)' : '');
+    a.textContent = (p.jobs > 1 ? 'Teil ' + p.job + ' von ' + p.jobs + ': ' : '') + (p.retry ? 'Die API ist ausgelastet, neuer Versuch in ' + p.retry + ' s …' : p.waiting ? 'Das Material wird gelesen …' : 'Die Karten entstehen …') + (p.round && !p.retry ? ' (Fortsetzung)' : '');
     n.textContent = plural(p.cards.length, 'Karte', 'Karten');
     l.textContent = '';
     p.cards.slice(-6).forEach(function (c) { l.appendChild(h('li', null, plain(c.front))); });
@@ -5739,15 +5743,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
     if (srv) { /* kein Key-Formular */ }
     else if (ks && ks.ok) keyPanel.appendChild(h('div', { class: 'note', role: 'status' }, 'Verbindung steht. ' + plural(ks.n, 'Modell', 'Modelle') + ' verfügbar.'));
     else if (ks && ks.err) keyPanel.appendChild(h('div', { class: 'note bad', role: 'alert' }, h('strong', null, ks.err.message), ks.err.detail ? h('span', { class: 'detail' }, ks.err.detail) : null));
-    var models = app.models && app.models.length ? app.models : S.MODELS, has = models.some(function (x) { return x.id === st.model; });
-    var msel = h('select', { class: 'sel', id: 'model', onchange: function (e) { st.model = e.target.value; saveMeta(); } },
-      models.map(function (x) { return h('option', { value: x.id }, x.name); }), has ? null : h('option', { value: st.model }, st.model));
-    msel.value = st.model;
-    keyPanel.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'model' }, 'Modell')), msel));
     if (!srv) keyPanel.appendChild(h('p', { class: 'muted small' }, 'Den Key erstellst du in der ',
       h('a', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', style: 'color:var(--accent)' }, 'Claude Console unter „API Keys“'),
       '. Er bleibt auf diesem Gerät und wird nur an api.anthropic.com gesendet. Die Kosten laufen über dein API-Konto. Lege dort am besten ein Ausgabenlimit fest.'));
-    root.appendChild(keyPanel);
+    if (!srv) root.appendChild(keyPanel);
 
     var learn = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Lernen'));
     var out = h('output', { id: 'npd', for: 'npd-minus npd-plus' }, st.newPerDay);
@@ -5805,9 +5804,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
       p.appendChild(adminList());
     } else if (a && a.limit != null) {
       var frac = a.limit ? Math.max(0, Math.min(1, a.left / a.limit)) : 0;
-      p.appendChild(h('p', { class: 'bal' }, h('strong', { id: 'bal-left' }, euro(a.left)), h('span', { class: 'muted' }, ' von ' + euro(a.limit) + ' Claude-Guthaben übrig')));
+      p.appendChild(h('p', { class: 'bal' }, h('strong', { id: 'bal-left' }, pct(a) + ' %'), h('span', { class: 'muted' }, ' Guthaben übrig')));
       p.appendChild(h('div', { class: 'meter', role: 'progressbar', 'aria-label': 'Restguthaben', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(frac * 100)) }, h('span', { style: 'width:' + (frac * 100).toFixed(1) + '%' })));
-      p.appendChild(h('p', { class: 'muted small' }, 'Claude braucht es für Importe und Beispielsätze. Lernen kostet nichts.' + (a.id ? ' Konto ' + fmtId(a.id) + '.' : '')));
+      p.appendChild(h('p', { class: 'muted small' }, 'Das Guthaben brauchst du für Importe und Beispielsätze. Lernen kostet nichts.' + (a.id ? ' Konto ' + fmtId(a.id) + '.' : '')));
     } else p.appendChild(h('p', { class: 'muted small' }, 'Konto wird geladen …'));
     p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt gesichert: ' + agoText(info.at) + '.' : 'Abgleich fehlgeschlagen: ' + info.err.message));
     var x = app.xfer && app.xfer.exp > Date.now() ? app.xfer : null;
