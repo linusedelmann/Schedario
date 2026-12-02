@@ -2,6 +2,7 @@
 // Keine Cloudflare-Importe: lässt sich mit MemDb auch in Node testen.
 import { makeVapid, sendPush, vapidJwt, b64u } from './webpush.js';
 import { costMicro } from './price.js';
+import { LANG_LIST, BUILTIN, LANG_MODEL, LANG_MAX_TOKENS, langPrompt, extractJson, cleanProfile } from './langs.js';
 
 export const VERSION = '2';
 export const OWNER = 'owner';
@@ -10,6 +11,9 @@ const GONE_DAYS = 120;
 const ID_ALPHA = 'abcdefghijkmnpqrstuvwxyz23456789';     // ohne l, o, 0, 1
 const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // ohne I, O, 0, 1
 const CODE_MIN = 15;
+const LANG_LOCK_MIN = 6;          // so lange gilt ein Profil als „wird gerade erstellt“
+const LANG_PER_DAY = 10;          // neue Sprachprofile pro Tag (alle Gäste zusammen)
+const LANG_RESERVE = 400000;      // µ$, die im Monatsbudget frei sein müssen, bevor ein Gast ein Profil erstellen lässt
 
 /* ---------- Speicher-Adapter (synchron). Karten gehören immer einem Konto u. ---------- */
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -192,6 +196,7 @@ export class Backend {
     if (text) { try { body = JSON.parse(text); } catch (e) { return fail(400, 'bad_json', 'Ungültige Anfrage.'); } }
     if (!body || typeof body !== 'object') body = {};
     const route = method + ' ' + path;
+    if (method === 'GET' && /^\/api\/lang(\/[a-z]{2,3})?$/.test(path)) return this.langGet(path.length > 9 ? path.slice(10) : '');
     if (route === 'POST /api/account/new') return this.newAccount(a);
     if (route === 'POST /api/account/redeem') return this.redeem(body, a);
     const me = await this.who(a);
@@ -321,6 +326,62 @@ export class Backend {
     if (a) { a.s = Math.max(0, (a.s || 0) + c); if (usage.start) a.n = (a.n || 0) + 1; db.kvPut(k, a); }
     if (u !== OWNER) { const mk = 'pool:' + this.month(this.now()); db.kvPut(mk, Math.max(0, (db.kvGet(mk) || 0) + c)); }
     return c;
+  }
+
+  /* ---------- Sprachprofile ---------- */
+  /* GET /api/lang: alle Sprachen (eingebaut, schon erstellt, möglich); GET /api/lang/xx: ein erstelltes Profil */
+  langGet(code) {
+    if (code) {
+      const prof = /^[a-z]{2,3}$/.test(code) ? this.db.kvGet('lang:' + code) : null;
+      return prof ? ok({ profile: prof }) : fail(404, 'no_lang', 'Für diese Sprache gibt es noch kein Profil.');
+    }
+    const langs = Object.keys(LANG_LIST).map(c => ({ code: c, de: LANG_LIST[c][0], en: LANG_LIST[c][1],
+      ready: BUILTIN.indexOf(c) >= 0 || !!this.db.kvGet('lang:' + c), builtin: BUILTIN.indexOf(c) >= 0 }));
+    return ok({ langs, model: LANG_MODEL });
+  }
+  /* Vor dem Erstellen: Wer fragt, gibt es das Profil schon, ist Budget da? Setzt eine Sperre gegen doppeltes Erstellen. */
+  async langStart(a, code, force) {
+    const me = await this.who(a);
+    if (me.fail) return Object.assign({ ok: false }, me.fail);
+    code = String(code || '').toLowerCase();
+    const no = (st, type, msg) => Object.assign({ ok: false }, fail(st, type, msg));
+    if (!LANG_LIST[code]) return no(400, 'no_lang', 'Diese Sprache kennt Recap nicht.');
+    if (BUILTIN.indexOf(code) >= 0) return no(409, 'builtin', 'Diese Sprache ist in der App schon eingebaut.');
+    const db = this.db, now = this.now(), have = db.kvGet('lang:' + code);
+    if (have && !(force && me.owner)) return { ok: true, profile: have };
+    const lock = db.kvGet('lang:lock:' + code);
+    if (lock && now - lock.at < LANG_LOCK_MIN * 60e3) return no(409, 'lang_busy', 'Das Profil für ' + LANG_LIST[code][0] + ' wird gerade erstellt. Bitte in ein paar Minuten noch einmal versuchen.');
+    if (!me.owner) {
+      if (this.poolMicro() - this.pool(now) < LANG_RESERVE) return no(402, 'recap_pool', 'Das gemeinsame Claude-Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.');
+      if (!this.bump('rl:lang:' + new Date(now).toISOString().slice(0, 10), LANG_PER_DAY)) return no(429, 'too_many', 'Heute wurden schon viele neue Sprachen eingerichtet. Bitte morgen noch einmal versuchen.');
+    }
+    db.kvPut('lang:lock:' + code, { at: now, u: me.u });
+    return { ok: true, u: me.u, owner: me.owner, code, prompt: langPrompt(code), model: LANG_MODEL, maxTokens: LANG_MAX_TOKENS };
+  }
+  /* Kosten eines Profils: Besitzer auf sein Konto, Gäste ins gemeinsame Monatsbudget (nicht ins eigene Guthaben) */
+  chargeLang(u, usage) {
+    const c = costMicro(LANG_MODEL, usage || {});
+    if (!c) return 0;
+    const db = this.db;
+    if (u === OWNER) { const a = db.kvGet('acct:' + OWNER) || { s: 0 }; a.s = (a.s || 0) + c; db.kvPut('acct:' + OWNER, a); }
+    else { const mk = 'pool:' + this.month(this.now()); db.kvPut(mk, (db.kvGet(mk) || 0) + c); }
+    return c;
+  }
+  /* Claudes Antwort prüfen und speichern */
+  langFinish(u, code, text, usage) {
+    this.chargeLang(u, usage);
+    this.db.kvDel('lang:lock:' + code);
+    let prof;
+    try { prof = cleanProfile(extractJson(text), code); }
+    catch (e) { return Object.assign({ ok: false }, fail(502, 'lang_bad', 'Claude hat kein brauchbares Profil geliefert (' + e.message + '). Bitte noch einmal versuchen.')); }
+    prof.made = this.now(); prof.model = LANG_MODEL;
+    this.db.kvPut('lang:' + code, prof);
+    return { ok: true, profile: prof };
+  }
+  langAbort(u, code, usage) {
+    if (usage) this.chargeLang(u, usage);
+    this.db.kvDel('lang:lock:' + code);
+    return { ok: true };
   }
 
   /* ---------- Abgleich: Geräte schicken ihre Änderungen, bekommen alles Neue seit „since“ zurück ---------- */

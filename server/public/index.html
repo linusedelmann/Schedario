@@ -446,7 +446,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
      Jedes Deck hat eine Zielsprache (tl) und ein Niveau. Karten ohne tl sind Italienisch (ältere Decks). */
   S.LANGS = {
     it: {
-      code: 'it', de: 'Italienisch', en: 'Italian', self: 'italiano', flag: 'IT',
+      code: 'it', de: 'Italienisch', en: 'Italian', self: 'italiano', flag: 'IT', genders: ['m', 'f'], extra: [], done: 'Fatto!', personsArePronouns: true,
       dets: ['il', 'lo', "l'", 'la'], indets: ['un', 'uno', 'una', "un'"],
       plArt: /^(i|gli|le)\s/i,
       artStrip: /^(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|(?:l|un)['’]\s*)/i,
@@ -466,7 +466,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       }
     },
     fr: {
-      code: 'fr', de: 'Französisch', en: 'French', self: 'français', flag: 'FR',
+      code: 'fr', de: 'Französisch', en: 'French', self: 'français', flag: 'FR', genders: ['m', 'f'], extra: [], done: 'C\'est fini !', personsArePronouns: true,
       dets: ['le', 'la', "l'"], indets: ['un', 'une'],
       plArt: /^(les|des)\s/i,
       artStrip: /^(?:de\s+la\s+|de\s+l['’]\s*|(?:le|la|les|un|une|des|du)\s+|l['’]\s*)/i,
@@ -505,7 +505,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       .replace(/[‘’ʼ`´]/g, "'")
       .replace(/\s+/g, ' ')
       .replace(/\s*'\s*/g, "'")
-      .replace(/^[\s.,;:!?¿¡"«»]+|[\s.,;:!?"«»]+$/g, '')
+      .replace(/^[\s.,;:!?¿¡"«»。、！？「」]+|[\s.,;:!?"«»。、！？「」]+$/g, '')
       .trim();
   };
   S.fold = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae'); };
@@ -645,8 +645,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     if (!a || field.opts) return { h: '', ph: '' };
     if (field.lenient) return { h: '', ph: en ? 'in English' : 'auf Deutsch' };
     var words = a.split(/\s+/).length;
-    if (/\?$/.test(a)) return { h: en ? 'Whole question in ' + name : 'Ganze Frage auf ' + name, ph: '' };
-    if (/[.!]$/.test(a) || words >= 5) return { h: en ? 'Whole sentence in ' + name : 'Ganzer Satz auf ' + name, ph: '' };
+    if (/[?？]$/.test(a)) return { h: en ? 'Whole question in ' + name : 'Ganze Frage auf ' + name, ph: '' };
+    if (/[.!。！]$/.test(a) || words >= 5 || (LG.spaces === false && a.length >= 10)) return { h: en ? 'Whole sentence in ' + name : 'Ganzer Satz auf ' + name, ph: '' };
     if (LG.artStrip.test(a) && words >= 1 && a.replace(LG.artStrip, '') !== a) return { h: en ? 'With the article' : 'Mit Artikel', ph: '' };
     if (words === 1 && LG.inf.test(a)) return { h: '', ph: en ? 'infinitive' : 'Infinitiv' };
     return { h: '', ph: '' };
@@ -662,7 +662,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       meaning: 'Bedeutung', meaningS: 'significato',
       prod: 'Übersetzen · mit Artikel', prodSub: 'Auf {L}, mit bestimmtem Artikel',
       italian: '{L}', plural: 'Plural', pluralSub: 'Plural mit Artikel bilden',
-      conj: 'Konjugation', conjSub: 'Alle sechs Formen eintragen',
+      conj: 'Konjugation', conjSub: 'Alle Formen eintragen',
       voc: 'Wortschatz', toMe: 'Was bedeutet das?', toIt: 'Wie heißt das auf {L}?',
       trans: 'Umformen', transSub: 'Forme den Satz um', def: 'Erklärung', defSub: 'Welches Wort ist gemeint?', sentence: 'Satz',
       rule: 'Regel', cloze: 'Lückensatz', clozeSub: 'Was gehört in die Lücke?', gap: 'Lücke', answer: 'Antwort', gapHint: 'Nur das, was in die Lücke gehört',
@@ -672,7 +672,10 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       nounPl: 'Nomen · Plural', nounPlSub: 'Den **Plural** mit bestimmtem Artikel und die Bedeutung angeben',
       pluralArt: 'Plural mit Artikel', pluralOf: 'Plural von',
       prodIndet: 'Übersetzen · unbestimmter Artikel', prodIndetSub: 'Auf {L}, mit **unbestimmtem** Artikel',
-      prodPl: 'Übersetzen · Plural', prodPlSub: 'Auf {L}, im **Plural** mit bestimmtem Artikel'
+      prodPl: 'Übersetzen · Plural', prodPlSub: 'Auf {L}, im **Plural** mit bestimmtem Artikel',
+      // Sprachen ohne Artikel (und ohne Genus)
+      nounG: 'Nomen · Genus', nounGSub: 'Genus und Bedeutung bestimmen', nounN: 'Nomen', nounNSub: 'Was bedeutet das?',
+      prodN: 'Übersetzen', prodNSub: 'Wie heißt das auf {L}?', nounPlSubN: 'Den **Plural** und die Bedeutung angeben', prodPlSubN: 'Auf {L}, im **Plural**'
     },
     en: {
       noun: 'Noun · gender & article', nounSub: 'Give gender, articles and meaning',
@@ -682,7 +685,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       meaning: 'Meaning', meaningS: 'significato',
       prod: 'Translate · with article', prodSub: 'In {L}, with the definite article',
       italian: '{L}', plural: 'Plural', pluralSub: 'Form the plural with its article',
-      conj: 'Conjugation', conjSub: 'Fill in all six forms',
+      conj: 'Conjugation', conjSub: 'Fill in all forms',
       voc: 'Vocabulary', toMe: 'What does it mean?', toIt: 'How do you say it in {L}?',
       trans: 'Transform', transSub: 'Rewrite the sentence', def: 'Definition', defSub: 'Which word is meant?', sentence: 'Sentence',
       rule: 'Rule', cloze: 'Fill the gap', clozeSub: 'What goes in the gap?', gap: 'Gap', answer: 'Answer', gapHint: 'Only what goes in the gap',
@@ -692,7 +695,9 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       nounPl: 'Noun · plural', nounPlSub: 'Give the **plural** with its definite article, and the meaning',
       pluralArt: 'Plural with article', pluralOf: 'plural of',
       prodIndet: 'Translate · indefinite article', prodIndetSub: 'In {L}, with the **indefinite** article',
-      prodPl: 'Translate · plural', prodPlSub: 'In {L}, in the **plural** with the definite article'
+      prodPl: 'Translate · plural', prodPlSub: 'In {L}, in the **plural** with the definite article',
+      nounG: 'Noun · gender', nounGSub: 'Give gender and meaning', nounN: 'Noun', nounNSub: 'What does it mean?',
+      prodN: 'Translate', prodNSub: 'How do you say it in {L}?', nounPlSubN: 'Give the **plural** and the meaning', prodPlSubN: 'In {L}, in the **plural**'
     }
   };
   /* Texte für Oberflächensprache + Zielsprache ({L} = Name der Zielsprache, Fachbegriffe aus der Zielsprache) */
@@ -703,6 +708,12 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     var base = S.TXT[L], out = {}, k;
     for (k in base) out[k] = String(base[k]).replace(/\{L\}/g, LG[L]);
     out.genusS = LG.s.genus; out.detS = LG.s.det; out.indetS = LG.s.indet; out.meaningS = LG.s.meaning; out.pluralS = LG.s.plural; out.defS = LG.s.def;
+    if (!LG.dets.length) {   // Sprache ohne Artikel
+      var hasG = !!(LG.genders && LG.genders.length);
+      out.noun = out[hasG ? 'nounG' : 'nounN']; out.nounSub = out[hasG ? 'nounGSub' : 'nounNSub'];
+      out.prod = out.prodN; out.prodSub = out.prodNSub; out.nounPlSub = out.nounPlSubN; out.prodPlSub = out.prodPlSubN;
+      out.pluralArt = out.plural;
+    }
     out.lang = L; out.tl = LG.code;
     return (TXC[key] = out);
   };
@@ -729,8 +740,23 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     if (!r || typeof r !== 'object') return out;
     var k = KIND[clean(r.k || r.typ || r.type).toLowerCase()] || '', info = clean(r.info), src = clean(r.src), thema = clean(r.thema);
     var word = clean(r[tl] || r.it || r.wort || r.w), def = clean(r.def);
+    /* Zusatzfelder des Sprachprofils, z. B. Lesung (Japanisch) oder Pinyin und Zählwort (Chinesisch) */
+    function extras(rec, kind) {
+      var o = { fields: [], alt: [], show: '' }, shown = [];
+      (LG.extra || []).forEach(function (e) {
+        if (e.on && e.on.length && e.on.indexOf(kind) < 0) return;
+        var v = clean(rec[e.key]);
+        if (!v) return;
+        o.fields.push({ l: e[L] || e.de, s: e.s || '', a: v, it: true });
+        if (e.alt) o.alt.push(v);
+        shown.push(v);
+      });
+      if (shown.length) o.show = ' (' + shown.join(' · ') + ')';
+      return o;
+    }
     function card(c) {
       c.info = info; c.src = src;
+      if (LG.spaces === false) (c.fields || []).forEach(function (f) { if (f.it) f.nospace = true; });   // 学 校 = 学校, xué xiào = xuéxiào
       if (tl !== 'it') c.tl = tl;
       c.key = c.kind + ':' + S.norm(c.front) + (c.tag ? ':' + S.norm(c.tag) : '');
       delete c.tag;
@@ -743,27 +769,33 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       if (!it || !m) return out;
       var gs = apo(r.g), g0 = gs.charAt(0);
       var g = /[\/,;+]|\s(e|o|und|oder|and|or)\s|^m\W*f\W*$|^f\W*m\W*$/.test(gs) ? 'm/f' : (g0 === 'f' || g0 === 'w') ? 'f' : g0 === 'm' ? 'm' : '';
+      var GS = LG.genders || ['m', 'f'];
+      if (!g && GS.indexOf(g0) >= 0) g = g0;                       // n (Neutrum), c (Utrum)
+      if (g && GS.indexOf(g.charAt(0)) < 0) g = '';                 // Sprache ohne dieses Genus
       var dets = list(apo(r.det)).filter(function (d) { return LG.dets.indexOf(d) >= 0; });
       var indets = list(apo(r.indet)).filter(function (d) { return LG.indets.indexOf(d) >= 0; });
       var alts = list(r.alt), pls = list(r.pl).concat(list(r.plalt)), pl = list(r.pl).join(' / ');
       var full = dets.map(function (d) { return join(d, it); });
       var fullIndet = indets.map(function (d) { return join(d, it); });
-      var back = '**' + (full.length ? full.join(' / ') : it) + '**' +
+      var ex = extras(r, 'nomen');
+      var back = '**' + (full.length ? full.join(' / ') : it) + '**' + ex.show +
         (fullIndet.length ? ' · *' + fullIndet.join(' / ') + '*' : '') + ' — ' + m +
         (pl ? '\n' + T.plural + ': *' + pl + '*' : '');
       var fields = [];
-      if (g) fields.push({ l: T.genus, s: T.genusS, a: g, opts: ['m', 'f', 'm/f'] });
+      if (g) fields.push({ l: T.genus, s: T.genusS, a: g, opts: GS.indexOf('m') >= 0 && GS.indexOf('f') >= 0 ? GS.concat(['m/f']) : GS.slice() });
       if (dets.length === 1) fields.push({ l: T.det, s: T.detS, a: dets[0], opts: LG.dets });
       if (indets.length === 1) fields.push({ l: T.indet, s: T.indetS, a: indets[0], opts: LG.indets });
+      fields = fields.concat(ex.fields);
       fields.push({ l: T.meaning, s: T.meaningS, a: m, lenient: true });
-      var why = LG.why(dets, indets, L);
+      var why = LG.why(dets, indets, L, g);
       var x = { t: 'n', it: it, sg: full.length ? full.join(' / ') : it, indets: indets, alts: alts, pls: pls, plShow: pl, plinfo: clean(r.plinfo), lang: L };
       card({ kind: 'noun', eyebrow: thema || T.noun, front: it, frontIt: true, sub: T.nounSub, fields: fields, back: back, why: why.trim(), x: x });
-      if (full.length) {
-        var acc = full.slice(1);
-        alts.forEach(function (a) { dets.forEach(function (d) { acc.push(join(d, a)); }); });
+      var prodA = full.length ? full : LG.dets.length ? [] : [it];   // ohne Artikel: das Wort selbst
+      if (prodA.length) {
+        var acc = prodA.slice(1);
+        alts.forEach(function (a) { if (full.length) dets.forEach(function (d) { acc.push(join(d, a)); }); else acc.push(a); });
         card({ kind: 'prod', eyebrow: T.prod, front: m, sub: T.prodSub, tag: it,
-          fields: [{ l: T.italian, a: full[0], alt: acc, it: true }], back: back, why: why.trim(), x: x });
+          fields: [{ l: T.italian, a: prodA[0], alt: acc.concat(ex.alt), it: true }], back: back, why: why.trim(), x: x });
       }
       if (def) defCard(it, full.length ? full : [it], m);
       return out;
@@ -776,25 +808,28 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       if (fo && !Array.isArray(fo) && typeof fo === 'object') fo = Object.keys(fo).map(function (key) { return fo[key]; });
       var formen = Array.isArray(fo) ? fo.map(clean) : [];
       var vfields = null;
-      if (formen.length === 6 && formen.every(Boolean)) {
-        var pron = new RegExp(LG.pronoun, 'i'), pair = new RegExp('^(?:(?:' + LG.pronWords + ')\\s*/\\s*)+(?:' + LG.pronWords + ')\\s+', 'i');
+      if (LG.persons.length && formen.length === LG.persons.length && formen.every(Boolean)) {
+        var pron = LG.pronoun ? new RegExp(LG.pronoun, 'i') : null, pair = LG.pronWords ? new RegExp('^(?:(?:' + LG.pronWords + ')\\s*/\\s*)+(?:' + LG.pronWords + ')\\s+', 'i') : null;
         vfields = formen.map(function (f, i) {
-          var opts = f.replace(pair, '').split(/\s*\/\s*/).map(function (x) {
-            return x.replace(pron, '');
+          var opts = (pair ? f.replace(pair, '') : f).split(/\s*\/\s*/).map(function (x) {
+            return pron ? x.replace(pron, '') : x;
           }).filter(Boolean);
-          return { l: S.personLabel(LG, i, opts[0]), a: opts[0], alt: opts.slice(1), it: true, pron: LG.pronoun };
+          var fld = { l: S.personLabel(LG, i, opts[0]), a: opts[0], alt: opts.slice(1), it: true };
+          if (LG.pronoun) fld.pron = LG.pronoun;
+          return fld;
         });
         card({ kind: 'conj', eyebrow: T.conj + ' · ' + tempus, front: inf, frontIt: true, tag: tempus,
           sub: (vm ? vm + ' · ' : '') + T.conjSub, fields: vfields,
-          back: vfields.map(function (f, i) { var w = LG.withPron(i, f.a), p = w.slice(0, w.length - f.a.length); return p + '**' + f.a + '**'; }).join(' · ') });
+          back: vfields.map(function (f, i) { var w = LG.withPron(i, f.a), p = w.slice(0, w.length - f.a.length); return (LG.personsArePronouns === false ? f.l + ': ' : p) + '**' + f.a + '**'; }).join(' · ') });
       }
       if (vm) {
+        var vex = extras(r, 'verb'), base = tempus === 'Presente' || tempus === LG.tense;
         card({ kind: 'voc', eyebrow: T.voc, front: inf, frontIt: true, sub: T.toMe, tag: 'it',
-          fields: [{ l: T.meaning, s: T.meaningS, a: vm, lenient: true }], back: '**' + inf + '** — ' + vm });
-        if (vfields || tempus === 'Presente') {
-          card({ kind: 'voc', eyebrow: T.voc, front: vm, sub: T.toIt, tag: vfields && tempus !== 'Presente' ? 'me:' + tempus : 'me',
-            fields: [{ l: T.italian, a: inf, it: true }],
-            back: '**' + inf + '** — ' + vm + (vfields ? '\n' + vfields.map(function (f) { return f.a; }).join(', ') : ''),
+          fields: vex.fields.concat([{ l: T.meaning, s: T.meaningS, a: vm, lenient: true }]), back: '**' + inf + '**' + vex.show + ' — ' + vm });
+        if (vfields || base) {
+          card({ kind: 'voc', eyebrow: T.voc, front: vm, sub: T.toIt, tag: vfields && !base ? 'me:' + tempus : 'me',
+            fields: [{ l: T.italian, a: inf, alt: vex.alt, it: true }],
+            back: '**' + inf + '**' + vex.show + ' — ' + vm + (vfields ? '\n' + vfields.map(function (f) { return f.a; }).join(', ') : ''),
             x: vfields ? { t: 'v', inf: inf, tempus: tempus, forms: vfields.map(function (f) { return [f.a].concat(f.alt); }), lang: L } : undefined });
         }
         if (def) defCard(inf, [inf], vm);
@@ -805,11 +840,11 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     if (k === 'vokabel') {
       var vit = word, vme = clean(r.m);
       if (!vit || !vme) return out;
-      var short = wordCount(vit) <= 4, vback = '**' + vit + '** — ' + vme;
+      var short = LG.spaces === false ? vit.length <= 12 : wordCount(vit) <= 4, wex = extras(r, 'vokabel'), vback = '**' + vit + '**' + wex.show + ' — ' + vme;
       card({ kind: 'voc', eyebrow: thema || T.voc, front: vit, frontIt: true, sub: T.toMe, tag: 'it',
-        fields: short ? [{ l: T.meaning, s: T.meaningS, a: vme, lenient: true }] : [], back: vback });
+        fields: short ? wex.fields.concat([{ l: T.meaning, s: T.meaningS, a: vme, lenient: true }]) : [], back: vback });
       card({ kind: 'voc', eyebrow: thema || T.voc, front: vme, sub: T.toIt, tag: 'me',
-        fields: short ? [{ l: T.italian, a: vit, alt: list(r.alt), it: true }] : [], back: vback });
+        fields: short ? [{ l: T.italian, a: vit, alt: list(r.alt).concat(wex.alt), it: true }] : [], back: vback });
       if (def && short) defCard(vit, [vit].concat(list(r.alt)), vme);
       return out;
     }
@@ -871,7 +906,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   S.pickVariant = function (c, fresh) {
     var x = c.x, r;
     if (!x) return '';
-    if (x.t === 'v') return 'f' + Math.min(5, Math.floor(S.random() * 6));
+    if (x.t === 'v') { var nf = (x.forms && x.forms.length) || 6; return 'f' + Math.min(nf - 1, Math.floor(S.random() * nf)); }
     if (x.t !== 'n' || fresh) return '';
     r = S.random();
     var hasPl = !!(x.pls && x.pls.length), hasIn = !!(x.indets && x.indets.length);
@@ -889,19 +924,20 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     var v = { variant: '', kind: c.kind, eyebrow: c.eyebrow, front: c.front, frontIt: !!c.frontIt, sub: c.sub || '',
       fields: c.fields, back: c.back, why: c.why || '', info: c.info || '', src: c.src || '' };
     // ältere Konjugationskarten: „j'“ statt „je“ vor Vokal
-    if (c.kind === 'conj' && Array.isArray(v.fields) && v.fields.length === 6)
+    if (c.kind === 'conj' && Array.isArray(v.fields) && v.fields.length === LG.persons.length)
       v.fields = v.fields.map(function (f, k) { return f && f.a ? Object.assign({}, f, { l: S.personLabel(LG, k, f.a) }) : f; });
     if (x && variant) {
-      var m = /^f([0-5])$/.exec(variant);
+      var m = /^f(\d)$/.exec(variant);
       if (x.t === 'v' && m && x.forms && x.forms[+m[1]] && x.forms[+m[1]][0]) {
         i = +m[1];
         var person = S.personLabel(LG, i, x.forms[i][0]), form = x.forms[i];
         v.variant = variant; v.eyebrow = T.form + ' · ' + x.tempus;
         v.front = c.front + '\n*' + person + '* ___';
         v.sub = T.formSub.replace('{p}', person);
-        v.fields = [{ l: person, a: form[0], alt: form.slice(1), it: true, pron: LG.pronoun, h: x.lang === 'en' ? 'Only the verb form, without the pronoun' : 'Nur die Verbform, ohne das Pronomen', ph: x.lang === 'en' ? 'verb form' : 'Verbform' }];
-        var wp = LG.withPron(i, form[0]);
-        v.back = '*' + wp.slice(0, wp.length - form[0].length).trim() + '* **' + form[0] + '** — ' + c.front + '\n*' + x.inf + '*: ' + x.forms.map(function (f) { return f[0]; }).join(', ');
+        var pp = LG.personsArePronouns !== false && LG.pronoun;
+        v.fields = [{ l: person, a: form[0], alt: form.slice(1), it: true, pron: pp ? LG.pronoun : undefined, h: pp ? (x.lang === 'en' ? 'Only the verb form, without the pronoun' : 'Nur die Verbform, ohne das Pronomen') : '', ph: x.lang === 'en' ? 'verb form' : 'Verbform' }];
+        var wp = LG.withPron(i, form[0]), pre = wp.slice(0, wp.length - form[0].length).trim();
+        v.back = (pre ? '*' + pre + '* ' : '*' + person + ':* ') + '**' + form[0] + '** — ' + c.front + '\n*' + x.inf + '*: ' + x.forms.map(function (f) { return f[0]; }).join(', ');
       } else if (x.t === 'n' && variant === 'pl' && x.pls && x.pls.length) {
         var meaning = null;
         c.fields.forEach(function (f) { if (f.lenient) meaning = f; });
@@ -1026,6 +1062,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       cloze: ['___ amico di Marco è simpatico.', 'L\'', 'Marcos Freund ist sympathisch.', 'Marco\'s friend is nice.', 'vor Vokal', 'before a vowel'],
       trans: ['Oggi mangio una pizza.', 'Setze ins passato prossimo.', 'Put into the passato prossimo.', 'Oggi ho mangiato una pizza.'],
       def: ['sbrigarsi', 'sich beeilen', 'to hurry', 'fare qualcosa in fretta'],
+      genusSpec: 'g = "m", "f" oder "m/f". ', oppAmbig: 'vecchio – nuovo oder giovane, leggero – pesante oder difficile',
+      clozeTheme: ['Bestimmter Artikel', 'Prepositions and articles'], tenseNames: '"Passato prossimo", "Imperfetto", "Congiuntivo presente"', colloc: 'prendere una decisione, fare attenzione',
       rulesFrom: 'z. B. è l\'una / sono le due; Scusi bei Lei, Scusa bei tu; il sabato = samstags; né … né; sia … che',
       check: 'Akzente (caffè, città, è), Apostroph (l\'amico, un\'amica), Doppelkonsonanten',
       rulesWhen: 'z. B. wann il, lo, l\', la und un, uno, una, un\' stehen; was die Endungen -o, -a, -e über das Genus sagen; die Endungen einer Konjugation',
@@ -1052,6 +1090,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       cloze: ['Ce soir, je vais ___ cinéma.', 'au', 'Heute Abend gehe ich ins Kino.', 'Tonight I am going to the cinema.', 'à + le = au', 'à + le = au'],
       trans: ['Aujourd\'hui, je mange une pizza.', 'Setze ins passé composé.', 'Put into the passé composé.', 'Aujourd\'hui, j\'ai mangé une pizza.'],
       def: ['se dépêcher', 'sich beeilen', 'to hurry', 'faire quelque chose rapidement'],
+      genusSpec: 'g = "m", "f" oder "m/f". ', oppAmbig: 'vieux – nouveau oder jeune, léger – lourd oder difficile',
+      clozeTheme: ['Präposition und Artikel', 'Prepositions and articles'], tenseNames: '"Passé composé", "Imparfait", "Subjonctif présent"', colloc: 'prendre une décision, faire attention',
       rulesFrom: 'z. B. il est une heure / il est deux heures; tu oder vous; le samedi = samstags; ne … pas, ne … jamais; Teilungsartikel du, de la, des',
       check: 'Akzente (é, è, ê, à, ç), Apostroph und Elision (l\'ami, j\'ai, qu\'il), Bindestriche (est-ce que, quatre-vingts), Accord der Adjektive',
       rulesWhen: 'z. B. wann le, la, l\', les und un, une, des stehen; Teilungsartikel du, de la, de l\'; Zusammenziehungen au, aux, du, des; die Endungen einer Konjugation',
@@ -1061,6 +1101,73 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
         c1: 'subjonctif passé, plus-que-parfait, passé simple (erkennen), Zeitenfolge, Nominalisierungen, Konnektoren und Register (soutenu, courant, familier), Redewendungen' }
     }
   };
+  S.PX = PX;
+
+  /* ---------- Sprachprofile ----------
+     Weitere Zielsprachen kommen als Profil dazu: reines JSON (keine Funktionen, keine regulären Ausdrücke),
+     eingebaut (S.PROFILES) oder vom Server, wo Claude es beim ersten Gebrauch einer Sprache einmal erstellt.
+     Italienisch und Französisch sind von Hand gebaut und werden nicht überschrieben. */
+  function rx(t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function strs(a, max) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x.trim(); }).map(function (x) { return x.trim(); }).slice(0, max || 40) : []; }
+  function longFirst(a) { return a.slice().sort(function (x, y) { return y.length - x.length; }); }
+  var NEVER = /(?!)/;
+  var EXTRA_ON = ['nomen', 'verb', 'vokabel'];
+  S.addLang = function (p) {
+    if (!p || typeof p !== 'object' || !/^[a-z]{2,3}$/.test(p.code || '') || !p.prompt || typeof p.prompt !== 'object') return false;
+    if (S.LANGS[p.code] && !S.LANGS[p.code].profile) return false;
+    var need = { noun: 7, voc: 3, rule: 4, cloze: 6, trans: 4, def: 4, pool: 3, expr: 5 };
+    for (var nk in need) if (!Array.isArray(p.prompt[nk]) || p.prompt[nk].length !== need[nk]) return false;
+    if (!Array.isArray(p.prompt.opp) || !p.prompt.opp.length || !p.prompt.tenses || typeof p.prompt.teacher !== 'string') return false;
+    var code = p.code, persons = strs(p.persons, 8), pron = longFirst(strs(p.pronouns, 40)).map(rx), arts = strs(p.articles, 30);
+    var elide = (Array.isArray(p.elide) ? p.elide : []).filter(function (e) { return e && typeof e.as === 'string' && e.as && typeof e.before === 'string' && e.i >= 0 && e.i < persons.length; });
+    var artW = longFirst(arts.filter(function (a) { return !/['’]$/.test(a); })).map(rx);
+    var artE = arts.filter(function (a) { return /['’]$/.test(a); }).map(function (a) { return rx(a.slice(0, -1)) + "['’]\\s*"; });
+    var plA = longFirst(strs(p.plArts, 10)).map(rx), inf = longFirst(strs(p.infEndings, 20)).map(rx);
+    var pronAlt = pron.map(function (w) { return w + '\\s+'; }).concat(elide.map(function (e) { return rx(e.as) + '\\s*'; }));
+    var s0 = p.s && typeof p.s === 'object' ? p.s : {}, rules = Array.isArray(p.rules) ? p.rules.slice(0, 12) : [];
+    var LG = {
+      profile: true, code: code, de: String(p.de || code), en: String(p.en || code), self: String(p.self || ''), flag: String(p.flag || code).toUpperCase().slice(0, 3),
+      dir: p.dir === 'rtl' ? 'rtl' : 'ltr', spaces: p.spaces !== false,
+      genders: strs(p.genders, 4).filter(function (x) { return /^(m|f|n|c)$/.test(x); }),
+      dets: strs(p.dets, 8), indets: strs(p.indets, 8),
+      plArt: plA.length ? new RegExp('^(?:' + plA.join('|') + ')\\s', 'i') : NEVER,
+      artStrip: artW.length || artE.length ? new RegExp('^(?:' + (artW.length ? '(?:' + artW.join('|') + ')\\s+' : '') + (artW.length && artE.length ? '|' : '') + artE.join('|') + ')', 'i') : NEVER,
+      persons: persons, personsArePronouns: p.personsArePronouns !== false,
+      pronoun: pronAlt.length ? '^(?:' + pronAlt.join('|') + ')' : '', pronWords: pron.join('|'),
+      inf: inf.length ? new RegExp('(?:' + inf.join('|') + ')$', 'i') : NEVER,
+      accents: strs(p.accents, 30).filter(function (a) { return a.length <= 3; }),
+      s: { genus: String(s0.genus || ''), det: String(s0.det || ''), indet: String(s0.indet || ''), meaning: String(s0.meaning || ''), plural: String(s0.plural || ''), def: String(s0.def || '') },
+      tense: String(p.tense || ''), done: String(p.done || ''),
+      starter: (Array.isArray(p.starter) ? p.starter : []).filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); }).slice(0, 8),
+      extra: (Array.isArray(p.extra) ? p.extra : []).filter(function (e) { return e && /^[a-z]{2,12}$/.test(e.key || '') && typeof e.de === 'string'; }).slice(0, 3).map(function (e) {
+        return { key: e.key, de: e.de, en: String(e.en || e.de), s: String(e.s || ''), alt: !!e.alt, spec: String(e.spec || ''), on: strs(e.on, 3).filter(function (k) { return EXTRA_ON.indexOf(k) >= 0; }) };
+      }),
+      withPron: function (i, form) {
+        if (!this.personsArePronouns) return form;
+        var c0 = String(form).charAt(0).toLowerCase();
+        for (var k = 0; k < elide.length; k++) if (elide[k].i === i && c0 && elide[k].before.indexOf(c0) >= 0) return elide[k].as + form;
+        return (this.persons[i] || '') + ' ' + form;
+      },
+      why: function (dets, indets, L, g) {
+        for (var k = 0; k < rules.length; k++) {
+          var ru = rules[k];
+          if (!ru || (!ru.det && !ru.indet)) continue;
+          if (ru.det && !(dets.length === 1 && dets[0] === ru.det)) continue;
+          if (ru.indet && !(indets.length === 1 && indets[0] === ru.indet)) continue;
+          if (ru.g && ru.g !== g) continue;
+          return String((L === 'en' ? ru.en : ru.de) || '');
+        }
+        return '';
+      }
+    };
+    S.LANGS[code] = LG;
+    var P = { key: code }, k;
+    for (k in p.prompt) P[k] = p.prompt[k];
+    PX[code] = P;
+    for (k in TXC) if (k.slice(-code.length - 1) === ':' + code) delete TXC[k];
+    return true;
+  };
+
   /* Was je Niveau dazukommt */
   function levelGuide(lv, P, LG) {
     var r = S.levelRank(lv), out = ['NIVEAU ' + S.LEVELS[r]];
@@ -1069,8 +1176,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     else {
       out.push(r === 2 ? 'Mittelstufe (B1): ' + P.tenses.b1 + '.' : r === 3 ? 'Obere Mittelstufe (B2): ' + P.tenses.b2 + '.' : 'Fortgeschritten (' + S.LEVELS[r] + '): ' + P.tenses.c1 + '.');
       out.push('Erkläre keine Grundlagen, die auf diesem Niveau sicher sitzen (einfache Artikel, regelmäßiges Präsens), außer das Material übt sie ausdrücklich. Nomen-Karten mit Genus und Artikel nur, wenn das Genus wirklich schwierig ist.');
-      out.push('Verben: eine eigene "verb"-Zeile für jedes Tempus, das das Material übt (tempus = Name auf ' + LG.de + ', z. B. ' + (P.key === 'fr' ? '"Passé composé", "Imparfait", "Subjonctif présent"' : '"Passato prossimo", "Imperfetto", "Congiuntivo presente"') + ').');
-      out.push('Wortschatz mit Kollokationen und festen Wendungen lernen (z. B. ' + (P.key === 'fr' ? 'prendre une décision, faire attention' : 'prendere una decisione, fare attenzione') + '), nicht nur Einzelwörter. Lückensätze dürfen länger sein und die Wahl der Zeit oder des Modus prüfen.');
+      out.push(P.verbLevel || ('Verben: eine eigene "verb"-Zeile für jedes Tempus, das das Material übt (tempus = Name auf ' + LG.de + (P.tenseNames ? ', z. B. ' + P.tenseNames : '') + ').'));
+      out.push('Wortschatz mit Kollokationen und festen Wendungen lernen' + (P.colloc ? ' (z. B. ' + P.colloc + ')' : '') + ', nicht nur Einzelwörter. Lückensätze dürfen länger sein und die Wahl der Zeit oder des Modus prüfen.');
       if (r >= 3) out.push('Gib bei Wörtern, deren Bedeutung man fein unterscheiden muss, "def" an: eine kurze Erklärung auf ' + LG.de + ' ohne das Wort selbst – die App fragt dann auch einsprachig ab.');
       if (r >= 4) out.push('Achte auf Register (formell, neutral, umgangssprachlich), Synonyme mit Bedeutungsunterschied und falsche Freunde. Bündle Synonym- und Registerpaare in Themenkarten mit sprache "' + P.key + '-' + P.key + '".');
     }
@@ -1078,7 +1185,11 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   }
   S.buildPrompt = function (o) {
     var en = o.lang === 'en', L = en ? 'Englisch' : 'Deutsch', tl = S.LANGS[o.tl] ? o.tl : 'it', LG = S.LANG(tl), P = PX[tl], K = P.key, lv = S.LEVELS[S.levelRank(o.level)], rank = S.levelRank(lv);
-    var NAME = LG.de, me = en ? 'en' : 'de', adj = NAME.toLowerCase();   // „italienisch“, „französisch“
+    var NAME = LG.de, me = en ? 'en' : 'de';
+    var hasArt = LG.dets.length > 0, hasGen = !!(S.GENPACK && S.GENPACK[tl]), EX = LG.extra || [];
+    function exOn(kind) { return EX.filter(function (e) { return !e.on || !e.on.length || e.on.indexOf(kind) >= 0; }); }
+    function exSpec(kind) { var l = exOn(kind).map(function (e) { return e.spec; }).filter(Boolean); return l.length ? ' ' + l.join('. ') + '.' : ''; }
+    function line(o) { var out = {}; for (var k in o) if (o[k] !== '' && o[k] != null && !(Array.isArray(o[k]) && !o[k].length)) out[k] = o[k]; return JSON.stringify(out); }
     var kinds = o.kinds || {}, bund = o.mode !== 'einzeln';
     function on(k) { return kinds[k] !== false; }
     function q(s) { return JSON.stringify(s); }
@@ -1088,17 +1199,18 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       gruendlich: 'Regeln und Lückensätze: jede Regel und jede Ausnahme einzeln, dazu 8 bis 15 "luecke", auch gemischte.'
     }[o.amount || 'normal'];
     var types = [];
-    types.push(
+    if (hasGen) types.push(
       '{"k":"generator","typ":"uhrzeit"}\n' +
       '   Für Themen mit festem Bauplan erzeugt die App bei jeder Abfrage selbst neue Aufgaben und prüft sie. typ = zahlen | uhrzeit | datum | wochentage | monate | jahreszeiten. ' +
       'Bei zahlen zusätzlich "von" und "bis" (z. B. 0 bis 100; reichen die Beispiele bis zu Jahreszahlen, dann bis 2100). ' +
       'Behandelt das Material eines dieser Themen, gib genau eine generator-Zeile dafür aus und KEINE weiteren Karten für einzelne Zahlen, Uhrzeiten, Daten, Wochentage, Monate oder Jahreszeiten.');
     if (bund && on('vokabel')) types.push(
-      '{"k":"muster","thema":' + q(en ? 'Food and drink' : 'Essen und Trinken') + ',"q":' + q(en ? 'In ' + LG.en + ', with the article' : 'Auf ' + NAME + ', mit Artikel') + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'breakfast' : 'das Frühstück') + ',"a":' + q(P.pool[0]) + '},{"f":' + q(en ? 'lunch' : 'das Mittagessen') + ',"a":' + q(P.pool[1]) + '},{"f":' + q(en ? 'dinner' : 'das Abendessen') + ',"a":' + q(P.pool[2]) + '}]}\n' +
+      '{"k":"muster","thema":' + q(en ? 'Food and drink' : 'Essen und Trinken') + ',"q":' + q(en ? 'In ' + LG.en + (hasArt ? ', with the article' : '') : 'Auf ' + NAME + (hasArt ? ', mit Artikel' : '')) + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'breakfast' : 'das Frühstück') + ',"a":' + q(P.pool[0]) + '},{"f":' + q(en ? 'lunch' : 'das Mittagessen') + ',"a":' + q(P.pool[1]) + '},{"f":' + q(en ? 'dinner' : 'das Abendessen') + ',"a":' + q(P.pool[2]) + '}]}\n' +
       '   Themenkarte: bündelt 4 bis 12 zusammengehörige Einträge. Die App fragt pro Abfrage 2 bis 3 davon, bevorzugt neue und zuletzt falsche. ' +
       'f = Frage (was angezeigt wird), a = Antwort (was getippt wird), optional "alt":[…] für weitere richtige Antworten. sprache = Sprache von f und a: "' + me + '-' + K + '" (Normalfall), "' + K + '-' + me + '" oder "' + K + '-' + K + '". ' +
       '"beidseitig":true, wenn auch umgekehrt gefragt werden darf (Gegensatzpaare, Land ↔ Nationalität). ' +
-      'Nomen stehen mit bestimmtem Artikel in der Antwort (' + P.nounAns + '), Verben im Infinitiv, Wendungen so, wie sie im Material stehen. ' +
+      'Nomen stehen ' + (hasArt ? 'mit bestimmtem Artikel' : 'ohne Artikel') + ' in der Antwort (' + P.nounAns + '), Verben in der Grundform, Wendungen so, wie sie im Material stehen. ' +
+      (exOn('vokabel').length ? 'Zusatzangaben wie ' + exOn('vokabel').map(function (e) { return e.de; }).join(' und ') + ' gehören in Themenkarten als "alt" bzw. in die Antwort, wenn sie zum Lernstoff gehören. ' : '') +
       'Weitere Beispiele: {"k":"muster","thema":' + q(en ? P.expr[1] : P.expr[0]) + ',"q":' + q(en ? P.expr[3] : P.expr[2]) + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'He is hungry.' : 'Er hat Hunger.') + ',"a":' + q(P.expr[4]) + '},…]} ' +
       'und für Fragemuster {"k":"muster","thema":' + q(en ? 'Asking questions' : 'Fragen stellen') + ',"q":' + q(en ? 'How do you ask?' : 'Wie fragst du?') + ',"sprache":"' + me + '-' + K + '","items":[{"f":' + q(en ? 'Ask someone their age.' : 'Frag nach dem Alter.') + ',"a":' + q(P.ask) + '},…]}.');
     if (on('gegenteil')) types.push(
@@ -1107,37 +1219,39 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       '   GEGENTEILE – möglichst viele: Gib zu jedem Wort des Materials, das ein gebräuchliches, eindeutiges Gegenteil hat, das Paar aus – ' + P.oppEx + '. ' +
       'Auch wenn das Gegenteil selbst nicht im Material steht. Jedes Wort nur in einem Paar. g = die beiden Bedeutungen auf ' + L + ', durch " ↔ " getrennt. ' +
       'Beim Lernen steht das gefragte Wort zusammen mit seiner Bedeutung aus g da; daran muss eindeutig erkennbar sein, welches Gegenteil gesucht ist. ' +
-      'Hat ein Wort mehrere gebräuchliche Gegenteile (' + (K === 'fr' ? 'vieux – nouveau oder jeune, léger – lourd oder difficile' : 'vecchio – nuovo oder giovane, leggero – pesante oder difficile') + '), ' +
+      'Hat ein Wort mehrere gebräuchliche Gegenteile' + (P.oppAmbig ? ' (' + P.oppAmbig + ')' : '') + ', ' +
       'mach die Bedeutung in g mit einer kurzen Klammer eindeutig, z. B. ' + q(en ? 'old (thing) ↔ new (thing)' : 'alt (Sache) ↔ neu (Sache)') + '. Lässt es sich so nicht eindeutig machen, lass das Paar weg. ' +
       'Bündle die Paare nach Wortart in Themenkarten mit je 4 bis 12 Paaren: "' + (en ? 'Opposites · Adjectives", "Opposites · Place, time, amount", "Opposites · Verbs", "Opposites · Nouns' : 'Gegenteile · Eigenschaften", "Gegenteile · Ort, Zeit, Menge", "Gegenteile · Verben", "Gegenteile · Nomen') + '". ' +
       'Ein Paar zählt nicht als Wiederholung: Die Wörter dürfen zusätzlich in anderen Karten vorkommen.');
-    if (on('verb')) types.push(
-      '{"k":"verb","inf":' + q(P.verb[0]) + ',"m":' + q(en ? P.verb[2] : P.verb[1]) + ',"tempus":' + q(P.verb[3]) + ',"formen":' + JSON.stringify(P.verb[4]) + ',"info":' + q(en ? P.verb[6] : P.verb[5]) + ',"src":"Folie 2"}\n' +
-      (bund ? '   Nur für Verben, deren Konjugation das Material zeigt (z. B. eine Tabelle) oder die unregelmäßig und im Material zentral sind (z. B. Modalverben). Alle anderen Verben gehören als Infinitiv in Themenkarten. '
+    if (on('verb') && Array.isArray(P.verb) && LG.persons.length) types.push(
+      line(Object.assign({ k: 'verb', inf: P.verb[0], m: en ? P.verb[2] : P.verb[1], tempus: P.verb[3], formen: P.verb[4] }, P.verbExtra || {}, { info: en ? P.verb[6] : P.verb[5], src: 'Folie 2' })) + '\n' +
+      (P.verbSpec ? '   ' + P.verbSpec + ' '
+        : bund ? '   Nur für Verben, deren Konjugation das Material zeigt (z. B. eine Tabelle) oder die unregelmäßig und im Material zentral sind (z. B. Modalverben). Alle anderen Verben gehören als Infinitiv in Themenkarten. '
             : '   Jedes Verb des Materials. Zeigt das Material nur einzelne Formen oder nur den Infinitiv, ergänze das vollständige ' + LG.tense + '. ') +
-      'formen = genau 6 Formen ' + P.pronouns + ' in der Reihenfolge ' + P.persons + '. Reflexive Verben mit Reflexivpronomen (' + P.refl + '). Für jedes weitere Tempus, das im Material vorkommt, eine eigene Zeile.');
+      'formen = genau ' + LG.persons.length + ' Formen ' + (P.pronouns || '') + ' in der Reihenfolge ' + (P.persons || LG.persons.join(', ')) + '.' + (P.refl ? ' Reflexive Verben mit Reflexivpronomen (' + P.refl + ').' : '') + exSpec('verb') + ' Für jedes weitere Tempus, das im Material vorkommt, eine eigene Zeile.');
     if (on('nomen')) types.push(
-      '{"k":"nomen","' + K + '":' + q(P.noun[0]) + ',"g":' + q(P.noun[1]) + ',"det":' + q(P.noun[2]) + ',"indet":' + q(P.noun[3]) + ',"pl":' + q(P.noun[4]) + ',"m":' + q(en ? P.noun[6] : P.noun[5]) + ',"src":"S. 1"}\n' +
-      (bund ? '   Nur wenn das Material Genus und Artikel ausdrücklich übt (z. B. eine Wortliste mit Spalten für Artikel). Sonst gehören Nomen mit Artikel in Themenkarten. '
+      line(Object.assign((function () { var o = { k: 'nomen' }; o[K] = P.noun[0]; return o; })(), { g: P.noun[1], det: P.noun[2], indet: P.noun[3], pl: P.noun[4] }, P.nounExtra || {}, { m: en ? P.noun[6] : P.noun[5], src: 'S. 1' })) + '\n' +
+      (bund ? (hasArt || (LG.genders && LG.genders.length) ? '   Nur wenn das Material Genus und Artikel ausdrücklich übt (z. B. eine Wortliste mit Spalten für Artikel). Sonst gehören Nomen in Themenkarten. '
+              : '   Nur für Nomen, die das Material als Einzelwörter übt' + (EX.length ? ' oder deren ' + exOn('nomen').map(function (e) { return e.de; }).join(' und ') + ' man lernen muss' : '') + '. Sonst gehören Nomen in Themenkarten. ')
             : '   Jedes Nomen genau einmal. ') +
-      K + ' = Singular ohne Artikel. g = "m", "f" oder "m/f". ' + P.nounSpec +
+      K + ' = ' + (hasArt ? 'Singular ohne Artikel. ' : 'das Wort. ') + (P.genusSpec || '') + (P.nounSpec || '') + (exSpec('nomen') ? exSpec('nomen').slice(1) + ' ' : '') +
       'm = Bedeutung auf ' + L + (en ? ' mit "the"' : ' mit Artikel (der/die/das)') + ', mehrere durch "; " getrennt. ' +
-      P.plSpec +
-      'Optional: "alt":[' + q(P.alt) + '] für Kurz- oder Nebenformen; "plinfo" = ein kurzer Satz, wenn der Plural unregelmäßig ist oder sich die Schreibung ändert (z. B. ' + P.plinfo + '); ' +
+      (P.plSpec || '') +
+      'Optional: ' + (P.alt ? '"alt":[' + q(P.alt) + '] für Kurz- oder Nebenformen; ' : '') + (P.plinfo ? '"plinfo" = ein kurzer Satz, wenn der Plural unregelmäßig ist oder sich die Schreibung ändert (z. B. ' + P.plinfo + '); ' : '') +
       '"info" nur bei einer echten Besonderheit (z. B. Genus nicht an der Endung erkennbar), höchstens ein Satz.' +
       (rank >= 3 ? ' Optional "def" (siehe NIVEAU).' : ''));
     if (on('vokabel')) types.push(
-      '{"k":"vokabel","' + K + '":' + q(P.voc[0]) + ',"m":' + q(en ? P.voc[2] : P.voc[1]) + ',"src":"S. 1"}\n' +
+      line(Object.assign((function () { var o = { k: 'vokabel' }; o[K] = P.voc[0]; return o; })(), P.vocExtra || {}, { m: en ? P.voc[2] : P.voc[1], src: 'S. 1' })) + '\n' + (exSpec('vokabel') ? '  ' + exSpec('vokabel') + '\n' : '') +
       (bund ? '   Nur für einzelne Wörter oder Wendungen, die in keine Themenkarte passen. Sparsam verwenden.'
             : '   Alles, was weder Nomen noch Verb ist: Adjektive, Adverbien, Präpositionen, Wendungen, kurze Beispielsätze.') +
       (rank >= 3 ? ' Ab diesem Niveau mit "def": {"k":"vokabel","' + K + '":' + q(P.def[0]) + ',"m":' + q(en ? P.def[2] : P.def[1]) + ',"def":' + q(P.def[3]) + '}.' : ''));
     if (on('regel')) types.push(
-      '{"k":"regel","thema":' + q(en ? 'Definite article' : 'Bestimmter Artikel') + ',"q":' + q(en ? P.rule[1] : P.rule[0]) +
+      '{"k":"regel","thema":' + q(P.ruleTheme ? P.ruleTheme[en ? 1 : 0] : en ? 'Definite article' : 'Bestimmter Artikel') + ',"q":' + q(en ? P.rule[1] : P.rule[0]) +
       ',"a":' + q(P.rule[2]) + ',"kurz":[' + q(P.rule[3]) + '],"src":"S. 1"}\n' +
-      '   Eine Frage pro Regel oder Ausnahme; die Frage darf die Antwort nicht verraten. a = kurze Antwort, der Kern fett (**…**), ' + adj + 'e Wörter kursiv (*…*), dann 2 bis 3 Beispiele, möglichst aus dem Material. ' +
+      '   Eine Frage pro Regel oder Ausnahme; die Frage darf die Antwort nicht verraten. a = kurze Antwort, der Kern fett (**…**), Wörter auf ' + NAME + ' kursiv (*…*), dann 2 bis 3 Beispiele, möglichst aus dem Material. ' +
       '"kurz" nur angeben, wenn sich die Antwort in höchstens drei Wörtern eintippen lässt (ein Artikel, eine Endung, eine Verbform); dann alle akzeptierten Schreibweisen auflisten. thema = kurzes Etikett für das Grammatikthema.');
     if (on('luecke')) types.push(
-      '{"k":"luecke","thema":' + q(en ? 'Prepositions and articles' : (K === 'fr' ? 'Präposition und Artikel' : 'Bestimmter Artikel')) + ',"satz":' + q(P.cloze[0]) + ',"a":' + q(P.cloze[1]) + ',"m":' +
+      '{"k":"luecke","thema":' + q(P.clozeTheme ? P.clozeTheme[en ? 1 : 0] : (en ? 'Grammar' : 'Grammatik')) + ',"satz":' + q(P.cloze[0]) + ',"a":' + q(P.cloze[1]) + ',"m":' +
       q(en ? P.cloze[3] : P.cloze[2]) + ',"info":' + q(en ? P.cloze[5] : P.cloze[4]) + '}\n' +
       '   Satz mit genau einer Lücke (drei Unterstriche), in dem man eine Regel anwendet und nur eine Lösung passt. ' + (rank <= 1 ? 'Kurz; nur Wörter aus dem Material oder sehr einfache Wörter. ' : 'Wortschatz passend zum Niveau. ') + 'm = Übersetzung auf ' + L + '. Optional "alt":[…] für weitere richtige Lösungen.');
     if (rank >= 2 && on('umformung')) types.push(
@@ -1149,20 +1263,20 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     var ask7 = '7. Formuliere jede Frage so, dass eindeutig ist, welche Antwort erwartet wird: ein Wort, ein Wort mit Artikel, eine Verbform oder ein ganzer Satz. Bei Themenkarten sagt q die Form der Antwort (z. B. „Auf ' + NAME + ', mit Artikel“, „Antworte im ganzen Satz“); f nennt genau, was gefragt ist. Bei Regelkarten mit kurz sagt die Frage, was getippt werden soll (z. B. „Welcher Artikel …?“).';
     var steps = bund ? [
       '1. Erkenne zuerst die Struktur des Materials: Welche Themen hat es (z. B. Uhrzeit, Tagesablauf, Freizeit, Essen), welche Muster wiederholen sich (Fragen und Antworten, Gegensatzpaare, feste Wendungen), welche Grammatik wird geübt? Hat ein Arbeitsblatt leere Spalten oder Lücken (z. B. für Genus, Artikel und Bedeutung neben einer Wortliste), fülle sie selbst korrekt aus: Die Lösungen sind der Lernstoff.',
-      '2. Mach daraus wenige, flexible Karten statt einer Karte pro Wort: generator für Zahlen, Uhrzeit, Datum, Wochentage, Monate und Jahreszeiten; Themenkarten für zusammengehörigen Wortschatz und für Satzmuster; regel für die Grammatik dahinter.',
+      '2. Mach daraus wenige, flexible Karten statt einer Karte pro Wort: ' + (hasGen ? 'generator für Zahlen, Uhrzeit, Datum, Wochentage, Monate und Jahreszeiten; ' : '') + 'Themenkarten für zusammengehörigen Wortschatz und für Satzmuster' + (hasGen ? '' : ' (auch für Zahlen, Uhrzeit, Datum, Wochentage und Monate)') + '; regel für die Grammatik dahinter.',
       '3. Jedes Wort und jede Wendung kommt insgesamt höchstens einmal vor (Gegensatzpaare ausgenommen, siehe unten). Hat ein Thema mehr als 12 Einträge, teile es in zwei Themenkarten (z. B. „Freizeit 1“, „Freizeit 2“). Ergänze fehlende Übersetzungen selbst.',
       '4. Notizen aus dem Unterricht enthalten persönliche Beispiele (Namen, Alter, Wohnort von Mitlernenden). Mach daraus allgemeine Muster; keine Karten über diese Personen.',
       '5. Leite die Regeln ab, die das Material zeigt oder voraussetzt (' + P.rulesFrom + ') und erzeuge dazu "regel"-Karten.',
-      '6. Prüfe jede ' + adj + 'e Form: ' + P.check + '.',
+      '6. Prüfe jede Form auf ' + NAME + ': ' + P.check + '.',
       ask7,
       '8. Ziel: so wenige Karten wie möglich, ohne Lernstoff wegzulassen. Eine Unterrichtsstunde ergibt typischerweise 15 bis 35 Zeilen.'
     ] : [
       '1. Erkenne, was das Material üben will. Hat ein Arbeitsblatt leere Spalten oder Lücken (z. B. Spalten für Genus, Artikel und Bedeutung neben einer Wortliste), dann fülle sie selbst korrekt aus: Die Lösungen sind der Lernstoff.',
-      '2. Bei Wortlisten und Tabellen: Erfasse jedes ' + adj + 'e Wort genau einmal im passenden Kartentyp, lass keines aus. Bei Fließtexten und Dialogen: Erfasse den Lernwortschatz (neue, inhaltstragende Wörter und Wendungen), nicht jedes Funktionswort. Setze durch Zeilenumbruch getrennte Wortteile wieder zusammen. Für Zahlen, Uhrzeiten, Daten, Wochentage, Monate und Jahreszeiten nimm stattdessen den generator.',
+      '2. Bei Wortlisten und Tabellen: Erfasse jedes Wort auf ' + NAME + ' genau einmal im passenden Kartentyp, lass keines aus. Bei Fließtexten und Dialogen: Erfasse den Lernwortschatz (neue, inhaltstragende Wörter und Wendungen), nicht jedes Funktionswort. Setze durch Zeilenumbruch getrennte Wortteile wieder zusammen.' + (hasGen ? ' Für Zahlen, Uhrzeiten, Daten, Wochentage, Monate und Jahreszeiten nimm stattdessen den generator.' : ''),
       '3. Leite die Regeln ab, die das Material zeigt oder voraussetzt (' + P.rulesWhen + ') und erzeuge dazu "regel"-Karten.',
       '4. Erzeuge "regel"-Karten auch für die Stolperfallen, die im Material tatsächlich vorkommen (' + P.traps + ').',
       '5. Bleib beim Material. Ergänze nur, was zum Verstehen nötig ist: fehlende Übersetzung, Genus, Artikel, vollständige Konjugation eines vorkommenden Verbs, die Regel hinter den Beispielen.',
-      '6. Prüfe jede ' + adj + 'e Form: ' + P.check + '.',
+      '6. Prüfe jede Form auf ' + NAME + ': ' + P.check + '.',
       ask7
     ];
     var lines = [
@@ -1171,7 +1285,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       '',
       'AUFGABE',
       'Analysiere das Unterrichtsmaterial (Arbeitsblatt, Folien, Skript oder Notizen aus dem Unterricht). ' + where + ' ' +
-      'Erzeuge daraus Lernkarten, mit denen man nicht nur Wörter lernt, sondern die Struktur der Sprache versteht: Genus und Artikel, Konjugation, Satzbau, Regeln und ihre Ausnahmen.',
+      'Erzeuge daraus Lernkarten, mit denen man nicht nur Wörter lernt, sondern die Struktur der Sprache versteht: ' + (P.focus || 'Genus und Artikel, Konjugation, Satzbau, Regeln und ihre Ausnahmen') + '.',
       '',
       'SO GEHST DU VOR'
     ].concat(steps).concat([''], levelGuide(lv, P, LG)).concat([
@@ -1181,13 +1295,13 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       '',
       'AUSGABEFORMAT',
       'Gib ausschließlich JSON Lines aus: pro Zeile genau ein JSON-Objekt. Keine Einleitung, kein Markdown, keine Codeblöcke, kein Schlusssatz.',
-      'Fragen, Erklärungen und Bedeutungen auf ' + L + '. ' + NAME + 'e Wörter und Sätze immer auf ' + NAME + '. "src" = Fundstelle (z. B. "S. 2" oder "Folie 3", so wie im Material markiert); weglassen, wenn keine erkennbar ist.',
+      'Fragen, Erklärungen und Bedeutungen auf ' + L + '. Wörter und Sätze der Zielsprache immer auf ' + NAME + '. "src" = Fundstelle (z. B. "S. 2" oder "Folie 3", so wie im Material markiert); weglassen, wenn keine erkennbar ist.',
       'Erlaubte Kartentypen, je mit Beispielzeile. Die Beispielzeilen zeigen nur das Format: Übernimm ihren Inhalt nicht, wenn er im Material nicht vorkommt.',
       ''
     ]);
     types.forEach(function (t, i) { lines.push((i + 1) + ') ' + t); });
     lines.push('');
-    lines.push(bund ? 'Reihenfolge: zuerst generator, dann Themenkarten in der Reihenfolge des Materials' + (on('gegenteil') ? ', dann die Gegenteile' : '') + ', dann Verben und Nomen, dann Regeln' + (on('luecke') ? ', zuletzt Lückensätze' : '') + (rank >= 2 && on('umformung') ? ' und Umformungen' : '') + '.'
+    lines.push(bund ? 'Reihenfolge: ' + (hasGen ? 'zuerst generator, dann ' : 'zuerst ') + 'Themenkarten in der Reihenfolge des Materials' + (on('gegenteil') ? ', dann die Gegenteile' : '') + ', dann Verben und Nomen, dann Regeln' + (on('luecke') ? ', zuletzt Lückensätze' : '') + (rank >= 2 && on('umformung') ? ' und Umformungen' : '') + '.'
       : 'Reihenfolge: zuerst die Wörter in der Reihenfolge des Materials' + (on('gegenteil') ? ', dann die Gegenteile' : '') + ', danach die Regeln' + (on('luecke') ? ', zuletzt die Lückensätze' : '') + (rank >= 2 && on('umformung') ? ' und Umformungen' : '') + '.');
     var ex = o.existing || {};
     if ((ex.words && ex.words.length) || (ex.generators && ex.generators.length) || (ex.pairs && ex.pairs.length)) {
@@ -1217,7 +1331,328 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"nomen\",\"it\":\"amico\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Freund\",\"pl\":\"gli amici\",\"plinfo\":\"Ausnahme: -co wird hier zu -ci, nicht zu -chi.\"}\n{\"k\":\"nomen\",\"it\":\"autobus\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Bus\",\"info\":\"Endet auf Konsonant: Fremdwort, maskulin.\",\"pl\":\"gli autobus\",\"plinfo\":\"Endet auf Konsonant: im Plural unverändert.\"}\n{\"k\":\"nomen\",\"it\":\"amore\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Liebe\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"gli amori\"}\n{\"k\":\"nomen\",\"it\":\"autunno\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Herbst\",\"pl\":\"gli autunni\"}\n{\"k\":\"nomen\",\"it\":\"aereo\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"das Flugzeug\",\"pl\":\"gli aerei\"}\n{\"k\":\"nomen\",\"it\":\"acqua\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"das Wasser\",\"pl\":\"le acque\"}\n{\"k\":\"nomen\",\"it\":\"appartamento\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Wohnung\",\"pl\":\"gli appartamenti\"}\n{\"k\":\"nomen\",\"it\":\"autostrada\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"die Autobahn\",\"pl\":\"le autostrade\"}\n{\"k\":\"nomen\",\"it\":\"aeroporto\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Flughafen\",\"pl\":\"gli aeroporti\"}\n{\"k\":\"nomen\",\"it\":\"antipasto\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Vorspeise\",\"pl\":\"gli antipasti\"}\n{\"k\":\"nomen\",\"it\":\"bambino\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Kind; der Junge\",\"pl\":\"i bambini\"}\n{\"k\":\"nomen\",\"it\":\"biblioteca\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Bibliothek\",\"pl\":\"le biblioteche\",\"plinfo\":\"-ca wird zu -che: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"birra\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Bier\",\"pl\":\"le birre\"}\n{\"k\":\"nomen\",\"it\":\"bicicletta\",\"alt\":[\"bici\"],\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fahrrad\",\"info\":\"Kurzform: la bici.\",\"pl\":\"le biciclette\",\"plalt\":[\"le bici\"],\"plinfo\":\"Die Kurzform bleibt unverändert: le bici.\"}\n{\"k\":\"nomen\",\"it\":\"bocca\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"der Mund\",\"pl\":\"le bocche\",\"plinfo\":\"-ca wird zu -che: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"biscotto\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Keks\",\"pl\":\"i biscotti\"}\n{\"k\":\"nomen\",\"it\":\"caffè\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Kaffee\",\"info\":\"Mit Akzent schreiben: caffè.\",\"pl\":\"i caffè\",\"plinfo\":\"Endet auf betonten Vokal: im Plural unverändert.\"}\n{\"k\":\"nomen\",\"it\":\"carne\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fleisch\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le carni\"}\n{\"k\":\"nomen\",\"it\":\"cuoco\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Koch\",\"pl\":\"i cuochi\",\"plinfo\":\"-co wird zu -chi: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"cantante\",\"g\":\"m/f\",\"det\":\"il/la\",\"indet\":\"un/una\",\"m\":\"der Sänger; die Sängerin\",\"info\":\"Eine Form für beide, nur der Artikel wechselt.\",\"pl\":\"i cantanti / le cantanti\"}\n{\"k\":\"nomen\",\"it\":\"canzone\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Lied\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le canzoni\"}\n{\"k\":\"nomen\",\"it\":\"cane\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Hund\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"i cani\"}\n{\"k\":\"nomen\",\"it\":\"cavallo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Pferd\",\"pl\":\"i cavalli\"}\n{\"k\":\"nomen\",\"it\":\"capello\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Haar\",\"info\":\"Ein einzelnes Haar. Die Haare auf dem Kopf: i capelli.\",\"pl\":\"i capelli\"}\n{\"k\":\"nomen\",\"it\":\"cuore\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Herz\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"i cuori\"}\n{\"k\":\"nomen\",\"it\":\"dolce\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Nachtisch; die Süßspeise\",\"info\":\"Als Adjektiv heißt dolce „süß“.\",\"pl\":\"i dolci\"}\n{\"k\":\"nomen\",\"it\":\"dottore\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Arzt; der Doktor\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"i dottori\"}\n{\"k\":\"nomen\",\"it\":\"dio\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Gott\",\"pl\":\"gli dei\",\"plinfo\":\"Unregelmäßig: gli dei, mit dem Artikel gli.\"}\n{\"k\":\"nomen\",\"it\":\"dito\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Finger\",\"pl\":\"le dita\",\"plinfo\":\"Unregelmäßig: Der Plural ist feminin und endet auf -a.\"}\n{\"k\":\"nomen\",\"it\":\"dente\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Zahn\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"i denti\"}\n{\"k\":\"nomen\",\"it\":\"elefante\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Elefant\",\"pl\":\"gli elefanti\"}\n{\"k\":\"nomen\",\"it\":\"entrata\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"der Eingang\",\"pl\":\"le entrate\"}\n{\"k\":\"nomen\",\"it\":\"estate\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"der Sommer\",\"info\":\"Feminin, anders als im Deutschen.\",\"pl\":\"le estati\"}\n{\"k\":\"nomen\",\"it\":\"frutto\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"die Frucht\",\"info\":\"Die einzelne Frucht. Obst allgemein: la frutta.\",\"pl\":\"i frutti\"}\n{\"k\":\"nomen\",\"it\":\"fragola\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Erdbeere\",\"pl\":\"le fragole\"}\n{\"k\":\"nomen\",\"it\":\"finestra\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fenster\",\"pl\":\"le finestre\"}\n{\"k\":\"nomen\",\"it\":\"formaggio\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Käse\",\"pl\":\"i formaggi\",\"plinfo\":\"-io mit unbetontem i: im Plural nur ein -i.\"}\n{\"k\":\"nomen\",\"it\":\"fratello\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Bruder\",\"pl\":\"i fratelli\"}\n{\"k\":\"nomen\",\"it\":\"fine\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Ende\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le fini\"}\n{\"k\":\"nomen\",\"it\":\"farmacia\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Apotheke\",\"pl\":\"le farmacie\",\"plinfo\":\"Das betonte i bleibt: -cia wird zu -cie.\"}\n{\"k\":\"nomen\",\"it\":\"felicità\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Glück\",\"info\":\"Wörter auf -tà sind feminin.\"}\n{\"k\":\"nomen\",\"it\":\"frase\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"der Satz\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le frasi\"}\n{\"k\":\"nomen\",\"it\":\"fungo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Pilz\",\"pl\":\"i funghi\",\"plinfo\":\"-go wird zu -ghi: Das h erhält den g-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"fumo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Rauch\",\"pl\":\"i fumi\"}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor maskulinen Nomen, die mit einem Konsonanten beginnen, z. B. *bambino*?\",\"a\":\"**il** – *il bambino, il cane, il formaggio*\",\"kurz\":[\"il\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor femininen Nomen, die mit einem Konsonanten beginnen, z. B. *birra*?\",\"a\":\"**la** – *la birra, la finestra, la carne*\",\"kurz\":[\"la\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor Nomen, die mit einem Vokal beginnen, z. B. *amico* oder *acqua*?\",\"a\":\"**l'** – für beide Genera: *l'amico* (m), *l'acqua* (f), *l'estate* (f)\",\"kurz\":[\"l'\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Wann heißt der maskuline bestimmte Artikel *lo* statt *il*?\",\"a\":\"Vor **s + Konsonant, z, gn, ps, x, y**: *lo studente, lo zio, lo gnocco*.\",\"info\":\"In dieser Wortliste kommt kein solches Wort vor.\"}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor maskulinen Nomen wie *bambino* oder *amico*?\",\"a\":\"**un** – vor Konsonant und vor Vokal: *un bambino, un amico, un elefante*\",\"kurz\":[\"un\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor femininen Nomen, die mit einem Konsonanten beginnen, z. B. *birra*?\",\"a\":\"**una** – *una birra, una finestra, una frase*\",\"kurz\":[\"una\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor femininen Nomen, die mit einem Vokal beginnen, z. B. *acqua*?\",\"a\":\"**un'** – *un'acqua, un'entrata, un'estate*\",\"kurz\":[\"un'\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"*l'amico* und *l'acqua* haben denselben bestimmten Artikel. Woran erkennst du trotzdem das Genus?\",\"a\":\"Am **unbestimmten Artikel**: *un amico* (maskulin, ohne Apostroph) – *un'acqua* (feminin, mit Apostroph).\"}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Wann heißt der maskuline unbestimmte Artikel *uno* statt *un*?\",\"a\":\"In denselben Fällen wie *lo*: vor **s + Konsonant, z, gn, ps, x, y** – *uno studente, uno zio*.\",\"info\":\"In dieser Wortliste kommt kein solches Wort vor.\"}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-o* in der Regel?\",\"a\":\"**maskulin** – *il bambino, il cavallo, l'aeroporto*\",\"kurz\":[\"maskulin\",\"m\",\"maschile\",\"männlich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-a* in der Regel?\",\"a\":\"**feminin** – *la birra, la farmacia, l'autostrada*\",\"kurz\":[\"feminin\",\"f\",\"femminile\",\"weiblich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Was sagt die Endung *-e* über das Genus eines Nomens?\",\"a\":\"**Nichts Sicheres.** Nomen auf *-e* können maskulin oder feminin sein, das Genus lernt man mit: *il cane, il dente, il cuore* – *la carne, la frase, la canzone*.\"}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-ore*, z. B. *amore, cuore, dottore*?\",\"a\":\"**maskulin** – *l'amore, il cuore, il dottore*\",\"kurz\":[\"maskulin\",\"m\",\"maschile\",\"männlich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-tà*, z. B. *felicità*?\",\"a\":\"**feminin** – *la felicità*\",\"kurz\":[\"feminin\",\"f\",\"femminile\",\"weiblich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"*cantante* hat nur eine Form. Wie zeigst du, ob ein Sänger oder eine Sängerin gemeint ist?\",\"a\":\"Mit dem **Artikel**: *il cantante* (der Sänger) – *la cantante* (die Sängerin).\"}\n{\"k\":\"regel\",\"thema\":\"Stolperfallen\",\"q\":\"*estate, fine, frase, carne, canzone*: Welches Genus haben diese Nomen auf *-e*, und was ist daran tückisch?\",\"a\":\"Alle fünf sind **feminin**. Tückisch: Im Deutschen heißt es *der* Sommer und *der* Satz, *das* Ende, *das* Fleisch, *das* Lied.\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden maskuline Nomen auf *-o* den Plural?\",\"a\":\"Mit **-i** – *il bambino → i bambini, il cavallo → i cavalli*\",\"kurz\":[\"-i\",\"i\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden feminine Nomen auf *-a* den Plural?\",\"a\":\"Mit **-e** – *la birra → le birre, la finestra → le finestre*\",\"kurz\":[\"-e\",\"e\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden Nomen auf *-e* den Plural?\",\"a\":\"Mit **-i**, egal ob maskulin oder feminin – *il cane → i cani, la canzone → le canzoni*\",\"kurz\":[\"-i\",\"i\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie lauten die bestimmten Artikel im Plural?\",\"a\":\"**i** (zu *il*), **gli** (zu *lo* und maskulinem *l'*), **le** (zu *la* und femininem *l'*) – *i cani, gli amici, le birre, le acque*\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Welche Nomen bleiben im Plural unverändert?\",\"a\":\"Nomen auf **betonten Vokal** und auf **Konsonant** – *il caffè → i caffè, l'autobus → gli autobus*\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Was passiert im Plural bei Nomen auf *-co, -go, -ca, -ga*?\",\"a\":\"Meist kommt ein **h** dazu, damit der harte Laut bleibt – *il cuoco → i cuochi, il fungo → i funghi, la biblioteca → le biblioteche*. Ausnahme: *l'amico → gli amici*.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ amico di Marco è simpatico.\",\"a\":\"L'\",\"m\":\"Marcos Freund ist sympathisch.\",\"info\":\"vor Vokal\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ birra è fredda.\",\"a\":\"La\",\"m\":\"Das Bier ist kalt.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ cane ha fame.\",\"a\":\"Il\",\"m\":\"Der Hund hat Hunger.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ estate è bella.\",\"a\":\"L'\",\"m\":\"Der Sommer ist schön.\",\"info\":\"vor Vokal; estate ist feminin\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"Dov'è ___ farmacia?\",\"a\":\"la\",\"m\":\"Wo ist die Apotheke?\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ dottore parla italiano.\",\"a\":\"Il\",\"m\":\"Der Arzt spricht Italienisch.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Vorrei ___ caffè, per favore.\",\"a\":\"un\",\"m\":\"Ich hätte gern einen Kaffee, bitte.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Vorrei ___ acqua, per favore.\",\"a\":\"un'\",\"m\":\"Ich hätte gern ein Wasser, bitte.\",\"info\":\"feminin, vor Vokal\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Marco ha ___ bicicletta.\",\"a\":\"una\",\"m\":\"Marco hat ein Fahrrad.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"C'è ___ aeroporto qui?\",\"a\":\"un\",\"m\":\"Gibt es hier einen Flughafen?\",\"info\":\"maskulin: un, auch vor Vokal\"}\n";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.0";
+/* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
+   Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
+   Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
+(function (g) {
+  'use strict';
+  var S = g.S;
+  S.PROFILES = {
+    en: {
+      code: 'en', de: 'Englisch', en: 'English', self: 'English', flag: 'GB', dir: 'ltr', spaces: true,
+      genders: [], dets: [], indets: [], plArts: [], articles: ['the', 'a', 'an'],
+      persons: ['Past simple', 'Past participle'], personsArePronouns: false, pronouns: [], elide: [],
+      infEndings: [], accents: [],
+      s: { genus: 'gender', det: 'definite article', indet: 'indefinite article', meaning: 'meaning', plural: 'plural', def: 'Which word?' },
+      tense: 'Irregular verbs', done: 'Well done!', rules: [], extra: [],
+      prompt: {
+        teacher: 'Englischlehrer', pool: ['breakfast', 'lunch', 'dinner'],
+        expr: ['Ausdrücke mit be', 'Expressions with be', 'Auf Englisch, mit be', 'In English, with be', 'He is hungry.'],
+        ask: 'How old are you?',
+        opp: [['open', 'closed', 'offen ↔ geschlossen', 'open ↔ closed'], ['tired', 'rested', 'müde ↔ ausgeruht', 'tired ↔ rested'], ['early', 'late', 'früh ↔ spät', 'early ↔ late']],
+        oppEx: 'Adjektive (big – small, cheap – expensive), Adverbien und Präpositionen (always – never, with – without, above – below), Verben (open – close, arrive – leave) und Nomen (entrance – exit, day – night)',
+        oppAmbig: 'old – new oder young, light – heavy oder dark',
+        nounAns: 'gym, clock',
+        verb: ['go', 'gehen', 'to go', 'Irregular verbs', ['went', 'gone'], 'unregelmäßig', 'irregular'],
+        verbSpec: 'Nur für unregelmäßige Verben (Grundformen wie in einer Tabelle unregelmäßiger Verben). Regelmäßige Verben gehören als Grundform in Themenkarten; Zeiten werden mit Lückensätzen und Umformungen geübt.',
+        verbLevel: 'Verben: "verb"-Zeilen nur für unregelmäßige Verben (Past simple, Past participle). Zeiten und ihre Verwendung über "luecke" und "umformung" üben.',
+        persons: 'Past simple, Past participle', pronouns: '(nur die beiden Formen, ohne Infinitiv; mehrere richtige durch " / " getrennt, z. B. "learnt / learned")', refl: '',
+        noun: ['child', '', '', '', 'children', 'das Kind', 'the child'],
+        genusSpec: '', nounSpec: 'Englisch hat kein grammatisches Genus: kein "g", "det" oder "indet". ',
+        plSpec: 'pl = Plural, nur angeben, wenn er unregelmäßig ist (children, mice, sheep) oder sich die Schreibung ändert (cities, knives). ',
+        alt: 'kid', plinfo: '-y nach Konsonant wird zu -ies',
+        voc: ['good morning', 'guten Morgen', 'good morning'],
+        ruleTheme: ['Unbestimmter Artikel', 'Indefinite article'],
+        rule: ['Welcher unbestimmte Artikel steht vor Wörtern, die mit einem Vokal*laut* beginnen, z. B. *hour*?', 'Which indefinite article goes before words starting with a vowel sound, such as *hour*?', '**an** – *an hour, an apple, an umbrella*', 'an'],
+        cloze: ['She ___ to school every day.', 'goes', 'Sie geht jeden Tag zur Schule.', 'She goes to school every day.', 'he/she/it: -s', 'he/she/it: -s'],
+        clozeTheme: ['Simple present', 'Simple present'],
+        trans: ['She writes a letter.', 'Setze ins Simple past.', 'Put into the simple past.', 'She wrote a letter.'],
+        def: ['to hurry', 'sich beeilen', 'to hurry', 'to do something quickly because there is not much time'],
+        rulesFrom: 'z. B. -s bei he/she/it im Simple present; Fragen und Verneinung mit do/does; a oder an; since oder for; some oder any',
+        check: 'Rechtschreibung (britisch oder amerikanisch, wie im Material), unregelmäßige Formen, -s in der 3. Person, Apostroph (it\'s – its)',
+        rulesWhen: 'z. B. wann a und an stehen; Simple present oder Present progressive; Simple past oder Present perfect; unregelmäßige Plurale',
+        traps: 'z. B. unregelmäßige Verben und Plurale; falsche Freunde (become ≠ bekommen, chef ≠ Chef); Wörter ohne Plural (information, advice)',
+        tenses: {
+          b1: 'Simple past und Past progressive, Present perfect (und wann welches), going to und will, Modalverben, Komparativ und Superlativ, Relativsätze mit who, which, that',
+          b2: 'Present perfect progressive, Past perfect, Passiv, indirekte Rede, Bedingungssätze (if-clauses Typ 1 bis 3), Gerund oder Infinitiv, Konnektoren (although, however, unless)',
+          c1: 'gemischte Bedingungssätze, Inversion, Konjunktiv (were, should), Phrasal verbs, Nominalisierungen, Register (formell, neutral, umgangssprachlich), Redewendungen'
+        },
+        tenseNames: '"Irregular verbs"', colloc: 'make a decision, pay attention',
+        focus: 'Zeiten und ihre Verwendung, unregelmäßige Verben, Satzbau, Präpositionen, Regeln und ihre Ausnahmen'
+      }
+    },
+    es: {
+      code: 'es', de: 'Spanisch', en: 'Spanish', self: 'español', flag: 'ES', dir: 'ltr', spaces: true,
+      genders: ['m', 'f'], dets: ['el', 'la'], indets: ['un', 'una'], plArts: ['los', 'las'],
+      articles: ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'],
+      persons: ['yo', 'tú', 'él / ella / usted', 'nosotros', 'vosotros', 'ellos / ellas / ustedes'], personsArePronouns: true,
+      pronouns: ['yo', 'tú', 'él', 'ella', 'usted', 'nosotros', 'nosotras', 'vosotros', 'vosotras', 'ellos', 'ellas', 'ustedes'], elide: [],
+      infEndings: ['ar', 'er', 'ir', 'ír', 'arse', 'erse', 'irse', 'írse'],
+      accents: ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'],
+      s: { genus: 'masculino / femenino', det: 'artículo determinado', indet: 'artículo indeterminado', meaning: 'significado', plural: 'plural', def: '¿Qué palabra?' },
+      tense: 'Presente', done: '¡Hecho!',
+      rules: [{ det: 'el', g: 'f', de: 'Feminine Nomen mit betontem a- oder ha- am Anfang haben im Singular el und un: el agua, un hacha. Im Plural wieder las.', en: 'Feminine nouns beginning with a stressed a- or ha- take el and un in the singular: el agua, un hacha. The plural is las again.' }],
+      extra: [],
+      prompt: {
+        teacher: 'Spanischlehrer', pool: ['el desayuno', 'la comida', 'la cena'],
+        expr: ['Ausdrücke mit tener', 'Expressions with tener', 'Auf Spanisch, mit tener', 'In Spanish, with tener', 'Tiene hambre.'],
+        ask: '¿Cuántos años tienes?',
+        opp: [['abierto', 'cerrado', 'offen ↔ geschlossen', 'open ↔ closed'], ['cansado', 'descansado', 'müde ↔ ausgeruht', 'tired ↔ rested'], ['temprano', 'tarde', 'früh ↔ spät', 'early ↔ late']],
+        oppEx: 'Adjektive (grande – pequeño), Adverbien und Präpositionen (siempre – nunca, con – sin, encima – debajo), Verben (abrir – cerrar, llegar – salir) und Nomen mit Artikel (la entrada – la salida, el día – la noche)',
+        oppAmbig: 'viejo – nuevo oder joven, perder – ganar oder encontrar',
+        nounAns: 'el gimnasio, el reloj',
+        verb: ['hablar', 'sprechen', 'to speak', 'Presente', ['hablo', 'hablas', 'habla', 'hablamos', 'habláis', 'hablan'], 'regelmäßig, -ar', 'regular, -ar'],
+        persons: 'yo, tú, él/ella/usted, nosotros, vosotros, ellos/ellas/ustedes', refl: 'me lavo, te lavas, …', pronouns: 'ohne Subjektpronomen',
+        noun: ['amigo', 'm', 'el', 'un', 'los amigos', 'der Freund', 'the friend'],
+        genusSpec: 'g = "m", "f" oder "m/f". ',
+        nounSpec: 'det = el | la (bei m/f z. B. "el/la"; feminine Nomen mit betontem a- wie agua: det "el", indet "un"). indet = un | una. ',
+        plSpec: 'pl = Plural mit bestimmtem Artikel (los, las), immer angeben; nur weglassen, wenn das Wort keinen gebräuchlichen Plural hat. ',
+        alt: 'bici', plinfo: '-z wird zu -ces',
+        voc: ['buenos días', 'guten Morgen; guten Tag', 'good morning'],
+        ruleTheme: ['Bestimmter Artikel', 'Definite article'],
+        rule: ['Welcher bestimmte Artikel steht vor femininen Nomen, die mit betontem *a-* beginnen, z. B. *agua*?', 'Which definite article goes before feminine nouns beginning with a stressed *a-*, such as *agua*?', '**el** – *el agua, el águila, el hambre* (im Plural *las aguas*)', 'el'],
+        cloze: ['Mañana ___ al cine con mis amigos.', 'voy', 'Morgen gehe ich mit meinen Freunden ins Kino.', 'Tomorrow I am going to the cinema with my friends.', 'ir: voy, vas, va …', 'ir: voy, vas, va …'],
+        clozeTheme: ['Unregelmäßige Verben', 'Irregular verbs'],
+        trans: ['Hoy como una pizza.', 'Setze ins pretérito perfecto.', 'Put into the pretérito perfecto.', 'Hoy he comido una pizza.'],
+        def: ['darse prisa', 'sich beeilen', 'to hurry', 'hacer algo rápidamente'],
+        rulesFrom: 'z. B. ser oder estar; es la una / son las dos; tú oder usted; el sábado = am Samstag, los sábados = samstags; Verneinung mit no … nunca',
+        check: 'Akzente (está, café, tú – tu), ñ, umgekehrte Frage- und Ausrufezeichen (¿…?, ¡…!), Angleichung der Adjektive',
+        rulesWhen: 'z. B. wann el, la, los, las und un, una stehen; ser oder estar; was die Endungen -o, -a über das Genus sagen; die Endungen einer Konjugation',
+        traps: 'z. B. Maskulina auf -a (el día, el problema); stammverändernde Verben (e → ie, o → ue); ser und estar; Akzente, die die Bedeutung ändern (tú – tu, sí – si)',
+        tenses: {
+          b1: 'pretérito perfecto, pretérito indefinido und imperfecto (und wann welches), futuro simple, Objektpronomen (lo, la, le, se lo), Komparativ und Superlativ, Relativsätze mit que und donde',
+          b2: 'presente de subjuntivo, condicional, Bedingungssätze mit si, Passiv (ser + participio, pasiva refleja), indirekte Rede, gerundio, Konnektoren (aunque, para que, a pesar de)',
+          c1: 'imperfecto und pluscuamperfecto de subjuntivo, Zeitenfolge, irreale Bedingungssätze, Nominalisierungen, Konnektoren und Register (formell, umgangssprachlich), Redewendungen'
+        },
+        tenseNames: '"Pretérito indefinido", "Imperfecto", "Presente de subjuntivo"', colloc: 'tomar una decisión, tener cuidado'
+      }
+    },
+    pt: {
+      code: 'pt', de: 'Portugiesisch', en: 'Portuguese', self: 'português', flag: 'PT', dir: 'ltr', spaces: true,
+      genders: ['m', 'f'], dets: ['o', 'a'], indets: ['um', 'uma'], plArts: ['os', 'as'],
+      articles: ['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas'],
+      persons: ['eu', 'tu', 'ele / ela / você', 'nós', 'vós', 'eles / elas / vocês'], personsArePronouns: true,
+      pronouns: ['eu', 'tu', 'ele', 'ela', 'você', 'a gente', 'nós', 'vós', 'eles', 'elas', 'vocês'], elide: [],
+      infEndings: ['ar', 'er', 'ir', 'ôr', 'ar-se', 'er-se', 'ir-se'],
+      accents: ['á', 'â', 'ã', 'à', 'ç', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú'],
+      s: { genus: 'masculino / feminino', det: 'artigo definido', indet: 'artigo indefinido', meaning: 'significado', plural: 'plural', def: 'Que palavra?' },
+      tense: 'Presente', done: 'Feito!', rules: [], extra: [],
+      prompt: {
+        teacher: 'Portugiesischlehrer', pool: ['o pequeno-almoço', 'o almoço', 'o jantar'],
+        expr: ['Ausdrücke mit ter', 'Expressions with ter', 'Auf Portugiesisch, mit ter', 'In Portuguese, with ter', 'Ele tem fome.'],
+        ask: 'Quantos anos tens?',
+        opp: [['aberto', 'fechado', 'offen ↔ geschlossen', 'open ↔ closed'], ['cansado', 'descansado', 'müde ↔ ausgeruht', 'tired ↔ rested'], ['cedo', 'tarde', 'früh ↔ spät', 'early ↔ late']],
+        oppEx: 'Adjektive (grande – pequeno), Adverbien und Präpositionen (sempre – nunca, com – sem, em cima – em baixo), Verben (abrir – fechar, chegar – partir) und Nomen mit Artikel (a entrada – a saída, o dia – a noite)',
+        oppAmbig: 'velho – novo oder jovem, perder – ganhar oder encontrar',
+        nounAns: 'o ginásio, o relógio',
+        verb: ['falar', 'sprechen', 'to speak', 'Presente', ['falo', 'falas', 'fala', 'falamos', 'falais', 'falam'], 'regelmäßig, -ar', 'regular, -ar'],
+        persons: 'eu, tu, ele/ela/você, nós, vós, eles/elas/vocês', refl: 'lavo-me, lavas-te, … (Brasilien: me lavo, te lavas, …)', pronouns: 'ohne Subjektpronomen',
+        noun: ['amigo', 'm', 'o', 'um', 'os amigos', 'der Freund', 'the friend'],
+        genusSpec: 'g = "m", "f" oder "m/f". ', nounSpec: 'det = o | a (bei m/f z. B. "o/a"). indet = um | uma. ',
+        plSpec: 'pl = Plural mit bestimmtem Artikel (os, as), immer angeben; nur weglassen, wenn das Wort keinen gebräuchlichen Plural hat. ',
+        alt: 'foto', plinfo: '-ão wird zu -ões, -ães oder -ãos',
+        voc: ['bom dia', 'guten Morgen; guten Tag', 'good morning'],
+        ruleTheme: ['Präposition und Artikel', 'Prepositions and articles'],
+        rule: ['Wie lautet die Zusammenziehung von *em* + *o*, z. B. in *___ restaurante*?', 'What is the contraction of *em* + *o*, as in *___ restaurante*?', '**no** – *no restaurante, na praia, nos Estados Unidos*', 'no'],
+        cloze: ['Amanhã vou ___ cinema com os meus amigos.', 'ao', 'Morgen gehe ich mit meinen Freunden ins Kino.', 'Tomorrow I am going to the cinema with my friends.', 'a + o = ao', 'a + o = ao'],
+        clozeTheme: ['Präposition und Artikel', 'Prepositions and articles'],
+        trans: ['Hoje como uma pizza.', 'Setze ins pretérito perfeito.', 'Put into the pretérito perfeito.', 'Hoje comi uma pizza.'],
+        def: ['apressar-se', 'sich beeilen', 'to hurry', 'fazer alguma coisa depressa'],
+        rulesFrom: 'z. B. ser oder estar; é uma hora / são duas horas; tu oder você; Zusammenziehungen (no, na, do, da, ao, à); Verneinung mit não … nunca',
+        check: 'Akzente und Tilde (está, avó – avô, não, mãe), ç, Bindestrich bei Pronomen (chama-se), Zusammenziehungen (no, da, ao). Folge der Variante des Materials (Brasilien oder Portugal) und gib Wörter der anderen Variante als "alt" an',
+        rulesWhen: 'z. B. wann o, a, os, as und um, uma stehen; Zusammenziehungen mit em, de, a, por; ser oder estar; die Endungen einer Konjugation',
+        traps: 'z. B. Plurale auf -ões, -ães, -ãos; Nomen auf -agem sind feminin; unregelmäßige Verben (ser, ir, ter, fazer); Unterschiede Brasilien – Portugal',
+        tenses: {
+          b1: 'pretérito perfeito und pretérito imperfeito (und wann welches), Zukunft mit ir + Infinitiv, Objektpronomen und ihre Stellung, Komparativ und Superlativ, Relativsätze mit que und onde',
+          b2: 'presente do conjuntivo (Brasilien: subjuntivo), condicional, Bedingungssätze mit se, Passiv, indirekte Rede, gerúndio, persönlicher Infinitiv, Konnektoren (embora, para que, apesar de)',
+          c1: 'imperfeito und futuro do conjuntivo, mais-que-perfeito, Zeitenfolge, Mesoklise (erkennen), Nominalisierungen, Register (formell, umgangssprachlich), Redewendungen'
+        },
+        tenseNames: '"Pretérito perfeito", "Pretérito imperfeito", "Presente do conjuntivo"', colloc: 'tomar uma decisão, ter cuidado'
+      }
+    },
+    ja: {
+      code: 'ja', de: 'Japanisch', en: 'Japanese', self: '日本語', flag: 'JP', dir: 'ltr', spaces: false,
+      genders: [], dets: [], indets: [], plArts: [], articles: [],
+      persons: ['ます形', 'ない形', 'た形', 'て形'], personsArePronouns: false, pronouns: [], elide: [],
+      infEndings: [], accents: [],
+      s: { genus: '', det: '', indet: '', meaning: '意味', plural: '', def: 'どの言葉？' },
+      tense: 'Grundformen', done: 'できた！', rules: [],
+      extra: [{ key: 'lesung', de: 'Lesung', en: 'Reading', s: '読み方', alt: true, on: ['nomen', 'verb', 'vokabel'],
+        spec: '"lesung" = Lesung in Hiragana (bei Lehnwörtern nicht nötig); immer angeben, wenn das Wort Kanji enthält, sonst weglassen' }],
+      prompt: {
+        teacher: 'Japanischlehrer', pool: ['朝ご飯', '昼ご飯', '晩ご飯'],
+        expr: ['Befinden und Zustände', 'Feelings and states', 'Auf Japanisch, höflich (です/ます)', 'In Japanese, polite (です/ます)', 'お腹が空いています。'],
+        ask: '何歳ですか。',
+        opp: [['大きい', '小さい', 'groß ↔ klein', 'big ↔ small'], ['暑い', '寒い', 'heiß ↔ kalt (Wetter)', 'hot ↔ cold (weather)'], ['早い', '遅い', 'früh ↔ spät', 'early ↔ late']],
+        oppEx: 'い-Adjektive (高い – 安い, 新しい – 古い), な-Adjektive (好き – 嫌い, 静か – にぎやか), Verben (開ける – 閉める, 行く – 来る) und Nomen (入口 – 出口, 朝 – 夜)',
+        oppAmbig: '高い – 安い (teuer) oder 低い (hoch), 熱い – 冷たい (Dinge) oder 暑い – 寒い (Wetter)',
+        nounAns: '学校, 時計',
+        verb: ['食べる', 'essen', 'to eat', 'Grundformen', ['食べます / たべます', '食べない / たべない', '食べた / たべた', '食べて / たべて'], 'る-Verb (Gruppe 2)', 'ru-verb (group 2)'],
+        verbExtra: { lesung: 'たべる' },
+        verbSpec: 'Für Verben, die das Material übt: die vier Grundformen. Andere Formen (Potential, Passiv, Kausativ …) über "umformung" und "luecke" üben.',
+        verbLevel: 'Verben: weiterhin nur die vier Grundformen als "verb"-Zeile; neue Formen (Potential, Passiv, Kausativ, Konditional …) als "umformung" und "luecke".',
+        persons: 'ます形, ない形, た形, て形', pronouns: '(in derselben Schreibung wie inf; enthält das Verb Kanji, nach " / " dieselbe Form in Hiragana)', refl: '',
+        noun: ['学校', '', '', '', '', 'die Schule', 'the school'], nounExtra: { lesung: 'がっこう' },
+        genusSpec: '', nounSpec: 'Japanisch hat weder Genus noch Artikel: kein "g", "det" oder "indet". ',
+        plSpec: 'Kein "pl". ', alt: '', plinfo: '',
+        voc: ['おはようございます', 'guten Morgen', 'good morning'],
+        ruleTheme: ['Partikeln', 'Particles'],
+        rule: ['Welche Partikel markiert das direkte Objekt, z. B. in *パン＿食べます*?', 'Which particle marks the direct object, as in *パン＿食べます*?', '**を** – *パンを食べます、本を読みます*', 'を'],
+        cloze: ['毎朝コーヒー___飲みます。', 'を', 'Jeden Morgen trinke ich Kaffee.', 'Every morning I drink coffee.', 'direktes Objekt: を', 'direct object: を'],
+        clozeTheme: ['Partikeln', 'Particles'],
+        trans: ['週末に映画を見ます。', 'Setze in die höfliche Vergangenheit.', 'Put into the polite past.', '週末に映画を見ました。'],
+        def: ['急ぐ', 'sich beeilen', 'to hurry', '時間がないので、速く何かをすること'],
+        rulesFrom: 'z. B. は oder が; Zählwörter (〜人, 〜本, 〜枚); です/ます oder einfache Form; Verbgruppen (う-Verben, る-Verben, unregelmäßig)',
+        check: 'Kanji und Kana, Lesungen ("lesung"), Partikeln (は, が, を, に, で), lange Vokale und kleines っ',
+        rulesWhen: 'z. B. welche Partikel wann steht; wie man die て-Form bildet; い- und な-Adjektive; Höflichkeitsformen',
+        traps: 'z. B. は und が; に und で; う-Verben auf -る (帰る, 入る); unregelmäßige Lesungen; Zählwörter mit Lautänderung (一本 いっぽん, 三本 さんぼん)',
+        tenses: {
+          b1: 'て-Form und ihre Verwendungen (〜ている, 〜てもいい, 〜てください), Potentialform, Volitionalform, 〜たり〜たり, Vergleiche (より, 一番), Nebensätze mit と, ば, たら, から, ので',
+          b2: 'Passiv, Kausativ, Kausativ-Passiv, 〜そう / 〜よう / 〜らしい, Höflichkeitssprache (尊敬語, 謙譲語), Konditionalformen im Vergleich, Konnektoren (のに, ながら, ものの)',
+          c1: 'Keigo sicher anwenden, schriftsprachliche Ausdrücke (〜にもかかわらず, 〜に対して), Nominalisierungen, Register (formell, umgangssprachlich), Redewendungen und 四字熟語'
+        },
+        tenseNames: '"Grundformen"', colloc: '決心する, 気をつける',
+        focus: 'Lesungen, Partikeln, Verbformen, Höflichkeitsstufen, Satzbau, Regeln und ihre Ausnahmen'
+      }
+    },
+    zh: {
+      code: 'zh', de: 'Chinesisch', en: 'Chinese', self: '中文', flag: 'CN', dir: 'ltr', spaces: false,
+      genders: [], dets: [], indets: [], plArts: [], articles: [],
+      persons: [], personsArePronouns: false, pronouns: [], elide: [],
+      infEndings: [], accents: [],
+      s: { genus: '', det: '', indet: '', meaning: '意思', plural: '', def: '是哪个词？' },
+      tense: '', done: '完成了！', rules: [],
+      extra: [
+        { key: 'pinyin', de: 'Pinyin', en: 'Pinyin', s: '拼音', alt: true, on: ['nomen', 'verb', 'vokabel'],
+          spec: '"pinyin" = Pinyin mit Tonzeichen, die Silben eines Worts zusammengeschrieben (xuéxiào), immer angeben' },
+        { key: 'zw', de: 'Zählwort', en: 'Measure word', s: '量词', alt: false, on: ['nomen'],
+          spec: '"zw" = das gebräuchliche Zählwort (本, 个, 张 …), nur bei Nomen, die man zählen kann' }
+      ],
+      prompt: {
+        teacher: 'Chinesischlehrer', pool: ['早饭', '午饭', '晚饭'],
+        expr: ['Befinden und Zustände', 'Feelings and states', 'Auf Chinesisch', 'In Chinese', '他饿了。'],
+        ask: '你多大了？',
+        opp: [['大', '小', 'groß ↔ klein', 'big ↔ small'], ['冷', '热', 'kalt ↔ heiß', 'cold ↔ hot'], ['早', '晚', 'früh ↔ spät', 'early ↔ late']],
+        oppEx: 'Adjektive (大 – 小, 新 – 旧, 贵 – 便宜), Richtungen und Lage (上 – 下, 前 – 后, 里 – 外), Verben (开 – 关, 买 – 卖, 来 – 去) und Nomen (白天 – 晚上, 入口 – 出口)',
+        oppAmbig: '老 – 年轻 (Person) oder 新 (Sache), 高 – 矮 (Person) oder 低 (Dinge)',
+        nounAns: '健身房, 钟',
+        verbLevel: 'Verben wie anderer Wortschatz als "vokabel" oder in Themenkarten; Aspekt (了, 过, 着) und Komplemente über "luecke" und "umformung" üben.',
+        noun: ['学校', '', '', '', '', 'die Schule', 'the school'], nounExtra: { pinyin: 'xuéxiào', zw: '所' },
+        vocExtra: { pinyin: 'zǎoshang hǎo' },
+        genusSpec: '', nounSpec: 'Chinesisch hat weder Genus noch Artikel: kein "g", "det" oder "indet". Verben stehen als "vokabel". ',
+        plSpec: 'Kein "pl". ', alt: '', plinfo: '',
+        voc: ['早上好', 'guten Morgen', 'good morning'],
+        ruleTheme: ['Zählwörter', 'Measure words'],
+        rule: ['Welches Zählwort steht bei Büchern, z. B. in *三___书*?', 'Which measure word is used for books, as in *三___书*?', '**本** – *三本书、一本杂志*', '本'],
+        cloze: ['我___北京人。', '是', 'Ich bin aus Peking.', 'I am from Beijing.', 'sein: 是', 'to be: 是'],
+        clozeTheme: ['Satzbau', 'Sentence structure'],
+        trans: ['我吃早饭。', 'Verneine den Satz.', 'Make the sentence negative.', '我不吃早饭。'],
+        def: ['赶紧', 'sich beeilen', 'to hurry', '抓紧时间，快一点儿做'],
+        rulesFrom: 'z. B. Zählwörter (个, 本, 张); 不 oder 没; Fragen mit 吗 und mit Fragewörtern; Zeit- und Ortsangaben vor dem Verb; 的 bei Attributen',
+        check: 'Schriftzeichen (Kurzzeichen, wie im Material), Pinyin mit Tonzeichen, Zählwörter, Tonänderungen bei 一 und 不',
+        rulesWhen: 'z. B. welches Zählwort wann steht; 不 oder 没; die Stellung von Zeit- und Ortsangaben; Aspektpartikeln 了, 过, 着',
+        traps: 'z. B. 不 und 没; 二 und 两; Zeichen mit mehreren Lesungen (了 le / liǎo); Tonsandhi (你好 ní hǎo)',
+        tenses: {
+          b1: 'Aspekt mit 了, 过, 着, Komplemente (Resultat, Richtung, Grad mit 得), Vergleiche mit 比, 把-Sätze, 是…的, Nebensätze mit 因为…所以 und 虽然…但是',
+          b2: '被-Passiv, Potentialkomplemente, Konnektoren (即使…也, 不但…而且, 无论…都), Satzpartikeln und ihre Nuancen, schriftsprachliche Wendungen',
+          c1: 'Chengyu (成语), schriftsprachliche Strukturen (之, 以, 于), Register (formell, umgangssprachlich), Redewendungen und feine Bedeutungsunterschiede'
+        },
+        tenseNames: '', colloc: '做决定, 注意安全',
+        focus: 'Schriftzeichen, Pinyin und Töne, Zählwörter, Satzbau, Aspektpartikeln, Regeln und ihre Ausnahmen'
+      }
+    }
+  };
+  /* Beispielkarten je Sprache: 4 bis 6 Datensätze im selben Format wie beim Import.
+     Sie zeigen die Kartenarten (Nomen, Verb, Themenkarte, Gegenteile, Regel, Lückensatz bzw. Generator)
+     und landen beim Anlegen eines Kontos im Deck „Beispiel · So funktioniert Recap“. */
+  var INFO = {
+    nomen: 'Nomen-Karten: Genus, Artikel und Bedeutung – später fragt die App auch den Plural.',
+    nomenN: 'Nomen-Karten: Bedeutung und Schreibung, in beide Richtungen.',
+    verb: 'Verb-Karten: erst die ganze Tabelle, danach einzelne Formen in zufälliger Reihenfolge.',
+    thema: 'Themenkarten bündeln zusammengehörige Wörter. Jede Runde fragt 2 bis 3 davon, neue und zuletzt falsche zuerst.',
+    opp: 'Gegenteile werden in beide Richtungen gefragt.',
+    regel: 'Regel-Karten fragen die Grammatik hinter den Beispielen ab.',
+    luecke: 'Lückensätze: Die Regel im Satz anwenden.',
+    gen: 'Diese Karte stellt bei jeder Abfrage eine neue Aufgabe.'
+  };
+  var STARTERS = {
+    it: [
+      { k: 'nomen', it: 'amico', g: 'm', det: "l'", indet: 'un', pl: 'gli amici', m: 'der Freund', plinfo: '-co wird hier zu -ci.', info: INFO.nomen },
+      { k: 'verb', inf: 'essere', m: 'sein', tempus: 'Presente', formen: ['sono', 'sei', 'è', 'siamo', 'siete', 'sono'], info: INFO.verb },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Italienisch, mit Artikel', sprache: 'de-it', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: 'la colazione' }, { f: 'das Mittagessen', a: 'il pranzo' }, { f: 'das Abendessen', a: 'la cena' }, { f: 'das Wasser', a: "l'acqua" }, { f: 'das Brot', a: 'il pane' }] },
+      { k: 'generator', typ: 'uhrzeit', info: INFO.gen },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'it-it', beidseitig: true, info: INFO.opp,
+        items: [{ f: 'grande', a: 'piccolo', g: 'groß ↔ klein' }, { f: 'aperto', a: 'chiuso', g: 'offen ↔ geschlossen' }, { f: 'caldo', a: 'freddo', g: 'warm ↔ kalt' }] },
+      { k: 'regel', thema: 'Bestimmter Artikel', q: 'Welcher bestimmte Artikel steht vor maskulinen Nomen, die mit *s* + Konsonant beginnen, z. B. *studente*?', a: '**lo** – *lo studente, lo zaino, lo sport*', kurz: ['lo'], info: INFO.regel }
+    ],
+    fr: [
+      { k: 'nomen', fr: 'ami', g: 'm', det: "l'", indet: 'un', pl: 'les amis', m: 'der Freund', info: INFO.nomen },
+      { k: 'verb', inf: 'être', m: 'sein', tempus: 'Présent', formen: ['suis', 'es', 'est', 'sommes', 'êtes', 'sont'], info: INFO.verb },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Französisch, mit Artikel', sprache: 'de-fr', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: 'le petit-déjeuner' }, { f: 'das Mittagessen', a: 'le déjeuner' }, { f: 'das Abendessen', a: 'le dîner' }, { f: 'das Wasser', a: "l'eau" }, { f: 'das Brot', a: 'le pain' }] },
+      { k: 'generator', typ: 'uhrzeit', info: INFO.gen },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'fr-fr', beidseitig: true, info: INFO.opp,
+        items: [{ f: 'grand', a: 'petit', g: 'groß ↔ klein' }, { f: 'ouvert', a: 'fermé', g: 'offen ↔ geschlossen' }, { f: 'chaud', a: 'froid', g: 'warm ↔ kalt' }] },
+      { k: 'regel', thema: 'Präposition und Artikel', q: 'Was wird aus *à* + *le*, z. B. in *Je vais ___ cinéma*?', a: '**au** – *au cinéma, au marché* (à + les = **aux**)', kurz: ['au'], info: INFO.regel }
+    ],
+    en: [
+      { k: 'nomen', en: 'child', pl: 'children', m: 'das Kind', plinfo: 'Unregelmäßiger Plural.', info: INFO.nomenN },
+      { k: 'verb', inf: 'go', m: 'gehen', tempus: 'Irregular verbs', formen: ['went', 'gone'], info: 'Unregelmäßige Verben: erst beide Formen, danach einzeln in zufälliger Reihenfolge.' },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Englisch', sprache: 'de-en', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: 'breakfast' }, { f: 'das Mittagessen', a: 'lunch' }, { f: 'das Abendessen', a: 'dinner' }, { f: 'das Wasser', a: 'water' }, { f: 'das Brot', a: 'bread' }] },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'en-en', beidseitig: true, info: INFO.opp,
+        items: [{ f: 'big', a: 'small', g: 'groß ↔ klein' }, { f: 'open', a: 'closed', g: 'offen ↔ geschlossen' }, { f: 'hot', a: 'cold', g: 'heiß ↔ kalt' }] },
+      { k: 'regel', thema: 'Unbestimmter Artikel', q: 'Welcher unbestimmte Artikel steht vor Wörtern, die mit einem Vokal*laut* beginnen, z. B. *hour*?', a: '**an** – *an hour, an apple, an umbrella* (aber *a university*)', kurz: ['an'], info: INFO.regel },
+      { k: 'luecke', thema: 'Simple present', satz: 'She ___ to school every day.', a: 'goes', m: 'Sie geht jeden Tag zur Schule.', info: 'he/she/it: -s. ' + INFO.luecke }
+    ],
+    es: [
+      { k: 'nomen', es: 'amigo', g: 'm', det: 'el', indet: 'un', pl: 'los amigos', m: 'der Freund', info: INFO.nomen },
+      { k: 'verb', inf: 'ser', m: 'sein', tempus: 'Presente', formen: ['soy', 'eres', 'es', 'somos', 'sois', 'son'], info: INFO.verb },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Spanisch, mit Artikel', sprache: 'de-es', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: 'el desayuno' }, { f: 'das Mittagessen', a: 'la comida', alt: ['el almuerzo'] }, { f: 'das Abendessen', a: 'la cena' }, { f: 'das Wasser', a: 'el agua' }, { f: 'das Brot', a: 'el pan' }] },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'es-es', beidseitig: true, info: INFO.opp,
+        items: [{ f: 'grande', a: 'pequeño', g: 'groß ↔ klein' }, { f: 'abierto', a: 'cerrado', g: 'offen ↔ geschlossen' }, { f: 'caliente', a: 'frío', g: 'warm, heiß ↔ kalt' }] },
+      { k: 'regel', thema: 'Bestimmter Artikel', q: 'Welcher bestimmte Artikel steht vor femininen Nomen, die mit betontem *a-* beginnen, z. B. *agua*?', a: '**el** – *el agua, el águila, el hambre* (im Plural *las aguas*)', kurz: ['el'], info: INFO.regel },
+      { k: 'luecke', thema: 'Unregelmäßige Verben', satz: 'Mañana ___ al cine con mis amigos.', a: 'voy', m: 'Morgen gehe ich mit meinen Freunden ins Kino.', info: 'ir: voy, vas, va … ' + INFO.luecke }
+    ],
+    pt: [
+      { k: 'nomen', pt: 'amigo', g: 'm', det: 'o', indet: 'um', pl: 'os amigos', m: 'der Freund', info: INFO.nomen },
+      { k: 'verb', inf: 'ser', m: 'sein', tempus: 'Presente', formen: ['sou', 'és', 'é', 'somos', 'sois', 'são'], info: INFO.verb },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Portugiesisch, mit Artikel', sprache: 'de-pt', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: 'o pequeno-almoço', alt: ['o café da manhã'] }, { f: 'das Mittagessen', a: 'o almoço' }, { f: 'das Abendessen', a: 'o jantar' }, { f: 'das Wasser', a: 'a água' }, { f: 'das Brot', a: 'o pão' }] },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'pt-pt', beidseitig: true, info: INFO.opp,
+        items: [{ f: 'grande', a: 'pequeno', g: 'groß ↔ klein' }, { f: 'aberto', a: 'fechado', g: 'offen ↔ geschlossen' }, { f: 'quente', a: 'frio', g: 'warm, heiß ↔ kalt' }] },
+      { k: 'regel', thema: 'Präposition und Artikel', q: 'Wie lautet die Zusammenziehung von *em* + *o*, z. B. in *___ restaurante*?', a: '**no** – *no restaurante, na praia, nos Estados Unidos*', kurz: ['no'], info: INFO.regel },
+      { k: 'luecke', thema: 'Präposition und Artikel', satz: 'Amanhã vou ___ cinema com os meus amigos.', a: 'ao', m: 'Morgen gehe ich mit meinen Freunden ins Kino.', info: 'a + o = ao. ' + INFO.luecke }
+    ],
+    ja: [
+      { k: 'nomen', ja: '学校', lesung: 'がっこう', m: 'die Schule', info: 'Nomen-Karten: Lesung und Bedeutung, in beide Richtungen. Beim Übersetzen zählt auch die Antwort in Hiragana.' },
+      { k: 'verb', inf: '食べる', lesung: 'たべる', m: 'essen', tempus: 'Grundformen', formen: ['食べます / たべます', '食べない / たべない', '食べた / たべた', '食べて / たべて'], info: 'Verb-Karten: erst alle Grundformen, danach einzelne in zufälliger Reihenfolge.' },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Japanisch', sprache: 'de-ja', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: '朝ご飯', alt: ['あさごはん'] }, { f: 'das Mittagessen', a: '昼ご飯', alt: ['ひるごはん'] }, { f: 'das Abendessen', a: '晩ご飯', alt: ['ばんごはん'] }, { f: 'das Wasser', a: '水', alt: ['みず'] }, { f: 'das Brot', a: 'パン' }] },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'ja-ja', beidseitig: true, info: INFO.opp,
+        items: [{ f: '大きい', a: '小さい', g: 'groß ↔ klein', alt: ['ちいさい'] }, { f: '暑い', a: '寒い', g: 'heiß ↔ kalt (Wetter)', alt: ['さむい'] }, { f: '新しい', a: '古い', g: 'neu ↔ alt (Sache)', alt: ['ふるい'] }] },
+      { k: 'regel', thema: 'Partikeln', q: 'Welche Partikel markiert das direkte Objekt, z. B. in *パン＿食べます*?', a: '**を** – *パンを食べます、本を読みます*', kurz: ['を'], info: INFO.regel },
+      { k: 'luecke', thema: 'Partikeln', satz: '毎朝コーヒー___飲みます。', a: 'を', m: 'Jeden Morgen trinke ich Kaffee.', info: 'Direktes Objekt: を. ' + INFO.luecke }
+    ],
+    zh: [
+      { k: 'nomen', zh: '书', pinyin: 'shū', zw: '本', m: 'das Buch', info: 'Nomen-Karten: Pinyin, Zählwort und Bedeutung. Beim Übersetzen zählt auch Pinyin; fehlende Tonzeichen werden markiert.' },
+      { k: 'vokabel', zh: '吃', pinyin: 'chī', m: 'essen', info: 'Wörter werden in beide Richtungen gefragt.' },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Chinesisch', sprache: 'de-zh', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: '早饭', alt: ['zǎofàn'] }, { f: 'das Mittagessen', a: '午饭', alt: ['wǔfàn'] }, { f: 'das Abendessen', a: '晚饭', alt: ['wǎnfàn'] }, { f: 'das Wasser', a: '水', alt: ['shuǐ'] }, { f: 'das Brot', a: '面包', alt: ['miànbāo'] }] },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'zh-zh', beidseitig: true, info: INFO.opp,
+        items: [{ f: '大', a: '小', g: 'groß ↔ klein' }, { f: '冷', a: '热', g: 'kalt ↔ heiß' }, { f: '早', a: '晚', g: 'früh ↔ spät' }] },
+      { k: 'regel', thema: 'Zählwörter', q: 'Welches Zählwort steht bei Büchern, z. B. in *三___书*?', a: '**本** – *三本书、一本杂志*', kurz: ['本'], info: INFO.regel },
+      { k: 'luecke', thema: 'Satzbau', satz: '我___北京人。', a: '是', m: 'Ich bin aus Peking.', info: 'sein: 是. ' + INFO.luecke }
+    ]
+  };
+  ['en', 'es', 'pt', 'ja', 'zh'].forEach(function (k) { S.PROFILES[k].starter = STARTERS[k]; });
+  S.LANGS.it.starter = STARTERS.it; S.LANGS.fr.starter = STARTERS.fr;
+  Object.keys(S.PROFILES).forEach(function (k) { S.addLang(S.PROFILES[k]); });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 /* Schedario – flexible Karten
    1. Generatoren: Die App erzeugt bei jeder Abfrage neue Aufgaben und prüft sie selbst
       (Zahlen, Uhrzeit, Datum, Wochentage, Monate, Jahreszeiten).
@@ -1543,6 +1978,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     var mark = function (list) { if (tl !== 'it') list.forEach(function (c) { c.tl = tl; }); return list; };
     var info = String(r.info || '').trim(), src = String(r.src || '').trim();
     if (k === 'generator') {
+      if (!S.GENPACK || !S.GENPACK[tl]) return [];
       var typ = String(r.typ || r.art || r.was || '').toLowerCase().trim();
       typ = GEN[typ] ? typ : GEN_ALIAS[typ];
       if (!typ) return [];
@@ -1636,7 +2072,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
         if (fl === 'it' && al === 'it') f.mean = (S.oppMeaning && S.oppMeaning(q, a, L, tl)) || (gl.indexOf(' ↔ ') > 0 ? gl.split(' ↔ ')[0] : '');
         // Gegensatzpaare (it-it): Nomen auch ohne Artikel richtig (la notte = notte)
         if (fl === 'it' && al === 'it' && S.bareWord) { var bw = S.bareWord(a, tl); if (bw && bw !== S.norm(a).replace(/[.!?]+$/, '')) f.alt = (f.alt || []).concat([bw]); }
-        if (alang === 'it') { f.it = true; f.loose = true; } else f.lenient = true;
+        if (alang === 'it') { f.it = true; f.loose = true; if (S.LANG(tl).spaces === false) f.nospace = true; } else f.lenient = true;
         return f;
       });
       var rest = x.items.length - idx.length;
@@ -2339,6 +2775,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
 
   /* Für den Übersetzer: Bedeutung eines Worts aus der Liste */
   S.oppWord = function (w, L, tl) {
+    if (tl && !LISTS[tl]) return null;
     var e = index(tl).base[bare(w, tl)];
     if (!e) return null;
     var p = listOf(tl)[e.i];
@@ -2346,6 +2783,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   };
   /* Bedeutung von q als Teil des Paars q ↔ a – nur wenn die eingebaute Liste genau dieses Paar kennt */
   S.oppMeaning = function (q, a, L, tl) {
+    if (tl && !LISTS[tl]) return null;
     var e = index(tl).base[bare(q, tl)];
     if (!e) return null;
     var p = listOf(tl)[e.i];
@@ -2369,7 +2807,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     if (c.kind === 'cloze') out.push(c.front);
     return out;
   }
-  function tokens(s) { return ' ' + S.norm(s).replace(/[^a-zà-öø-ÿœæ']+/g, ' ').replace(/'/g, "' ").replace(/\s+/g, ' ').trim() + ' '; }
+  function tokens(s) { return ' ' + S.norm(s).replace(/[^\p{L}\p{M}']+/gu, ' ').replace(/'/g, "' ").replace(/\s+/g, ' ').trim() + ' '; }
 
   /* Welche Paare passen zu diesen Texten? Ergebnis: Indizes in OPP, in Reihenfolge des Vorkommens */
   function match(texts, tl) {
@@ -2416,7 +2854,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
      fresh: neue Karten (deren Wörter zählen zuerst) · text: Materialtext (optional)
      existing: alle vorhandenen Karten · lang: 'de' | 'en' · max: höchstens so viele Paare */
   S.oppAuto = function (fresh, text, existing, lang, max, tl) {
-    tl = LISTS[tl] ? tl : 'it';
+    if (tl && !LISTS[tl]) return [];
+    tl = tl || 'it';
     var OPP = listOf(tl);
     var L = lang === 'en' ? 'en' : 'de', N = NAMES[L];
     var cov = covered((existing || []).concat(fresh || []), tl);
@@ -3231,6 +3670,75 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   };
   /* Neues Konto (ohne Anmeldung) → {token, account} */
   S.accountNew = function (url) { return S.srv('/api/account/new', {}, { server: { url: url } }); };
+
+  /* ---------- Sprachprofile vom Server (Sprachen, die nicht eingebaut sind) ----------
+     Einmal geladen, liegen sie auf dem Gerät (Schlüssel „langs“, wird nicht abgeglichen) und gehen auch offline. */
+  function langCache() { var c = S.store.get('langs'); return c && typeof c === 'object' ? c : {}; }
+  S.loadLangCache = function () {
+    var c = langCache();
+    Object.keys(c).forEach(function (k) { try { S.addLang(c[k]); } catch (e) { /* kaputter Eintrag: überspringen */ } });
+  };
+  function keepLang(p) { var c = langCache(); c[p.code] = p; S.store.set('langs', c); S.addLang(p); }
+  function base() { return ((S.server && S.server.url) || g.location.origin).replace(/\/+$/, ''); }
+  S.langListCache = null;
+  /* Alle Sprachen: [{code, de, en, ready, builtin}] */
+  S.langList = function () {
+    return fetch(base() + '/api/lang', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !Array.isArray(j.langs)) throw { code: 'no_list' };
+      S.langListCache = j.langs;
+      return j.langs;
+    });
+  };
+  /* Fehlende, auf dem Server schon erstellte Profile holen. Ergebnis: die neu geladenen Codes */
+  S.ensureLangs = function (codes) {
+    var miss = (codes || []).filter(function (c, i, a) { return c && /^[a-z]{2,3}$/.test(c) && !S.LANGS[c] && a.indexOf(c) === i; });
+    if (!miss.length) return Promise.resolve([]);
+    return Promise.all(miss.map(function (c) {
+      return fetch(base() + '/api/lang/' + c, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.profile && S.addLang(j.profile)) { keepLang(j.profile); return c; } return null; }, function () { return null; });
+    })).then(function (l) { return l.filter(Boolean); });
+  };
+  /* Profil von Claude erstellen lassen (einmal pro Sprache, für alle). onProgress(Zeichen bisher) */
+  S.langMake = function (code, onProgress, signal) {
+    var s = S.server;
+    if (!s) return Promise.reject({ code: 'no_server', message: 'Neue Sprachen gibt es nur mit einem Konto auf dem Server.' });
+    return fetch(s.url.replace(/\/+$/, '') + '/api/lang/make', { method: 'POST', cache: 'no-store', signal: signal,
+      headers: Object.assign({ 'content-type': 'application/json' }, S.authHeaders(s)), body: JSON.stringify({ code: code }) })
+      .catch(function () { throw { code: 'network', message: 'Der Server ist nicht erreichbar. Bist du online?' }; })
+      .then(function (res) {
+        if (!res.ok || (res.headers.get('content-type') || '').indexOf('ndjson') < 0) return res.text().then(function (t) {
+          var j = null;
+          try { j = JSON.parse(t); } catch (e) { j = null; }
+          if (res.ok && j && j.profile) return j;
+          var e = (j && j.error) || {};
+          throw { status: res.status, code: e.type || String(res.status), message: e.message || 'Der Server hat einen Fehler gemeldet (' + res.status + ').' };
+        });
+        var reader = res.body.getReader(), dec = new TextDecoder(), buf = '', result = null;
+        function pump() {
+          return reader.read().then(function (r) {
+            if (!r.done) buf += dec.decode(r.value, { stream: true });
+            var ls = buf.split('\n');
+            buf = r.done ? '' : ls.pop();
+            ls.forEach(function (l) {
+              var o = null;
+              try { o = l.trim() ? JSON.parse(l) : null; } catch (e) { o = null; }
+              if (!o) return;
+              if (o.error) result = { error: o.error }; else if (o.done) result = o; else if (typeof o.n === 'number' && onProgress) onProgress(o.n);
+            });
+            return r.done ? null : pump();
+          });
+        }
+        return pump().then(function () {
+          if (result && result.profile) return result;
+          var e = (result && result.error) || {};
+          throw { code: e.type || 'lang_failed', message: e.message || 'Die Verbindung ist abgebrochen. Bitte noch einmal versuchen.' };
+        });
+      }).then(function (j) {
+        if (!S.addLang(j.profile)) throw { code: 'lang_bad', message: 'Das Sprachprofil ist unvollständig. Bitte noch einmal versuchen.' };
+        keepLang(j.profile);
+        return j.profile;
+      });
+  };
   /* Code vom anderen Gerät einlösen → {token, account} */
   S.accountRedeem = function (url, code) { return S.srv('/api/account/redeem', { code: code }, { server: { url: url } }); };
   S.looksLikeTransferCode = function (s) { return /^[A-HJ-NP-Za-hj-np-z2-9]{8}$/.test(String(s || '').replace(/[\s-]/g, '')); };
@@ -3371,6 +3879,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   };
   var NUM = {};
   function builtin(w, L, tl) {
+    if (tl && tl !== 'it' && tl !== 'fr') return null;
     tl = tl === 'fr' ? 'fr' : 'it';
     var k = L === 'en' ? 1 : 0, e = (tl === 'fr' ? B_FR : B)[w];
     if (e) return { de: e[k] };
@@ -3390,10 +3899,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     fr: /^(le|la|les|un|une|des|du)\s+|^de\s+la\s+|^(l|d|j|n|s|c|m|t|qu|jusqu|lorsqu|puisqu)'/i };
   function key(w) { return S.norm(w).replace(/[.,;:!?¿¡"«»()…]/g, '').trim(); }
   var curTl = 'it';
-  function bare(p) { return key(p).replace(ART[curTl] || ART.it, '').trim(); }
+  function bare(p) { return key(p).replace(ART[curTl] || S.LANG(curTl).artStrip, '').trim(); }
   S.buildIndex = function (cards, L, tl) {
     var words = {}, phrases = [];
-    tl = tl === 'fr' ? 'fr' : 'it'; curTl = tl;
+    tl = S.LANGS[tl] ? tl : 'it'; curTl = tl;
     var LG = S.LANG(tl);
     cards = cards.filter(function (c) { return S.tlOf(c) === tl; });
     function put(it, de, extra) {
@@ -3522,7 +4031,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     var ck = (en ? 'en' : 'de') + '|y|' + LG.code + '|' + lv + '|' + key(o.word) + '|' + S.norm(m);
     var hit = cacheGet(ck);
     if (hit && hit.sents && hit.sents.length) return Promise.resolve(hit);
-    var prompt = LG.de.replace(/isch$/, 'isches') + ' Wort: „' + o.word + '“' + (m ? ' (Bedeutung: ' + m + ')' : '') + '.\n' +
+    var prompt = 'Wort auf ' + LG.de + ': „' + o.word + '“' + (m ? ' (Bedeutung: ' + m + ')' : '') + '.\n' +
       'Schreibe 3 verschiedene ' + sentenceLevel(lv) + ' auf ' + LG.de + ', in denen genau die Form „' + o.word + '“ vorkommt' + (m ? ', in dieser Bedeutung' : '') + ', jeweils mit Übersetzung auf ' + Lname + '.\n' +
       'Antworte genau in diesem Format, ohne weiteren Text:\n' +
       'BEDEUTUNG: <kurze Bedeutung des Worts auf ' + Lname + '>\n' +
@@ -3547,7 +4056,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   /* Beispielsätze aus den eigenen Karten (für unterwegs ohne Netz): Themenkarten-Einträge mit dem Wort */
   S.localExamples = function (word, cards, tl) {
     var w = key(word), out = [], seen = {};
-    tl = tl === 'fr' ? 'fr' : 'it';
+    tl = S.LANGS[tl] ? tl : 'it';
     cards.forEach(function (c) {
       var x = c.x;
       if (S.tlOf(c) !== tl) return;
@@ -3556,7 +4065,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       if ((fl === 'it') === (al === 'it')) return;
       x.items.forEach(function (it) {
         var itS = fl === 'it' ? it.f : it.a, other = fl === 'it' ? it.a : it.f;
-        var toks = (' ' + key(itS).replace(/['’]/g, "' ").replace(/[^a-zà-öø-ÿœæ' ]+/g, ' ') + ' ');
+        var toks = (' ' + key(itS).replace(/['’]/g, "' ").replace(/[^\p{L}\p{M}' ]+/gu, ' ') + ' ');
         if (itS.split(/\s+/).length < 3 || toks.indexOf(' ' + w + ' ') < 0 || seen[itS]) return;
         seen[itS] = 1; out.push({ it: itS, de: other });
       });
@@ -3567,7 +4076,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     var en = o.lang === 'en', LG = S.LANG(o.tl), ck = (en ? 'en' : 'de') + '|s|' + (LG.code === 'it' ? '' : LG.code + '|') + S.norm(o.sentence);
     var hit = cacheGet(ck);
     if (hit) return Promise.resolve(hit);
-    var prompt = 'Übersetze diesen ' + LG.de.toLowerCase().replace(/isch$/, 'ischen') + ' Text ins ' + (en ? 'Englische' : 'Deutsche') + '. Antworte nur mit der Übersetzung, ohne Anführungszeichen und ohne Erklärung:\n' + o.sentence;
+    var prompt = 'Übersetze diesen Text (' + LG.de + ') ins ' + (en ? 'Englische' : 'Deutsche') + '. Antworte nur mit der Übersetzung, ohne Anführungszeichen und ohne Erklärung:\n' + o.sentence;
     return S.quickAsk({ key: o.key, model: o.model, fallbackModel: o.fallbackModel, lang: o.lang, signal: o.signal }, prompt).then(function (r) {
       var t = String(r.text || '').trim().replace(/^["„“]|["“”]$/g, '');
       if (!t) throw { code: 'parse', message: en ? 'No translation received.' : 'Claude hat keine Übersetzung geliefert.' };
@@ -3647,6 +4156,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       decks: [], newDay: 0, newCount: 0, doneDay: 0, doneCount: 0, streak: 0, lastStudy: 0 };
   }
   function load() {
+    if (S.loadLangCache) S.loadLangCache();
     var docs = S.store.loadAll(), base = freshMeta(), k;
     app.cards = {}; app.order = {};
     S.serverInit();
@@ -3670,8 +4180,6 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       oppUpgrade();
     } else {
       app.meta = base; app.meta.opp = 1;
-      var recs = S.parseRecords(S.SEED || '').records;
-      if (recs.length) addDeck({ name: 'Lezione 2 · Parole', src: 'Beispiel aus deinem Arbeitsblatt (A–F)', example: true }, S.cardsFromRecords(recs, 'de'));
     }
   }
   /* 1.7: Gegenteile für Decks aus früheren Versionen ergänzen – einmalig, ohne Anfrage an Claude */
@@ -3725,17 +4233,6 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
           if (det) nouns[S.norm(/'$/.test(det) ? det + c.front : det + ' ' + c.front)] = { it: c.front, indet: indet };
         }
       });
-      if (d.example) {            // Beispiel-Deck: Plural und Pluralregeln aus der neuen Vorlage übernehmen
-        seedCards = seedCards || S.cardsFromRecords(S.parseRecords(S.SEED || '').records, 'de');
-        seedCards.forEach(function (sc) {
-          var c = byKey[sc.key];
-          if (!c) { if (sc.kind === 'rule' && sc.eyebrow === 'Plural') extra.push(sc); return; }
-          if (sc.x && !c.x) {
-            c.x = sc.x; changed = true;
-            if (sc.x.plShow && c.back.indexOf(sc.x.plShow) < 0) c.back += '\nPlural: *' + sc.x.plShow + '*';
-          }
-        });
-      }
       ids.forEach(function (id) {
         var c = app.cards[id], f = c.fields[0];
         if (c.x || c.fields.length !== 1 || f.lenient || f.opts) return;
@@ -3911,7 +4408,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     });
   }
   /* kind 'new': neues Konto; 'code': Code vom anderen Gerät (oder Zugangscode des Besitzers) */
-  function signIn(kind, value) {
+  function signIn(kind, value, after) {
     var url = g.location.origin, step;
     if (kind === 'new') step = S.accountNew(url).then(function (r) { return { url: url, token: r.token }; });
     else {
@@ -3929,16 +4426,123 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       S.api.models(app.key).then(function (list) { app.models = list; S.store.set('models', { list: list }); fixModel(); }, function () { /* später */ });
       render();
       toast(kind === 'new' ? 'Willkommen! Dein Konto ist eingerichtet.' : how === 'down' ? 'Angemeldet. Deine Karten sind da.' : 'Angemeldet.', 4000);
+      if (after) after();
+      missingLangs();
       if (app.srvKeyMissing) toast('Auf dem Server fehlt noch der API-Key (Secret ANTHROPIC_API_KEY).', 7000);
     }, function (e) { app.srvState = { err: e }; render(); });
   }
+  /* Neues Konto mit der gewählten Sprache und ein paar Beispielkarten in dieser Sprache */
+  function startAccount() {
+    var w = app.welcomeLang || { tl: 'it', level: 'A1' }, tl = w.tl;
+    app.meta.settings.importTl = tl; app.meta.settings.importLevel = w.level;
+    if (S.LANGS[tl]) addStarter(tl);
+    saveMeta();
+    signIn('new', null, function () {
+      app.welcomeLang = null;
+      if (!S.LANGS[tl]) prepareLang(tl).then(function (ok) { if (ok) { addStarter(tl); render(); } });
+    });
+  }
+  /* Beispieldeck aus dem Sprachprofil: 4 bis 6 Karten, die zeigen, wie Recap fragt */
+  function addStarter(tl) {
+    var LG = S.LANGS[tl];
+    if (!LG || !LG.starter || !LG.starter.length || app.meta.decks.some(function (d) { return d.example && (d.tl || 'it') === tl; })) return;
+    var cards = S.cardsFromRecords(LG.starter, app.meta.settings.lang, {}, tl);
+    if (cards.length) addDeck({ name: 'Beispiel · So funktioniert Recap', src: 'Ein paar Beispielkarten auf ' + LG.de + '. Lösch das Deck, sobald du eigenes Material importiert hast.', example: true, tl: tl, level: app.meta.settings.importLevel || 'A1' }, cards);
+  }
+
+  /* ---------- Sprachen: Auswahl, Profile laden oder von Claude erstellen lassen ---------- */
+  var FIRST_LANGS = ['it', 'fr', 'es', 'en', 'pt', 'ja', 'zh'];
+  function langReady(code) { return !!S.LANGS[code] || (S.langListCache || []).some(function (l) { return l.code === code && l.ready; }); }
+  function langName(code) {
+    if (S.LANGS[code]) return S.LANGS[code].de;
+    var l = (S.langListCache || []).filter(function (x) { return x.code === code; })[0];
+    return l ? l.de : code;
+  }
+  function langSelect(id, value, onchange, disabled) {
+    var seen = {}, ready = [], more = [];
+    Object.keys(S.LANGS).forEach(function (k) { seen[k] = 1; ready.push({ code: k, de: S.LANGS[k].de }); });
+    (S.langListCache || []).forEach(function (l) { if (seen[l.code]) return; seen[l.code] = 1; (l.ready ? ready : more).push({ code: l.code, de: l.de }); });
+    if (value && !seen[value]) ready.push({ code: value, de: langName(value) });
+    var rank = function (c) { var i = FIRST_LANGS.indexOf(c); return i < 0 ? 99 : i; };
+    ready.sort(function (a, b) { return rank(a.code) - rank(b.code) || a.de.localeCompare(b.de, 'de'); });
+    more.sort(function (a, b) { return a.de.localeCompare(b.de, 'de'); });
+    var opt = function (l) { return h('option', { value: l.code }, l.de); };
+    var sel = h('select', { class: 'sel', id: id, disabled: disabled, onchange: function (e) { onchange(e.target.value); } },
+      more.length ? [h('optgroup', { label: 'Bereit' }, ready.map(opt)), h('optgroup', { label: 'Weitere (wird beim ersten Mal eingerichtet)' }, more.map(opt))] : ready.map(opt));
+    sel.value = value;
+    return sel;
+  }
+  /* Sprache verfügbar machen: vom Server laden oder – beim allerersten Mal – von Claude erstellen lassen */
+  function prepareLang(code) {
+    if (S.LANGS[code]) return Promise.resolve(true);
+    if (app.langJob && app.langJob.code === code && app.langJob.run) return app.langJob.run;
+    var job = app.langJob = { code: code, n: 0 };
+    render();
+    job.run = S.ensureLangs([code]).then(function () {
+      if (S.LANGS[code]) return null;
+      job.making = true; render();
+      return S.langMake(code, function (n) { job.n = n; paintLangJob(); });
+    }).then(function () {
+      if (app.langJob === job) app.langJob = null;
+      if (S.langListCache) S.langListCache.forEach(function (l) { if (l.code === code) l.ready = true; });
+      if (job.making) toast(S.LANGS[code].de + ' ist eingerichtet. Du kannst jetzt Material importieren.', 6000);
+      render();
+      return true;
+    }, function (e) { job.err = e; job.run = null; render(); return false; });
+    return job.run;
+  }
+  function paintLangJob() {
+    var b = $('lj-bar'), j = app.langJob;
+    if (b && j) b.style.width = Math.max(4, Math.min(95, Math.round(j.n / 7000 * 100))) + '%';
+  }
+  function langJobPanel() {
+    var j = app.langJob, name = langName(j.code);
+    if (j.err) return h('section', { class: 'note bad', role: 'alert', id: 'lang-job' },
+      h('p', null, h('strong', null, name + ' konnte nicht eingerichtet werden. '), (j.err && j.err.message) || ''),
+      h('div', { class: 'rowflex' },
+        h('button', { class: 'btn primary', type: 'button', id: 'lang-retry', onclick: function () { var c = j.code; app.langJob = null; prepareLang(c); } }, 'Noch einmal'),
+        h('button', { class: 'btn', type: 'button', id: 'lang-cancel', onclick: function () { app.langJob = null; render(); } }, 'Schließen')));
+    var p = h('section', { class: 'panel', id: 'lang-job', 'aria-live': 'polite' },
+      h('div', { class: 'rowflex' }, h('span', { class: 'spinner' }), h('span', { class: 'grow' }, j.making ? 'Claude richtet ' + name + ' ein …' : name + ' wird geladen …')),
+      j.making ? h('div', { class: 'prog' }, h('i', { id: 'lj-bar', style: 'width:4%' })) : null,
+      j.making ? h('p', { class: 'muted small' }, 'Das passiert nur beim ersten Mal und gilt dann für alle, die ' + name + ' lernen. Es dauert ein bis zwei Minuten – lass die App so lange geöffnet.') : null);
+    setTimeout(paintLangJob, 0);
+    return p;
+  }
+  /* Decks in Sprachen, deren Profil auf diesem Gerät noch fehlt (z. B. zweites Gerät): Profil nachladen */
+  function missingLangs() {
+    if (!S.ensureLangs || !app.meta) return;
+    var codes = app.meta.decks.map(function (d) { return d.tl; }).filter(function (c) { return c && !S.LANGS[c]; });
+    if (app.meta.settings.importTl && !S.LANGS[app.meta.settings.importTl]) codes.push(app.meta.settings.importTl);
+    if (!codes.length) return;
+    S.ensureLangs(codes).then(function (got) {
+      if (!got.length) return;
+      if (app.sess && !app.sess.done) return;
+      load(); render();
+    });
+  }
+
   /* Erster Start auf dem Server: Konto anlegen oder mit Code anmelden */
   function welcomePanel() {
     var busy = app.srvState === 'busy', err = app.srvState && app.srvState.err, start = app.serverStart == null ? 2 : app.serverStart;
     var p = h('section', { class: 'panel', id: 'welcome' }, h('p', { class: 'eyebrow' }, 'Willkommen'),
       h('p', null, 'Recap macht aus deinem Unterrichtsmaterial Lernkarten. Du bekommst ein eigenes Konto mit ', h('strong', null, euro(start)), ' Guthaben für Claude. Deine Karten werden auf dem Server gesichert.'));
     if (iosBrowser()) p.appendChild(h('div', { class: 'note', id: 'home-hint' }, h('span', null, h('strong', null, 'Tipp: '), 'Leg Recap zuerst auf den Home-Bildschirm (Teilen → Zum Home-Bildschirm) und starte es von dort. Sonst bleiben deine Karten in Safari.')));
-    p.appendChild(h('button', { class: app.codeOpen ? 'btn wide' : 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: function () { signIn('new'); } }, busy && !app.codeOpen ? 'Einen Moment …' : 'Los geht’s'));
+    if (app.welcomeLang && !app.codeOpen) {
+      var w = app.welcomeLang;
+      var wlv = h('select', { class: 'sel', id: 'w-lv', onchange: function (e) { w.level = e.target.value; } }, S.LEVELS.map(function (k) { return h('option', { value: k }, LEVEL_TXT[k]); }));
+      wlv.value = w.level;
+      p.appendChild(h('div', { class: 'row2', id: 'w-lang' },
+        h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'w-tl' }, 'Welche Sprache lernst du?')), langSelect('w-tl', w.tl, function (v) { w.tl = v; render(); })),
+        h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'w-lv' }, 'Niveau')), wlv)));
+      if (!S.LANGS[w.tl] && !langReady(w.tl)) p.appendChild(h('p', { class: 'muted small', id: 'w-new' }, 'Für ' + langName(w.tl) + ' richtet Claude nach dem Anlegen einmal ein Sprachprofil ein (Artikel, Grammatik, Beispiele). Das dauert ein bis zwei Minuten und gilt dann für alle, die ' + langName(w.tl) + ' lernen.'));
+      p.appendChild(h('button', { class: 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: startAccount }, busy ? 'Einen Moment …' : 'Konto anlegen'));
+    } else p.appendChild(h('button', { class: app.codeOpen ? 'btn wide' : 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: function () {
+      app.codeOpen = false;
+      app.welcomeLang = { tl: app.meta.settings.importTl || 'it', level: app.meta.settings.importLevel || 'A1' };
+      render();
+      if (!S.langListCache) S.langList().then(function () { render(); }, function () { /* nur eingebaute Sprachen */ });
+    } }, 'Los geht’s'));
     if (!app.codeOpen) p.appendChild(h('button', { class: 'link', type: 'button', id: 'acct-have', style: 'align-self:flex-start', onclick: function () { app.codeOpen = true; render(); var t = $('acct-code'); if (t) t.focus(); } }, 'Ich habe einen Code'));
     else p.appendChild(h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); signIn('code', $('acct-code').value); } },
       h('label', { for: 'acct-code', class: 'small', style: 'font-weight:650' }, 'Code vom anderen Gerät'),
@@ -4038,9 +4642,25 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   }
 
   /* ---------- Übersetzer: Wörter in der Korrektur antippen ---------- */
-  var WORD = /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’](?=[A-Za-zÀ-ÖØ-öø-ÿ]))?/g;
+  var WORD = /[\p{L}\p{M}]+(?:['’](?=\p{L}))?/gu;
+  /* CSS-Auswahl für Texte in einer Zielsprache (lang="it", lang="ja" …) */
+  function LSEL(pre) { return Object.keys(S.LANGS).map(function (k) { return (pre || '') + '[lang="' + k + '"]'; }).join(', '); }
+  /* Wörter eines Texts: [{i, t}] – Sprachen ohne Leerzeichen (Japanisch, Chinesisch) über Intl.Segmenter */
+  function wordsOf(s, tl) {
+    var out = [], m;
+    if (S.LANG(tl).spaces === false && g.Intl && Intl.Segmenter) {
+      try {
+        var seg = new Intl.Segmenter(tl, { granularity: 'word' }), it = seg.segment(s)[Symbol.iterator](), n;
+        while (!(n = it.next()).done) if (n.value.isWordLike) out.push({ i: n.value.index, t: n.value.segment });
+        return out;
+      } catch (e) { out = []; }
+    }
+    var re = new RegExp(WORD.source, 'gu');
+    while ((m = re.exec(s))) out.push({ i: m.index, t: m[0] });
+    return out;
+  }
   function linkify(root) {
-    var zones = root.querySelectorAll('.solution, .diff strong.dv, .also, .fix.warn strong, #card.done .fq-t, #card.done .front[lang="it"], #card.done .front[lang="fr"]');
+    var zones = root.querySelectorAll('.solution, .diff strong.dv, .also, .fix.warn strong, #card.done .fq-t, ' + LSEL('#card.done .front'));
     Array.prototype.forEach.call(zones, function (z) {
       // Wortgruppen aus der Korrekturzeile (mit Markierungen) direkt als Ganzes
       Array.prototype.forEach.call(z.querySelectorAll('.wg'), function (wg) { wordify(wg, wg.textContent); });
@@ -4048,14 +4668,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       while ((n = walker.nextNode())) nodes.push(n);
       nodes.forEach(function (t) {
         var host = t.parentNode;
-        if (!host || !host.closest || host.closest('.w, .wg, .dl, .src, .info:not([lang])') || !host.closest('[lang="it"], [lang="fr"]')) return;
-        var s = t.nodeValue, frag = doc.createDocumentFragment(), last = 0, m;
-        WORD.lastIndex = 0;
-        while ((m = WORD.exec(s))) {
-          if (m.index > last) frag.appendChild(doc.createTextNode(s.slice(last, m.index)));
-          var sp = h('span', {}, m[0]); wordify(sp, m[0]); frag.appendChild(sp);
-          last = m.index + m[0].length;
-        }
+        var zl = host && host.closest ? host.closest(LSEL()) : null;
+        if (!zl || host.closest('.w, .wg, .dl, .src, .info:not([lang])')) return;
+        var s = t.nodeValue, frag = doc.createDocumentFragment(), last = 0;
+        wordsOf(s, zl.getAttribute('lang')).forEach(function (m) {
+          if (m.i < last) return;
+          if (m.i > last) frag.appendChild(doc.createTextNode(s.slice(last, m.i)));
+          var sp = h('span', {}, m.t); wordify(sp, m.t); frag.appendChild(sp);
+          last = m.i + m.t.length;
+        });
         if (!last) return;
         if (last < s.length) frag.appendChild(doc.createTextNode(s.slice(last)));
         host.replaceChild(frag, t);
@@ -4063,7 +4684,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     });
   }
   function wordify(el, word) {
-    var parts = String(word).match(new RegExp(WORD.source, 'g'));   // eigene Kopie: WORD wird gerade in einer Schleife benutzt
+    var parts = String(word).match(new RegExp(WORD.source, 'gu'));   // eigene Kopie: WORD wird gerade in einer Schleife benutzt
     if (!parts) return;
     el.classList.add('w');
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
@@ -4089,11 +4710,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     if (tipFor === el) { closeTip(); return; }
     closeTip();
     var word = el.getAttribute('data-w') || el.textContent, L = app.meta.settings.lang, en = L === 'en';
-    var tz = el.closest('[lang="it"], [lang="fr"]'), tl = tz ? tz.getAttribute('lang') : 'it', level = tipLevel();
+    var tz = el.closest(LSEL()), tl = tz ? tz.getAttribute('lang') : 'it', level = tipLevel();
     var tip = $('tip'), ctx = itContext(el);
     tipFor = el; el.classList.add('on');
     var all = Object.keys(app.cards).map(function (k) { return app.cards[k]; });
-    var res = S.lookupLocal(word, all, L, tl), pieces = word.match(new RegExp(WORD.source, 'g')) || [word];
+    var res = S.lookupLocal(word, all, L, tl), pieces = word.match(new RegExp(WORD.source, 'gu')) || [word];
     if (!res.hits.length && !res.builtin && pieces.length > 1) {      // z. B. all'una: beide Teile einzeln
       res = { hits: [], builtin: null };
       pieces.forEach(function (p) {
@@ -4196,10 +4817,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   }
   /* Der italienische Satz, in dem das Wort steht – nur wenn es wirklich ein Satz ist (mindestens 3 Wörter) */
   function itContext(el) {
-    var z = el.closest('[lang="it"], [lang="fr"]');
+    var z = el.closest(LSEL());
     if (!z) return '';
     var t = (z.textContent || '').replace(/\s+/g, ' ').trim();
-    return (t.match(new RegExp(WORD.source, 'g')) || []).length >= 3 ? t.slice(0, 300) : '';
+    return wordsOf(t, z.getAttribute('lang')).length >= 3 ? t.slice(0, 300) : '';
   }
   /* Wort im Beispielsatz hervorheben (auch „l'orologio“ oder nur „orologio“) */
   /* Niveau des Decks, aus dem die angetippte Karte stammt */
@@ -4250,6 +4871,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     var s = stats(null), t = S.today(), m = app.meta, root = h('div', { class: 'stack' });
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'brand' }, 'Recap'), h('span', { class: 'brand-sub' }, 'Lernen nach dem Unterricht')));
     if (app.serverHere && !S.server) root.appendChild(welcomePanel());
+    if (app.langJob) root.appendChild(langJobPanel());
 
     var panel = h('section', { class: 'panel', 'aria-label': 'Heute' });
     if (!s.total) {
@@ -4425,7 +5047,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
         }
         form.appendChild(box);
       });
-      if (needAcc && !cur.checked) {
+      if (needAcc && !cur.checked && S.LANG(S.tlOf(c)).accents.length) {
         form.appendChild(h('div', { class: 'accents', role: 'group', 'aria-label': 'Akzentbuchstaben einfügen' }, S.LANG(S.tlOf(c)).accents.map(function (ch) {
           return h('button', { type: 'button', class: 'acckey', tabindex: '-1', 'aria-label': ch + ' einfügen',
             onpointerdown: function (e) { e.preventDefault(); }, onmousedown: function (e) { e.preventDefault(); },
@@ -4462,8 +5084,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
   /* Texte der Zielsprache sind mit lang="it" markiert; bei französischen Karten wird daraus lang="fr" */
   function retag(node, tl) {
     if (tl && tl !== 'it') {
-      if (node.getAttribute && node.getAttribute('lang') === 'it') node.setAttribute('lang', tl);
-      node.querySelectorAll('[lang="it"]').forEach(function (e) { e.setAttribute('lang', tl); });
+      var rtl = S.LANG(tl).dir === 'rtl';
+      if (node.getAttribute && node.getAttribute('lang') === 'it') { node.setAttribute('lang', tl); if (rtl) node.setAttribute('dir', 'rtl'); }
+      node.querySelectorAll('[lang="it"]').forEach(function (e) { e.setAttribute('lang', tl); if (rtl) e.setAttribute('dir', 'auto'); });
     }
     return node;
   }
@@ -4573,16 +5196,17 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
     sel.value = d.level || 'A1';
     return sel;
   }
-  function sessFr() {
-    var s = app.sess, n = 0, fr = 0;
-    (s && s.queue || []).forEach(function (id) { var c = app.cards[id]; if (c) { n++; if (S.tlOf(c) === 'fr') fr++; } });
-    return n > 0 && fr * 2 > n;
+  function sessTl() {
+    var s = app.sess, cnt = {}, best = 'it';
+    (s && s.queue || []).forEach(function (id) { var c = app.cards[id]; if (c) { var t = S.tlOf(c); cnt[t] = (cnt[t] || 0) + 1; } });
+    Object.keys(cnt).forEach(function (t) { if (cnt[t] > (cnt[best] || 0)) best = t; });
+    return best;
   }
   function viewSummary() {
     var s = app.sess, st = stats(s.deckId), left = !s.practice && st.todo > 0;
     return h('div', { class: 'stack summary' },
       h('p', { class: 'eyebrow' }, s.practice ? 'Übungsrunde beendet' : 'Runde beendet'),
-      sessFr() ? h('h1', { class: 'display', lang: 'fr' }, 'C\'est fini !') : h('h1', { class: 'display', lang: 'it' }, 'Fatto!'),
+      (function () { var t = sessTl(), LG = S.LANG(t); return h('h1', { class: 'display', lang: t, dir: LG.dir === 'rtl' ? 'rtl' : null }, LG.done || 'Geschafft!'); })(),
       h('p', null, s.ok + ' von ' + s.total + ' auf Anhieb richtig' + (s.ko ? ', ' + s.ko + ' noch einmal geübt.' : '.')),
       s.practice ? null : h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Karteikasten'), phaseBox(st.phases),
         h('p', { class: 'muted small' }, st.next !== null ? 'Nächste Wiederholung ' + whenText(st.next) + ': ' + plural(st.nextN, 'Karte', 'Karten') + '.' : '')),
@@ -4836,9 +5460,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       if (imp.target === 'new') opts.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'dname' }, 'Name des Decks')),
         h('input', { class: 'inp', id: 'dname', value: imp.name, oninput: function (e) { imp.name = e.target.value; } })));
       // Sprache (nur bei neuem Deck wählbar) und Niveau
-      var tlSel = h('select', { class: 'sel', id: 'tl', disabled: imp.target !== 'new', onchange: function (e) { imp.tl = e.target.value; app.meta.settings.importTl = imp.tl; saveMeta(); render(); } },
-        Object.keys(S.LANGS).map(function (k) { return h('option', { value: k }, S.LANGS[k].de); }));
-      tlSel.value = imp.tl;
+      var tlSel = langSelect('tl', imp.tl, function (v) {
+        imp.tl = v; app.meta.settings.importTl = v; saveMeta();
+        if (!S.LANGS[v]) prepareLang(v); else render();
+      }, imp.target !== 'new');
+      if (!S.langListCache && S.server) S.langList().then(function () { if (app.route === 'import' && app.imp === imp) render(); }, function () { /* nur eingebaute */ });
       var lvSel = h('select', { class: 'sel', id: 'level', onchange: function (e) { imp.level = e.target.value; if (imp.target === 'new') { app.meta.settings.importLevel = imp.level; saveMeta(); } render(); } },
         S.LEVELS.map(function (k) { return h('option', { value: k }, LEVEL_TXT[k]); }));
       lvSel.value = imp.level;
@@ -4852,7 +5478,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
         h('option', { value: 'gebuendelt' }, 'Gebündelt: Muster und Themenkarten'), h('option', { value: 'einzeln' }, 'Einzeln: jedes Wort eine Karte'));
       mode.value = imp.mode;
       opts.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'mode' }, 'Aufbau der Karten')), mode,
-        h('p', { class: 'muted small' }, imp.mode === 'einzeln' ? 'Gut für Wortlisten, bei denen jedes Wort mit Genus und Artikel geübt werden soll.' : 'Wenige Karten: Uhrzeit, Datum, Zahlen und Wochentage erzeugen jedes Mal neue Aufgaben, Wortschatz wird nach Themen gebündelt.')));
+        h('p', { class: 'muted small' }, imp.mode === 'einzeln' ? 'Gut für Wortlisten, bei denen jedes Wort einzeln geübt werden soll.' : S.GENPACK && S.GENPACK[imp.tl] ? 'Wenige Karten: Uhrzeit, Datum, Zahlen und Wochentage erzeugen jedes Mal neue Aufgaben, Wortschatz wird nach Themen gebündelt.' : 'Wenige Karten: Wortschatz und Satzmuster werden nach Themen gebündelt.')));
       opts.appendChild(h('fieldset', { style: 'border:0;padding:0;margin:0', class: 'stack-s' }, h('legend', { class: 'small', style: 'font-weight:650;padding:0 0 8px' }, 'Was soll abgefragt werden?'),
         h('div', { class: 'chips' }, KINDS.filter(function (k) { return !k[2] || S.levelRank(imp.level) >= k[2]; }).map(function (k) {
           return h('label', { class: 'chip' }, h('input', { type: 'checkbox', id: 'k-' + k[0], checked: imp.kinds[k[0]] !== false, onchange: function (e) { imp.kinds[k[0]] = e.target.checked; } }), k[1]);
@@ -4865,7 +5491,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
         opts.appendChild(h('label', { class: 'opt' }, h('span', null, 'Bilder aus der Datei mitsenden'), h('input', { type: 'checkbox', class: 'switch', id: 'imgs', checked: imp.images, onchange: function (e) { imp.images = e.target.checked; } })));
       }
       root.appendChild(opts);
-      root.appendChild(h('button', { class: 'btn primary big', id: 'gen', disabled: !app.key || broke, onclick: generate }, 'Karten erzeugen'));
+      var tlMissing = !S.LANGS[imp.tl];
+      if (tlMissing) root.appendChild(app.langJob && app.langJob.code === imp.tl ? langJobPanel()
+        : h('div', { class: 'note', id: 'lang-need' }, h('span', null, langName(imp.tl) + ' ist auf diesem Gerät noch nicht eingerichtet. '),
+          h('button', { class: 'btn', type: 'button', onclick: function () { prepareLang(imp.tl); } }, 'Jetzt einrichten')));
+      root.appendChild(h('button', { class: 'btn primary big', id: 'gen', disabled: !app.key || broke || tlMissing, onclick: generate }, 'Karten erzeugen'));
       if (S.server && app.account && !app.account.owner && !broke) root.appendChild(h('p', { class: 'muted small center', id: 'gen-bal' }, 'Claude-Guthaben: noch ' + euro(app.account.left)));
       root.appendChild(h('p', { class: 'muted small center' }, 'Modell: ' + modelName(app.meta.settings.model) + '. Die Datei geht nur an die Claude-API.'));
     }
@@ -5258,7 +5888,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1.3"; S.SEED = "{\"k\":\"n
       if (app.route === 'heute' || (app.route === 'deck' && !app.edit && !app.rename)) render();
     });
     setInterval(function () { if (S.server && !doc.hidden) S.syncNow().catch(function () { /* offline */ }); }, 5 * 60000);
-    if (S.server) { S.syncNow().catch(function () { /* offline: später */ }); refreshAccount(function () { /* still */ }); }
+    if (S.server) { S.syncNow().catch(function () { /* offline: später */ }); refreshAccount(function () { /* still */ }); missingLangs(); }
     else if ((/^https:$/.test(g.location.protocol) && !/\.github\.io$/.test(g.location.hostname)) || g.__schedarioProbe) {
       // Kommt die App vom eigenen Schedario-Server? Dann Anmelden anbieten.
       fetch('api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {

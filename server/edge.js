@@ -28,6 +28,7 @@ export async function handleFetch(req, env, deps) {
   if (path === '/api/hello') { const st = parseFloat(env.GUTHABEN_EUR); return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 2 }, req, env); }
   const auth = { code: req.headers.get('x-schedario-code') || '', token: req.headers.get('x-recap-token') || '', ip: req.headers.get('cf-connecting-ip') || '' };
   if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);
+  if (path === '/api/lang/make' && req.method === 'POST') return makeLang(req, env, deps, auth);
 
   const text = req.method === 'POST' ? await req.text() : '';
   if (text.length > 8e6) return json(413, err('too_big', 'Zu viele Daten auf einmal.'), req, env);
@@ -92,4 +93,60 @@ async function claude(req, env, deps, auth, url, path) {
     .then(() => Promise.all(bills)).catch(() => 0);
   if (deps.waitUntil) deps.waitUntil(bill);
   return new Response(mine, { status: up.status, headers: out(up) });
+}
+
+/* Neues Sprachprofil: Claude (Opus) schreibt es einmal, der Server prüft und speichert es für alle.
+   Die Antwort ist ein Strom aus JSON-Zeilen: {"n": Zeichen bisher} …, am Ende {"done":true,"profile":…} oder {"error":…}. */
+async function makeLang(req, env, deps, auth) {
+  if (!env.ANTHROPIC_API_KEY) return json(500, err('setup', 'Auf dem Server fehlt der API-Key (Secret ANTHROPIC_API_KEY).'), req, env);
+  let body = {};
+  try { body = JSON.parse((await req.text()) || '{}') || {}; } catch (e) { return json(400, err('bad_json', 'Ungültige Anfrage.'), req, env); }
+  const store = deps.store(), st = await store.langStart(auth, String(body.code || ''), !!body.force);
+  if (!st.ok) { if (st.status === 401) await slow(); return json(st.status, st.body, req, env); }
+  if (st.profile) return json(200, { done: true, profile: st.profile, existed: true }, req, env);
+
+  const enc = new TextEncoder(), pipe = new TransformStream(), w = pipe.writable.getWriter();
+  const send = (o) => w.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {});
+  const job = (async () => {
+    let text = '', usage = null, last = 0, finished = false;
+    try {
+      send({ n: 0 });
+      const up = await deps.fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: st.model, max_tokens: st.maxTokens, stream: true, messages: [{ role: 'user', content: st.prompt }] })
+      });
+      if (!up.ok || !up.body) throw new Error('Claude antwortet mit ' + up.status + ' ' + (await up.text().catch(() => '')).slice(0, 160));
+      const reader = up.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true });
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop();
+        for (const l of lines) {
+          if (l.indexOf('data:') !== 0) continue;
+          let ev;
+          try { ev = JSON.parse(l.slice(5).trim()); } catch (e) { continue; }
+          if (ev.type === 'message_start' && ev.message && ev.message.usage) usage = Object.assign({}, ev.message.usage);
+          else if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
+            text += ev.delta.text;
+            if (text.length - last >= 300) { last = text.length; send({ n: text.length }); }
+          } else if (ev.type === 'message_delta' && ev.usage) usage = Object.assign(usage || {}, ev.usage);
+          else if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || 'Fehler im Datenstrom');
+        }
+      }
+      const fin = await store.langFinish(st.u, st.code, text, usage || { output_tokens: Math.ceil(text.length / 3) });
+      finished = true;
+      await send(fin.ok ? { done: true, profile: fin.profile } : { error: fin.body.error });
+    } catch (e) {
+      if (!finished) await store.langAbort(st.u, st.code, usage).catch(() => {});
+      await send({ error: { type: 'lang_failed', message: 'Das Sprachprofil konnte gerade nicht erstellt werden. Bitte später noch einmal versuchen.', detail: String((e && e.message) || e).slice(0, 200) } });
+    } finally {
+      w.close().catch(() => {});
+    }
+  })();
+  if (deps.waitUntil) deps.waitUntil(job);
+  return new Response(pipe.readable, { status: 200, headers: Object.assign({ 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' }, corsHeaders(req, env)) });
 }

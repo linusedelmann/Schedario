@@ -20,8 +20,10 @@ Gut zu wissen
   - Keine Wiederholungen: Ein Wort, das schon in irgendeinem Deck steckt, wird beim
     Import nicht noch einmal angelegt. Beim Lernen kommt pro Wort höchstens eine
     Karte am Tag dran (z. B. nicht "amico" und "der Freund" am selben Tag).
-  - Sprachen und Niveaus: Beim Import eines neuen Decks wählst du Italienisch oder
-    Französisch und das Niveau (A1 bis C2). Ab B1 kommen Umformungen dazu ("Setze ins
+  - Sprachen und Niveaus: Beim Anlegen des Kontos und beim Import eines neuen Decks
+    wählst du die Sprache und das Niveau (A1 bis C2). Eingebaut sind Italienisch,
+    Französisch, Englisch, Spanisch, Portugiesisch, Japanisch und Chinesisch; für jede
+    weitere Sprache erstellt Claude beim ersten Mal ein Sprachprofil (siehe SERVER.md). Ab B1 kommen Umformungen dazu ("Setze ins
     passé composé"), ab B2 Erklärungskarten in der Zielsprache ("Welches Wort ist
     gemeint?"). Beispielsätze im Übersetzer passen sich dem Niveau an. Das Niveau
     eines Decks lässt sich auf der Deck-Seite ändern; die Sprache bleibt fest.
