@@ -129,7 +129,7 @@ export class Backend {
         const sub = db.kvGet('sub');
         if (!sub) return { status: 409, body: { error: { type: 'no_sub', message: 'Erinnerungen sind auf keinem Gerät eingeschaltet.' } } };
         const lang = (db.kvGet('prefs') || {}).lang;
-        const r = await sendPush(sub, { title: 'Schedario', body: lang === 'en' ? 'This is what your reminders look like.' : 'So sehen deine Erinnerungen aus.', n: null }, await this.vapid(), this.subject(), this.fetch, this.now());
+        const r = await sendPush(sub, { title: 'Recap', body: lang === 'en' ? 'This is what your reminders look like.' : 'So sehen deine Erinnerungen aus.', n: null }, await this.vapid(), this.subject(), this.fetch, this.now());
         if (r.gone) db.kvDel('sub');
         return { status: r.ok ? 200 : 502, body: r.ok ? { ok: true } : { error: { type: 'push_failed', message: r.gone ? 'Das Abo ist abgelaufen. Bitte Erinnerungen neu einschalten.' : 'Der Push-Dienst hat abgelehnt (' + r.status + ').', detail: r.detail } } };
       }
@@ -187,7 +187,7 @@ export class Backend {
     if (!day) return 'kein Plan';
     const due = Math.max(0, day.due | 0), neu = Math.max(0, day.neu | 0);
     if (!due && !neu) return 'nichts fällig';
-    const r = await sendPush(sub, { title: 'Schedario', body: reminderText(due, neu, prefs.lang), n: due + neu }, await this.vapid(), this.subject(), this.fetch, now);
+    const r = await sendPush(sub, { title: 'Recap', body: reminderText(due, neu, prefs.lang), n: due + neu }, await this.vapid(), this.subject(), this.fetch, now);
     if (r.gone) { db.kvDel('sub'); db.kvPut('prefs', Object.assign({}, prefs, { on: false })); return 'Abo abgelaufen'; }
     return r.ok ? 'gesendet' : 'Fehler ' + r.status;
   }

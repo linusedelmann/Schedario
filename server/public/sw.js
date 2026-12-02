@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  const jobs = [self.registration.showNotification(d.title || 'Schedario', { body: d.body || 'Zeit für Italienisch.', icon: 'icon-180.png', tag: 'schedario', data: { url: './' } })];
+  const jobs = [self.registration.showNotification(d.title || 'Recap', { body: d.body || 'Zeit zum Wiederholen.', icon: 'icon-180.png', tag: 'schedario', data: { url: './' } })];
   if (typeof d.n === 'number' && self.navigator && self.navigator.setAppBadge) jobs.push(self.navigator.setAppBadge(d.n).catch(() => {}));
   e.waitUntil(Promise.all(jobs));
 });

@@ -1,4 +1,4 @@
-Schedario – Italienisch-Karteikarten mit Claude
+Recap – Lernkarten aus deinem Unterricht, mit Claude
 ================================================
 
 Inhalt dieses Ordners

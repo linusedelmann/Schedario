@@ -1,4 +1,6 @@
-# Schedario auf deinem eigenen Server
+# Recap auf deinem eigenen Server
+
+(Recap hieß früher Schedario. Technische Namen wie der Worker `schedario` bleiben gleich.)
 
 Mit dem eigenen Server
 
@@ -49,11 +51,11 @@ Test: Öffne `https://schedario.deinname.workers.dev/api/hello` im Browser. Es s
 
 ## 4. Karten umziehen (einmalig)
 
-1. Öffne auf dem iPhone die **bisherige** Schedario-App (vom Home-Bildschirm).
+1. Öffne auf dem iPhone die **bisherige** App (Schedario) (vom Home-Bildschirm).
 2. **Optionen** → **Eigener Server**: Adresse und Zugangscode eintragen → **Verbinden**.
    Deine Karten und dein Lernstand werden auf den Server hochgeladen.
 3. Öffne jetzt `https://schedario.deinname.workers.dev` in **Safari** → **Teilen** → **Zum Home-Bildschirm**.
-4. Die neue App öffnen, Zugangscode eingeben → **Anmelden**. Deine Karten kommen vom Server.
+4. Die neue App (Recap) öffnen, Zugangscode eingeben → **Anmelden**. Deine Karten kommen vom Server.
 5. Das alte Symbol kannst du löschen. (Die alte App funktioniert aber weiter und gleicht ebenfalls ab.)
 
 ## 5. Erinnerungen einschalten
@@ -79,4 +81,4 @@ Er sieht nichts von deinen anderen Apps oder deiner Handynutzung.
 - **„Der Zugangscode stimmt nicht“**: Tippfehler? Groß-/Kleinschreibung zählt.
 - **„Auf dem Server fehlt der Zugangscode / API-Key“**: Schritt 3 prüfen (Typ *Secret*, Name genau so).
 - **Build schlägt fehl**: Project name muss `schedario` sein, Root directory `server`.
-- **Keine Erinnerung**: In den iPhone-Einstellungen → Mitteilungen → Schedario erlauben. App vom Home-Bildschirm öffnen, nicht in Safari.
+- **Keine Erinnerung**: In den iPhone-Einstellungen → Mitteilungen → Recap erlauben. App vom Home-Bildschirm öffnen, nicht in Safari.
