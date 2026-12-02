@@ -1331,7 +1331,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5403,6 +5403,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.0";
     if (imp.step === 'review') return viewReview();
     var root = h('div', { class: 'stack' });
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'page-title' }, 'Import')));
+    if (!imp.materials.length) root.appendChild(h('p', { class: 'muted', id: 'imp-intro' },
+      'Lade hier die Unterlagen aus deinem Unterricht hoch: Arbeitsblätter, Folien, ein Foto von der Tafel oder deine Notizen. Claude macht daraus Lernkarten – so lernst du immer genau die Wörter und Regeln, die gerade im Kurs dran sind.'));
     var broke = !!(S.server && app.account && !app.account.owner && app.account.left < 0.005);
     if (!app.key && app.serverHere) {
       root.appendChild(h('div', { class: 'note warn', id: 'need-acct' }, h('span', null, h('strong', null, 'Noch kein Konto. '), 'Richte es auf der Startseite mit einem Tippen ein, dann erzeugt Claude die Karten.'),
