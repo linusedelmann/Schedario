@@ -1362,7 +1362,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.3";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.4";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -3518,11 +3518,16 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.3";
             truncated = true;
           }
         }
+        /* Ohne Nachdenken: neuere Modelle denken sonst erst lange nach, und das zählt zu max_tokens –
+           bei viel Material blieb für die Karten nichts übrig (leere Antwort, Grund max_tokens). */
+        var noThink = true;
         function attempt(tries) {
           return S.api.generate({
             key: o.key, model: o.model, content: content, maxTokens: job.pdf ? 32000 : 20000, signal: o.signal,
+            thinking: noThink ? { type: 'disabled' } : null,
             onText: function (t) { progress(t, false); }
           }).catch(function (err) {
+            if (noThink && err && err.status === 400 && /think/i.test(String(err.message || '') + String(err.detail || ''))) { noThink = false; return attempt(tries); }   // Modell kennt „disabled“ nicht
             var busy = err && !err.text && (err.status === 429 || err.status === 529 || err.code === 'overloaded_error' || err.code === 'rate_limit_error');
             if (!busy || tries >= 2) throw err;
             var wait = Math.min(60000, err.retryAfter ? err.retryAfter * 1000 : S.RETRY_WAIT * (tries + 1));
