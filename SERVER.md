@@ -53,6 +53,18 @@ Jeweils **Deploy** bzw. **Save** drücken. Wichtig: Typ **Secret**, nicht *Text*
 
 Test: Öffne `https://schedario.deinname.workers.dev/api/hello` im Browser. Es sollte `{"schedario":true,…}` erscheinen.
 
+### Impressum (wichtig, bevor du Recap teilst)
+
+Name und Anschrift stehen absichtlich nicht im öffentlichen Repository, sondern in Cloudflare. Ebenfalls unter **Variables and Secrets**, Typ **Text**:
+
+| Name                  | Beispiel |
+|-----------------------|----------|
+| `IMPRESSUM_NAME`      | `Vorname Nachname` |
+| `IMPRESSUM_ANSCHRIFT` | `Straße 1 \| 12345 Stadt` (Zeilen mit `\|` trennen) |
+| `IMPRESSUM_EMAIL`     | `recap@deine-domain.de` |
+
+Die App zeigt die Angaben unter **Optionen → Impressum** und in der **Datenschutzerklärung**. Solange sie fehlen, siehst du dort (als Besitzer) einen Hinweis.
+
 ### Limits anpassen (optional)
 
 Ebenfalls unter **Variables and Secrets**, Typ **Text**:

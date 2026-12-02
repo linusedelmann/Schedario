@@ -291,6 +291,10 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .live li:last-child { color: var(--ink); font-weight: 600; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.legal h2 { font-size: 16px; font-weight: 700; margin: 18px 0 4px; }
+.legal h2:first-child { margin-top: 0; }
+.legal p, .legal li { line-height: 1.5; }
+.legal ul { margin: 0; padding-left: 20px; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } .prog i { transition: none; } }
 
 /* Optionen */
@@ -1331,7 +1335,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.2";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4537,6 +4541,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
         h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'w-lv' }, 'Niveau')), wlv)));
       if (!S.LANGS[w.tl] && !langReady(w.tl)) p.appendChild(h('p', { class: 'muted small', id: 'w-new' }, 'Für ' + langName(w.tl) + ' richtet Claude nach dem Anlegen einmal ein Sprachprofil ein (Artikel, Grammatik, Beispiele). Das dauert ein bis zwei Minuten und gilt dann für alle, die ' + langName(w.tl) + ' lernen.'));
       p.appendChild(h('button', { class: 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: startAccount }, busy ? 'Einen Moment …' : 'Konto anlegen'));
+      p.appendChild(h('p', { class: 'muted small' }, 'Ohne Name und E-Mail. Was gespeichert wird, steht in der ', h('a', { href: '#datenschutz' }, 'Datenschutzerklärung'), '.'));
     } else p.appendChild(h('button', { class: app.codeOpen ? 'btn wide' : 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: function () {
       app.codeOpen = false;
       app.welcomeLang = { tl: app.meta.settings.importTl || 'it', level: app.meta.settings.importLevel || 'A1' };
@@ -4593,8 +4598,83 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
     return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std.' : 'vor ' + Math.round(m / 1440) + ' Tagen';
   }
 
+  /* ---------- Impressum und Datenschutz ----------
+     Name, Anschrift und E-Mail kommen vom Server (Cloudflare-Variablen IMPRESSUM_NAME, IMPRESSUM_ANSCHRIFT, IMPRESSUM_EMAIL),
+     damit sie nicht im öffentlichen Repository stehen. */
+  function loadLegal() {
+    if (app.legal !== undefined || app.legalBusy) return;
+    app.legalBusy = true;
+    fetch('api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      app.legal = (j && j.legal) || null; app.legalBusy = false;
+      if (app.route === 'impressum' || app.route === 'datenschutz') render();
+    }, function () { app.legalBusy = false; app.legal = null; });
+  }
+  function operator(withMail) {
+    var L = app.legal;
+    if (L === undefined) { loadLegal(); return [h('p', { class: 'muted' }, 'Wird geladen …')]; }
+    if (!L || !L.name) return [h('p', { class: 'note warn', id: 'legal-missing' }, S.isOwner()
+      ? 'Noch nicht eingetragen: Lege im Cloudflare-Dashboard beim Worker „schedario“ unter Settings → Variables and Secrets die Texte IMPRESSUM_NAME, IMPRESSUM_ANSCHRIFT und IMPRESSUM_EMAIL an (Anleitung in SERVER.md).'
+      : 'Die Angaben zum Anbieter werden gerade ergänzt.')];
+    var out = [h('p', null, [L.name].concat(String(L.address || '').split(/\s*(?:\n|\||;)\s*/).filter(Boolean)).reduce(function (a, line, i) { if (i) a.push(h('br')); a.push(line); return a; }, []))];
+    if (withMail && L.email) out.push(h('p', null, 'E-Mail: ', h('a', { href: 'mailto:' + L.email }, L.email)));
+    return out;
+  }
+  function legalPage(title, body) {
+    var root = h('div', { class: 'stack legal' });
+    root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'page-title' }, title)));
+    root.appendChild(h('section', { class: 'panel' }, body));
+    root.appendChild(h('p', { class: 'center small' }, h('a', { href: '#optionen' }, 'Zurück zu den Optionen'), ' · ',
+      h('a', { href: app.route === 'impressum' ? '#datenschutz' : '#impressum' }, app.route === 'impressum' ? 'Datenschutz' : 'Impressum')));
+    return root;
+  }
+  function viewImpressum() {
+    var L = app.legal;
+    return legalPage('Impressum', [
+      h('h2', null, 'Angaben gemäß § 5 DDG'),
+      operator(true),
+      h('h2', null, 'Verantwortlich für den Inhalt'),
+      h('p', null, L && L.name ? L.name + ', Anschrift wie oben.' : 'Siehe oben.'),
+      h('h2', null, 'Hinweis'),
+      h('p', null, 'Recap ist ein privates, nicht kommerzielles Projekt. Die Lernkarten erzeugt die KI Claude von Anthropic aus dem Material, das du hochlädst. Trotz Prüfung können Karten Fehler enthalten; bitte im Zweifel mit deinen Kursunterlagen vergleichen.')
+    ]);
+  }
+  function viewDatenschutz() {
+    var P = function (t) { return h('p', null, t); }, H = function (t) { return h('h2', null, t); };
+    var UL = function (items) { return h('ul', null, items.map(function (t) { return h('li', null, t); })); };
+    return legalPage('Datenschutz', [
+      P('Hier steht, welche Daten Recap verarbeitet, wozu und wie lange. Kurz gesagt: Recap braucht keinen Namen und keine E-Mail-Adresse, setzt keine Cookies, zeigt keine Werbung und verwendet keine Analyse- oder Tracking-Dienste.'),
+      H('1. Verantwortlich'),
+      operator(true),
+      H('2. Hosting bei Cloudflare'),
+      P('Die App und der Server laufen bei Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA (Cloudflare Workers). Beim Aufruf verarbeitet Cloudflare technisch nötige Verbindungsdaten wie IP-Adresse, Zeitpunkt und Browserangaben, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren, funktionierenden Angebot). Cloudflare ist unter dem EU-U.S. Data Privacy Framework zertifiziert; zusätzlich gelten die EU-Standardvertragsklauseln aus dem Auftragsverarbeitungsvertrag von Cloudflare.'),
+      P('Recap selbst speichert keine IP-Adressen. Um zu verhindern, dass massenhaft Konten angelegt werden, bildet der Server aus der IP-Adresse einen nicht umkehrbaren Kurzwert und zählt damit die neuen Konten eines Tages. Diese Zähler werden am folgenden Tag gelöscht.'),
+      H('3. Konto'),
+      P('Beim Anlegen eines Kontos erzeugt der Server eine zufällige Kennung und einen geheimen Schlüssel. Der Schlüssel liegt nur auf deinem Gerät; der Server speichert davon lediglich einen Prüfwert. Für ein zweites Gerät gibt es einen Code, der 15 Minuten gilt. Name, E-Mail-Adresse oder Telefonnummer werden nicht abgefragt.'),
+      H('4. Karten und Lernstand'),
+      P('Auf dem Server gespeichert werden: deine Decks und Karten, der Lernstand (Phase, Fälligkeit, richtig/falsch), deine Einstellungen (z. B. Sprache und Niveau), wann das Konto angelegt und zuletzt benutzt wurde sowie wie viel Claude-Guthaben du verbraucht hast. Das dient dazu, die App bereitzustellen, deine Karten zu sichern und zwischen deinen Geräten abzugleichen (Art. 6 Abs. 1 lit. b DSGVO). Der Betreiber sieht in einer Kontenübersicht nur Kennung, Datum, Verbrauch und Anzahl der gespeicherten Decks – nicht, wem ein Konto gehört.'),
+      H('5. Claude (Anthropic)'),
+      P('Wenn du Material importierst, Beispielsätze oder Übersetzungen abrufst oder eine neue Sprache einrichtest, schickt der Server den Inhalt (Text, Bilder, PDF bzw. das angetippte Wort) an die Claude-API von Anthropic PBC, USA, und gibt die Antwort an deine App zurück. Anthropic verarbeitet die Daten als Auftragsverarbeiter nach seinen kommerziellen Bedingungen und seinem Auftragsverarbeitungsvertrag; die Übermittlung in die USA stützt sich auf die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Nach eigenen Angaben verwendet Anthropic Daten aus der API nicht zum Training und löscht Ein- und Ausgaben innerhalb von 30 Tagen, außer bei Verstößen gegen die Nutzungsrichtlinien oder wenn das Gesetz eine längere Aufbewahrung verlangt.'),
+      P('Recap speichert die hochgeladenen Dateien nicht, sondern nur die daraus erzeugten Karten. Bitte lade möglichst keine Unterlagen mit persönlichen Daten anderer hoch (z. B. Namen von Mitlernenden); Claude ist angewiesen, solche Angaben nicht in Karten zu übernehmen.'),
+      H('6. Erinnerungen'),
+      P('Nur wenn du „Täglich erinnern“ einschaltest und Mitteilungen erlaubst (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO), speichert der Server: die Uhrzeit, deine Zeitzone, die Sprache der Mitteilung, die Push-Adresse deines Geräts und wie viele Karten an den nächsten Tagen fällig sind (nur Zahlen). Zugestellt wird die Mitteilung über den Push-Dienst deines Geräte- bzw. Browserherstellers (z. B. Apple); sie enthält nur die Anzahl der Karten. Du kannst die Erinnerungen jederzeit in den Optionen ausschalten; dann wird die Push-Adresse gelöscht.'),
+      H('7. Speicher auf deinem Gerät'),
+      P('Karten, Lernstand, Einstellungen und der Kontoschlüssel liegen im Speicher des Browsers bzw. der App auf deinem Gerät, damit Recap auch offline funktioniert. Das ist für den von dir gewünschten Dienst technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Cookies werden nicht verwendet.'),
+      H('8. Speicherdauer'),
+      UL([
+        'Konto, Karten und Lernstand: bis du das Konto löschst (Optionen → Konto löschen; dann wird alles sofort vom Server entfernt).',
+        'Konten ohne Karten und ohne Verbrauch, die 30 Tage nicht benutzt wurden: werden automatisch gelöscht.',
+        'Zähler gegen massenhaftes Anlegen von Konten: bis zum nächsten Tag.',
+        'Code für ein zweites Gerät: 15 Minuten.',
+        'Bei Anthropic: höchstens 30 Tage (siehe Abschnitt 5).'
+      ]),
+      H('9. Deine Rechte'),
+      P('Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Eine Einwilligung kannst du jederzeit widerrufen. Schreib dazu an die oben genannte Adresse und nenne die Kennung deines Kontos (steht in den Optionen). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO).'),
+      P('Stand: Dezember 2026')
+    ]);
+  }
+
   /* ---------- Navigation ---------- */
-  var ROUTES = { heute: 1, import: 1, optionen: 1, deck: 1, lernen: 1 };
+  var ROUTES = { heute: 1, import: 1, optionen: 1, deck: 1, lernen: 1, impressum: 1, datenschutz: 1 };
   function go(route) {
     if (route !== app.route) { app.rename = false; app.edit = null; }
     app.route = route;
@@ -4626,7 +4706,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
     }
   }
   function renderInner() {
-    var v = $('view'), fn = { heute: viewHome, import: viewImport, optionen: viewOptions, deck: viewDeck, lernen: viewSession }[app.route];
+    var v = $('view'), fn = { heute: viewHome, import: viewImport, optionen: viewOptions, deck: viewDeck, lernen: viewSession, impressum: viewImpressum, datenschutz: viewDatenschutz }[app.route];
     v.textContent = '';
     v.appendChild(fn());
     var focus = app.route === 'lernen';
@@ -4875,8 +4955,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
 
     var panel = h('section', { class: 'panel', 'aria-label': 'Heute' });
     if (!s.total) {
-      add(panel, [h('p', { class: 'eyebrow' }, 'Heute'), h('p', null, 'Noch keine Karten. Importiere eine Datei aus deinem Unterricht, Claude macht daraus Lernkarten.'),
-        h('button', { class: 'btn primary big', onclick: function () { go('import'); } }, 'Datei importieren')]);
+      add(panel, [h('p', { class: 'eyebrow' }, 'Heute'), h('p', null, 'Noch keine Karten. Unter „Import“ machst du aus deinen Unterrichtsunterlagen Lernkarten.')]);
     } else if (s.todo > 0) {
       add(panel, [h('p', { class: 'eyebrow' }, 'Heute'),
         h('p', { class: 'bignum' }, s.todo, h('span', null, s.todo === 1 ? 'Karte' : 'Karten')),
@@ -4918,7 +4997,6 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
       });
       root.appendChild(list);
     }
-    root.appendChild(h('button', { class: 'btn', onclick: function () { go('import'); } }, 'Datei importieren'));
     return root;
   }
   function isIos() { return /iPhone|iPad|iPod/.test(g.navigator.userAgent || ''); }
@@ -5715,6 +5793,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.1";
       } }, 'Alles löschen'));
     if (data) root.appendChild(data);
     root.appendChild(h('p', { class: 'muted small center' }, 'Recap ' + (S.VERSION || '') + ' · Wartezeiten der Phasen: 1, 3, 9, 29 und 90 Tage'));
+    root.appendChild(h('p', { class: 'small center', id: 'legal-links' }, h('a', { href: '#impressum' }, 'Impressum'), ' · ', h('a', { href: '#datenschutz' }, 'Datenschutz')));
     return root;
   }
   function accountPanel() {

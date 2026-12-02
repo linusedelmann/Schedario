@@ -25,7 +25,12 @@ export async function handleFetch(req, env, deps) {
   const url = new URL(req.url), path = url.pathname;
   if (path.indexOf('/api/') !== 0) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Nicht gefunden', { status: 404 });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(req, env) });
-  if (path === '/api/hello') { const st = parseFloat(env.GUTHABEN_EUR); return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 2 }, req, env); }
+  if (path === '/api/hello') {
+    const st = parseFloat(env.GUTHABEN_EUR), txt = (v, n) => String(v || '').trim().slice(0, n);
+    // Impressum: steht in Cloudflare-Variablen, nicht im öffentlichen Repository
+    const legal = env.IMPRESSUM_NAME ? { name: txt(env.IMPRESSUM_NAME, 120), address: txt(env.IMPRESSUM_ANSCHRIFT, 300), email: txt(env.IMPRESSUM_EMAIL, 120) } : null;
+    return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 2, legal }, req, env);
+  }
   const auth = { code: req.headers.get('x-schedario-code') || '', token: req.headers.get('x-recap-token') || '', ip: req.headers.get('cf-connecting-ip') || '' };
   if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);
   if (path === '/api/lang/make' && req.method === 'POST') return makeLang(req, env, deps, auth);
