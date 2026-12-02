@@ -187,7 +187,7 @@ export class Backend {
     const spent = this.eur(me.acct.s || 0);
     if (me.owner) return { owner: true, spent, pool: { spent: this.eur(this.pool(this.now())), limit: this.eur(this.poolMicro()) } };
     const limit = me.acct.l / 100;
-    return { owner: false, id: me.u, spent, limit, left: Math.max(0, limit - spent) };
+    return { owner: false, id: me.u, spent, limit, left: Math.max(0, limit - spent), rec: !!me.acct.rk };
   }
 
   /* method, path (ab /api), Text des Körpers, Anmeldung {code, token, ip} → {status, body} */
@@ -240,6 +240,12 @@ export class Backend {
         db.kvPut('xfer:' + code, { u, exp }); db.kvPut(K('xfer'), code);
         return ok({ code: code.slice(0, 4) + '-' + code.slice(4), exp, minutes: CODE_MIN });
       }
+      case 'POST /api/account/recovery': {
+        if (me.owner) return fail(409, 'owner', 'Du meldest dich mit deinem Zugangscode an.');
+        const recovery = await this.newRecovery(u, me.acct);
+        db.kvPut('acct:' + u, me.acct);
+        return ok({ recovery });
+      }
       case 'POST /api/account/delete':
         if (me.owner) return fail(409, 'owner', 'Dein eigenes Konto lässt sich nicht löschen.');
         this.dropAccount(u);
@@ -274,15 +280,24 @@ export class Backend {
     let id;
     do { id = this.pick(ID_ALPHA, 12); } while (db.kvGet('acct:' + id));
     const sec = b64u(this.rand(24)), acct = { h: [await sha(sec)], c: now, seen: now, s: 0, l: this.startCents() };
+    const recovery = await this.newRecovery(id, acct);
     db.kvPut('acct:' + id, acct);
-    return ok({ token: id + '.' + sec, account: this.info({ u: id, owner: false, acct }) });
+    return ok({ token: id + '.' + sec, recovery, account: this.info({ u: id, owner: false, acct }) });
   }
   async redeem(body, a) {
     const db = this.db, now = this.now(), ip = await this.ipKey(a);
     if (!this.bump('rl:code:' + new Date(now).toISOString().slice(0, 13) + ':' + ip, 20))
       return fail(429, 'too_many', 'Zu viele Versuche. Bitte in einer Stunde noch einmal.');
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!/^[A-Z2-9]{8}$/.test(code)) return fail(400, 'bad_code', 'Der Code hat 8 Zeichen, zum Beispiel ABCD-EFGH.');
+    if (/^[A-Z2-9]{16}$/.test(code)) {
+      const id = db.kvGet('rec:' + (await sha('rec|' + code)).slice(0, 32)), acct = id ? db.kvGet('acct:' + id) : null;
+      if (!acct) return fail(404, 'bad_code', 'Dieser Wiederherstellungscode stimmt nicht.');
+      const sec = b64u(this.rand(24));
+      acct.h = acct.h.concat([await sha(sec)]).slice(-10); acct.seen = now;
+      db.kvPut('acct:' + id, acct);
+      return ok({ token: id + '.' + sec, account: this.info({ u: id, owner: false, acct }) });
+    }
+    if (!/^[A-Z2-9]{8}$/.test(code)) return fail(400, 'bad_code', 'Der Code hat 8 Zeichen (ABCD-EFGH), ein Wiederherstellungscode 16.');
     const x = db.kvGet('xfer:' + code), acct = x && x.exp >= now ? db.kvGet('acct:' + x.u) : null;
     if (!acct) return fail(404, 'bad_code', 'Dieser Code stimmt nicht oder ist abgelaufen.');
     db.kvDel('xfer:' + code); db.kvDel('u:' + x.u + ':xfer');
@@ -291,8 +306,17 @@ export class Backend {
     db.kvPut('acct:' + x.u, acct);
     return ok({ token: x.u + '.' + sec, account: this.info({ u: x.u, owner: false, acct }) });
   }
+  /* Wiederherstellungscode: 16 Zeichen, gilt dauerhaft, bis ein neuer erzeugt wird. Gespeichert wird nur ein Prüfwert. */
+  async newRecovery(u, acct) {
+    const code = this.pick(CODE_ALPHA, 16), rk = (await sha('rec|' + code)).slice(0, 32);
+    if (acct.rk) this.db.kvDel('rec:' + acct.rk);
+    acct.rk = rk;
+    this.db.kvPut('rec:' + rk, u);
+    return code.match(/.{4}/g).join('-');
+  }
   dropAccount(u) {
-    const db = this.db, x = db.kvGet('u:' + u + ':xfer');
+    const db = this.db, x = db.kvGet('u:' + u + ':xfer'), acct = db.kvGet('acct:' + u);
+    if (acct && acct.rk) db.kvDel('rec:' + acct.rk);
     if (x) db.kvDel('xfer:' + x);
     db.clear(u);
     db.kvList('u:' + u + ':').forEach(([k]) => db.kvDel(k));

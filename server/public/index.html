@@ -1335,7 +1335,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -3745,7 +3745,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
   };
   /* Code vom anderen Gerät einlösen → {token, account} */
   S.accountRedeem = function (url, code) { return S.srv('/api/account/redeem', { code: code }, { server: { url: url } }); };
-  S.looksLikeTransferCode = function (s) { return /^[A-HJ-NP-Za-hj-np-z2-9]{8}$/.test(String(s || '').replace(/[\s-]/g, '')); };
+  S.looksLikeTransferCode = function (s) { return /^(?:[A-HJ-NP-Za-hj-np-z2-9]{8}|[A-HJ-NP-Za-hj-np-z2-9]{16})$/.test(String(s || '').replace(/[\s-]/g, '')); };
+  S.recoveryFormat = function (s) { var c = String(s || '').replace(/[\s-]/g, '').toUpperCase(); return c.length === 16 ? c.match(/.{4}/g).join('-') : ''; };
   S.serverDisconnect = function () {
     S.server = null; rawDel('server'); rawDel('sync'); clearTimeout(timer);
   };
@@ -4419,11 +4420,17 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
   /* kind 'new': neues Konto; 'code': Code vom anderen Gerät (oder Zugangscode des Besitzers) */
   function signIn(kind, value, after) {
     var url = g.location.origin, step;
-    if (kind === 'new') step = S.accountNew(url).then(function (r) { return { url: url, token: r.token }; });
+    if (kind === 'new') step = S.accountNew(url).then(function (r) {
+      if (r.recovery) S.store.set('recovery', { code: r.recovery, ok: false });
+      return { url: url, token: r.token };
+    });
     else {
       var v = String(value || '').trim();
       if (!v) { toast('Bitte den Code eingeben.'); return; }
-      if (S.looksLikeTransferCode(v)) step = S.accountRedeem(url, v).then(function (r) { return { url: url, token: r.token }; });
+      if (S.looksLikeTransferCode(v)) step = S.accountRedeem(url, v).then(function (r) {
+        if (S.recoveryFormat(v)) S.store.set('recovery', { code: S.recoveryFormat(v), ok: true });   // eben eingetippt: schon gesichert
+        return { url: url, token: r.token };
+      });
       else if (v.length >= 10) step = Promise.resolve({ url: url, code: v });
       else { app.srvState = { err: { message: 'Der Code hat 8 Zeichen, zum Beispiel ABCD-EFGH.' } }; render(); return; }
     }
@@ -4555,14 +4562,14 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
     } }, 'Los geht’s'));
     if (!app.codeOpen) p.appendChild(h('button', { class: 'link', type: 'button', id: 'acct-have', style: 'align-self:flex-start', onclick: function () { app.codeOpen = true; render(); var t = $('acct-code'); if (t) t.focus(); } }, 'Ich habe einen Code'));
     else p.appendChild(h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); signIn('code', $('acct-code').value); } },
-      h('label', { for: 'acct-code', class: 'small', style: 'font-weight:650' }, 'Code vom anderen Gerät'),
+      h('label', { for: 'acct-code', class: 'small', style: 'font-weight:650' }, 'Code vom anderen Gerät oder Wiederherstellungscode'),
       h('input', { class: 'inp', id: 'acct-code', type: 'text', placeholder: 'ABCD-EFGH', autocomplete: 'one-time-code', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', style: 'font-family:var(--font-mono)', value: app.codeText || '', oninput: function (e) {
         app.codeText = e.target.value;
         var b = $('acct-redeem'), filled = !!e.target.value.trim();
         if (b) { b.disabled = !filled; b.className = filled ? 'btn primary big' : 'btn big'; }
       } }),
       h('button', { class: (app.codeText || '').trim() ? 'btn primary big' : 'btn big', type: 'submit', id: 'acct-redeem', disabled: busy || !(app.codeText || '').trim() }, busy ? 'Melde an …' : 'Anmelden'),
-      h('p', { class: 'muted small' }, 'Den Code zeigt dir dein anderes Gerät unter Optionen → Auf anderem Gerät nutzen.')));
+      h('p', { class: 'muted small' }, 'Den kurzen Code zeigt dir dein anderes Gerät unter Optionen → Auf anderem Gerät nutzen. Der Wiederherstellungscode hat 16 Zeichen (ABCD-EFGH-JKLM-NPQR).')));
     if (err) p.appendChild(h('div', { class: 'note bad', role: 'alert', id: 'acct-err' }, h('strong', null, err.message)));
     return p;
   }
@@ -4654,7 +4661,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
       P('Die App und der Server laufen bei Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA (Cloudflare Workers). Beim Aufruf verarbeitet Cloudflare technisch nötige Verbindungsdaten wie IP-Adresse, Zeitpunkt und Browserangaben, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren, funktionierenden Angebot). Cloudflare ist unter dem EU-U.S. Data Privacy Framework zertifiziert; zusätzlich gelten die EU-Standardvertragsklauseln aus dem Auftragsverarbeitungsvertrag von Cloudflare.'),
       P('Recap selbst speichert keine IP-Adressen. Um zu verhindern, dass massenhaft Konten angelegt werden, bildet der Server aus der IP-Adresse einen nicht umkehrbaren Kurzwert und zählt damit die neuen Konten eines Tages. Diese Zähler werden am folgenden Tag gelöscht.'),
       H('3. Konto'),
-      P('Beim Anlegen eines Kontos erzeugt der Server eine zufällige Kennung und einen geheimen Schlüssel. Der Schlüssel liegt nur auf deinem Gerät; der Server speichert davon lediglich einen Prüfwert. Für ein zweites Gerät gibt es einen Code, der 15 Minuten gilt. Name, E-Mail-Adresse oder Telefonnummer werden nicht abgefragt.'),
+      P('Beim Anlegen eines Kontos erzeugt der Server eine zufällige Kennung und einen geheimen Schlüssel. Der Schlüssel liegt nur auf deinem Gerät; der Server speichert davon lediglich einen Prüfwert. Für ein zweites Gerät gibt es einen Code, der 15 Minuten gilt, und einen dauerhaften Wiederherstellungscode, von dem der Server ebenfalls nur einen Prüfwert speichert. Name, E-Mail-Adresse oder Telefonnummer werden nicht abgefragt.'),
       H('4. Karten und Lernstand'),
       P('Auf dem Server gespeichert werden: deine Decks und Karten, der Lernstand (Phase, Fälligkeit, richtig/falsch), deine Einstellungen (z. B. Sprache und Niveau), wann das Konto angelegt und zuletzt benutzt wurde sowie wie viel Guthaben du verbraucht hast. Das dient dazu, die App bereitzustellen, deine Karten zu sichern und zwischen deinen Geräten abzugleichen (Art. 6 Abs. 1 lit. b DSGVO). Der Betreiber sieht in einer Kontenübersicht nur Kennung, Datum, Verbrauch und Anzahl der gespeicherten Decks – nicht, wem ein Konto gehört.'),
       H('5. Claude (Anthropic)'),
@@ -4957,6 +4964,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'brand' }, 'Recap'), h('span', { class: 'brand-sub' }, 'Lernen nach dem Unterricht')));
     if (app.serverHere && !S.server) root.appendChild(welcomePanel());
     if (app.langJob) root.appendChild(langJobPanel());
+    var rp = recoveryNote();
+    if (rp) root.appendChild(rp);
+    if (!(app.serverHere && !S.server) && mobileBrowser() && !S.store.get('hideHomeHint') && !m.settings.hintOff) root.appendChild(homeHint());
 
     var panel = h('section', { class: 'panel', 'aria-label': 'Heute' });
     if (!s.total) {
@@ -4985,10 +4995,6 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
         h('p', { class: 'eyebrow' }, 'Karteikasten'), phaseBox(s.phases),
         h('p', { class: 'muted small' }, 'Unter jedem Fach steht die Wartezeit bis zur nächsten Abfrage. Richtig beantwortet rückt eine Karte ein Fach weiter, bei einem Fehler geht sie zurück in Phase 1.')));
     }
-    if (isIos() && !isStandalone() && !m.settings.hintOff) {
-      root.appendChild(h('div', { class: 'note' }, h('span', null, h('strong', null, 'Als App installieren: '), 'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.'),
-        h('button', { class: 'link', style: 'align-self:flex-start', onclick: function () { m.settings.hintOff = true; saveMeta(); render(); } }, 'Ausblenden')));
-    }
 
     root.appendChild(h('h2', { class: 'section-h' }, 'Decks'));
     if (m.decks.length) {
@@ -5003,6 +5009,59 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
       root.appendChild(list);
     }
     return root;
+  }
+  /* ---------- Wiederherstellungscode ---------- */
+  function recoveryCode(code, id) {
+    return h('div', { class: 'stack-s' }, h('strong', { class: 'xcode', id: id || 'rec-code', style: 'font-size:clamp(17px, 6vw, 24px);white-space:nowrap' }, code),
+      h('button', { class: 'btn', type: 'button', style: 'align-self:flex-start', onclick: function (e) {
+        var b = e.currentTarget;
+        try { g.navigator.clipboard.writeText(code).then(function () { b.textContent = 'Kopiert'; }, function () { toast('Kopieren ging nicht. Mach einen Screenshot.'); }); }
+        catch (er) { toast('Kopieren ging nicht. Mach einen Screenshot.'); }
+      } }, 'Kopieren'));
+  }
+  /* Nach dem Anlegen: Code zeigen, bis er gesichert ist */
+  function recoveryNote() {
+    var rec = S.store.get('recovery');
+    if (!S.server || S.isOwner() || !rec || !rec.code || rec.ok) return null;
+    return h('section', { class: 'note', id: 'rec-note', role: 'status' },
+      h('strong', null, 'Dein Wiederherstellungscode'),
+      recoveryCode(rec.code),
+      h('span', null, 'Damit kommst du jederzeit wieder an deine Karten – auf einem neuen Handy oder wenn du die App gelöscht hast. Mach einen Screenshot oder schreib ihn auf. Du findest ihn auch unter Optionen.'),
+      h('button', { class: 'btn primary', type: 'button', id: 'rec-ok', onclick: function () { rec.ok = true; S.store.set('recovery', rec); render(); } }, 'Hab ich gesichert'));
+  }
+  /* In den Optionen: anzeigen oder neu erzeugen */
+  function recoveryPanel(a) {
+    var rec = S.store.get('recovery'), p = h('div', { class: 'stack-s', id: 'rec-panel' }, h('p', { style: 'font-weight:650;margin:0' }, 'Wiederherstellungscode'));
+    if (rec && rec.code && app.showRec) p.appendChild(recoveryCode(rec.code, 'rec-show'));
+    else if (rec && rec.code) p.appendChild(h('button', { class: 'btn', type: 'button', id: 'rec-reveal', style: 'align-self:flex-start', onclick: function () { app.showRec = true; render(); } }, 'Anzeigen'));
+    else p.appendChild(h('p', { class: 'muted small' }, a && a.rec ? 'Auf diesem Gerät ist der Code nicht gespeichert. Hast du ihn nicht mehr, erzeug einen neuen.' : 'Noch keiner vorhanden. Damit kommst du jederzeit wieder an deine Karten, auch ohne dieses Gerät.'));
+    p.appendChild(h('button', { class: 'link', type: 'button', id: 'rec-new', style: 'align-self:flex-start', onclick: function () {
+      var go2 = function () {
+        S.srv('/api/account/recovery', {}).then(function (r) {
+          S.store.set('recovery', { code: r.recovery, ok: false }); app.showRec = true;
+          if (app.account) app.account.rec = true;
+          render(); toast('Neuer Code erzeugt. Bitte sichern.', 5000);
+        }, function (e) { toast(e.message, 5000); });
+      };
+      if (a && a.rec) ask('Neuen Code erzeugen?', 'Der bisherige Wiederherstellungscode gilt dann nicht mehr.', 'Neu erzeugen').then(function (y) { if (y) go2(); }); else go2();
+    } }, a && a.rec ? 'Neuen Code erzeugen' : 'Code erzeugen'));
+    return p;
+  }
+  /* Läuft Recap im Browser statt als App vom Home-Bildschirm? */
+  function mobileBrowser() {
+    var nav = g.navigator || {}, ua = nav.userAgent || '';
+    var mobile = /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1);   // iPad meldet sich als Mac
+    return mobile && !isStandalone();
+  }
+  function homeHint() {
+    var ios = !/Android/.test((g.navigator || {}).userAgent || '');
+    return h('section', { class: 'note', id: 'home-hint2' },
+      h('strong', null, 'Recap läuft gerade im Browser'),
+      h('span', null, ios
+        ? 'Leg es auf den Home-Bildschirm: unten auf Teilen tippen → „Zum Home-Bildschirm“. Dann startet es wie eine App und kann dich täglich erinnern.' +
+          (S.server ? ' Die App dort hat einen eigenen Speicher: Öffne sie, tippe „Ich habe einen Code“ und gib ' + (S.isOwner() ? 'deinen Zugangscode' : 'deinen Wiederherstellungscode') + ' ein.' : '')
+        : 'Leg es auf den Startbildschirm: im Browser-Menü (⋮) „Zum Startbildschirm hinzufügen“ bzw. „App installieren“. Dann startet es wie eine App und kann dich täglich erinnern.'),
+      h('button', { class: 'btn', type: 'button', id: 'hint-hide', style: 'align-self:flex-start', onclick: function () { S.store.set('hideHomeHint', 1); render(); } }, 'Nicht mehr anzeigen'));
   }
   function isIos() { return /iPhone|iPad|iPod/.test(g.navigator.userAgent || ''); }
   function isStandalone() { return g.navigator.standalone === true || (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches); }
@@ -5807,6 +5866,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.2.3";
       p.appendChild(h('p', { class: 'bal' }, h('strong', { id: 'bal-left' }, pct(a) + ' %'), h('span', { class: 'muted' }, ' Guthaben übrig')));
       p.appendChild(h('div', { class: 'meter', role: 'progressbar', 'aria-label': 'Restguthaben', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(frac * 100)) }, h('span', { style: 'width:' + (frac * 100).toFixed(1) + '%' })));
       p.appendChild(h('p', { class: 'muted small' }, 'Das Guthaben brauchst du für Importe und Beispielsätze. Lernen kostet nichts.' + (a.id ? ' Konto ' + fmtId(a.id) + '.' : '')));
+      p.appendChild(recoveryPanel(a));
     } else p.appendChild(h('p', { class: 'muted small' }, 'Konto wird geladen …'));
     p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt gesichert: ' + agoText(info.at) + '.' : 'Abgleich fehlgeschlagen: ' + info.err.message));
     var x = app.xfer && app.xfer.exp > Date.now() ? app.xfer : null;
