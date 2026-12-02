@@ -1362,7 +1362,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.1";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.2";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4427,9 +4427,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.1";
     var nav = g.navigator || {};
     return /iPhone|iPad|iPod/.test(nav.userAgent || '') && !(nav.standalone === true || (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches));
   }
-  /* Modell: neue Decks mit Sonnet (gründlicher), Ergänzungen und Übersetzer mit Haiku (schnell, günstig) */
+  /* Modell: Karten erzeugen immer mit Sonnet (gründlicher), Übersetzer und Beispielsätze mit Haiku (schnell, günstig) */
   var SONNET = 'claude-sonnet-5-5', HAIKU = 'claude-haiku-5-5';
-  function importModel(imp) { return imp.target === 'new' ? SONNET : HAIKU; }
+  function importModel() { return SONNET; }
   function fixModel() {
     var list = app.models;
     if (list && list.length && !list.some(function (x) { return x.id === app.meta.settings.model; })) {
