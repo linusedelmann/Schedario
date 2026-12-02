@@ -94,7 +94,9 @@ async function claude(req, env, deps, auth, url, path) {
   if (!up.ok || !up.body) return new Response(up.body, { status: up.status, headers: out(up) });
   // Antwort unverändert weiterstreamen, nebenbei den Verbrauch lesen und abbuchen
   const [mine, theirs] = up.body.tee(), bills = [];
-  const bill = meter(theirs, up.headers.get('content-type'), (part) => { bills.push(Promise.resolve(store.charge(who.u, body.model, part)).catch(() => 0)); })
+  // Vorschuss auf die Ausgabe: ein Viertel von max_tokens (höchstens 8000) – falls die Abrechnung am Ende ausfällt
+  const advance = Math.min(8000, Math.ceil((body.max_tokens || 0) / 4));
+  const bill = meter(theirs, up.headers.get('content-type'), (part) => { bills.push(Promise.resolve(store.charge(who.u, body.model, part)).catch(() => 0)); }, { advance })
     .then(() => Promise.all(bills)).catch(() => 0);
   if (deps.waitUntil) deps.waitUntil(bill);
   return new Response(mine, { status: up.status, headers: out(up) });
@@ -113,39 +115,28 @@ async function makeLang(req, env, deps, auth) {
   const enc = new TextEncoder(), pipe = new TransformStream(), w = pipe.writable.getWriter();
   const send = (o) => w.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {});
   const job = (async () => {
-    let text = '', usage = null, last = 0, finished = false;
+    let usage = null, finished = false, t0 = Date.now();
+    // Ohne Streaming von Claude (spart Rechenzeit im Worker); die App bekommt alle 2 s ein Lebenszeichen für den Fortschrittsbalken
+    const tick = setInterval(() => send({ n: Math.round((Date.now() - t0) / 1000 * 70) }), 2000);
     try {
       send({ n: 0 });
       const up = await deps.fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: st.model, max_tokens: st.maxTokens, stream: true, messages: [{ role: 'user', content: st.prompt }] })
+        body: JSON.stringify({ model: st.model, max_tokens: st.maxTokens, messages: [{ role: 'user', content: st.prompt }] })
       });
-      if (!up.ok || !up.body) throw new Error('Claude antwortet mit ' + up.status + ' ' + (await up.text().catch(() => '')).slice(0, 160));
-      const reader = up.body.getReader(), dec = new TextDecoder();
-      let buf = '';
-      for (;;) {
-        const r = await reader.read();
-        if (r.done) break;
-        buf += dec.decode(r.value, { stream: true });
-        const lines = buf.split(/\r?\n/);
-        buf = lines.pop();
-        for (const l of lines) {
-          if (l.indexOf('data:') !== 0) continue;
-          let ev;
-          try { ev = JSON.parse(l.slice(5).trim()); } catch (e) { continue; }
-          if (ev.type === 'message_start' && ev.message && ev.message.usage) usage = Object.assign({}, ev.message.usage);
-          else if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
-            text += ev.delta.text;
-            if (text.length - last >= 300) { last = text.length; send({ n: text.length }); }
-          } else if (ev.type === 'message_delta' && ev.usage) usage = Object.assign(usage || {}, ev.usage);
-          else if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || 'Fehler im Datenstrom');
-        }
-      }
+      const raw = await up.text();
+      let j = null;
+      try { j = JSON.parse(raw); } catch (e) { j = null; }
+      if (!up.ok || !j) throw new Error('Claude antwortet mit ' + up.status + ' ' + raw.slice(0, 160));
+      usage = j.usage || null;
+      const text = (j.content || []).filter(c => c && c.type === 'text').map(c => c.text).join('');
+      clearInterval(tick);
       const fin = await store.langFinish(st.u, st.code, text, usage || { output_tokens: Math.ceil(text.length / 3) });
       finished = true;
       await send(fin.ok ? { done: true, profile: fin.profile } : { error: fin.body.error });
     } catch (e) {
+      clearInterval(tick);
       if (!finished) await store.langAbort(st.u, st.code, usage).catch(() => {});
       await send({ error: { type: 'lang_failed', message: 'Das Sprachprofil konnte gerade nicht erstellt werden. Bitte später noch einmal versuchen.', detail: String((e && e.message) || e).slice(0, 200) } });
     } finally {

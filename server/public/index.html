@@ -528,6 +528,21 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     return out;
   };
 
+  /* Wörter, bei denen der Akzent die Bedeutung ändert (e – è, si – sì, a – à, tu – tú …): zählt auch im toleranten Modus als Fehler */
+  var MEANING_ACC = {};
+  ('è dà sì là lì sé né dì tè ' +                 // Italienisch
+   'à où dû sûr mûr crû ' +                       // Französisch (+ là)
+   'tú él mí sí té dé más aún sólo ' +            // Spanisch (+ sé)
+   'é á está avó avô país pôr pôde têm vêm').split(' ').forEach(function (w) { if (w) MEANING_ACC[w] = 1; });   // Portugiesisch
+  function meaningAccent(a, b) {
+    var wa = a.split(' '), wb = b.split(' ');
+    if (wa.length !== wb.length) return false;
+    for (var k = 0; k < wa.length; k++) {
+      var x = wa[k].replace(/[.,;:!?¿¡"«»()]/g, ''), y = wb[k].replace(/[.,;:!?¿¡"«»()]/g, '');
+      if (x !== y && S.fold(x) === S.fold(y) && (MEANING_ACC[x] || MEANING_ACC[y])) return true;
+    }
+    return false;
+  }
   /* Prüft ein Feld. Ergebnis: {ok, accent, expected} */
   S.checkField = function (field, input, strict) {
     var u = S.norm(input), expected = field.a, k;
@@ -555,7 +570,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     if (nacc.indexOf(u) >= 0) return { ok: true, accent: false, expected: expected };
     var fu = S.fold(u);
     for (var i = 0; i < nacc.length; i++) {
-      if (S.fold(nacc[i]) === fu) return { ok: !strict, accent: true, expected: acc[i] };
+      if (S.fold(nacc[i]) === fu) return { ok: !strict && !meaningAccent(u, nacc[i]), accent: true, expected: acc[i] };
     }
     // Falsch: als Korrektur die nächstliegende richtige Antwort zeigen, wenn sie nah genug ist, sonst die Musterlösung
     var best = 0, bestD = Infinity;
@@ -1198,8 +1213,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     function on(k) { return kinds[k] !== false; }
     function q(s) { return JSON.stringify(s); }
     var amount = {
-      kompakt: 'Regeln und Lückensätze: nur die wichtigsten (höchstens 5 "regel", höchstens 3 "luecke").',
-      normal: 'Regeln und Lückensätze: jede im Material erkennbare Regel einmal, dazu 4 bis 8 "luecke" zum Anwenden.',
+      kompakt: 'Regeln und Lückensätze: nur die wichtigsten (höchstens 3 "regel", höchstens 2 "luecke").',
+      normal: 'Regeln und Lückensätze: jede im Material erkennbare Regel einmal (verwandte Regeln in einer Karte zusammengefasst), dazu etwa ein "luecke" pro Regel, höchstens 6; bei kurzem Material (ein paar Zeilen) höchstens 2.',
       gruendlich: 'Regeln und Lückensätze: jede Regel und jede Ausnahme einzeln, dazu 8 bis 15 "luecke", auch gemischte.'
     }[o.amount || 'normal'];
     var types = [];
@@ -1220,8 +1235,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     if (on('gegenteil')) types.push(
       '{"k":"muster","thema":' + q(en ? 'Opposites · Adjectives' : 'Gegenteile · Eigenschaften') + ',"q":' + q(en ? 'What is the opposite?' : 'Was ist das Gegenteil?') + ',"sprache":"' + K + '-' + K + '","beidseitig":true,"items":[' +
       P.opp.map(function (x) { return '{"f":' + q(x[0]) + ',"a":' + q(x[1]) + ',"g":' + q(en ? x[3] : x[2]) + '}'; }).join(',') + ']}\n' +
-      '   GEGENTEILE – möglichst viele: Gib zu jedem Wort des Materials, das ein gebräuchliches, eindeutiges Gegenteil hat, das Paar aus – ' + P.oppEx + '. ' +
-      'Auch wenn das Gegenteil selbst nicht im Material steht. Jedes Wort nur in einem Paar. g = die beiden Bedeutungen auf ' + L + ', durch " ↔ " getrennt. ' +
+      '   GEGENTEILE: Nur Paare, bei denen BEIDE Wörter im Material vorkommen – ' + P.oppEx + '. ' +
+      'Ergänze keine Gegenteile, die nicht im Material stehen; gibt es keine solchen Paare, lass diesen Kartentyp ganz weg. Jedes Wort nur in einem Paar. g = die beiden Bedeutungen auf ' + L + ', durch " ↔ " getrennt. ' +
       'Beim Lernen steht das gefragte Wort zusammen mit seiner Bedeutung aus g da; daran muss eindeutig erkennbar sein, welches Gegenteil gesucht ist. ' +
       'Hat ein Wort mehrere gebräuchliche Gegenteile' + (P.oppAmbig ? ' (' + P.oppAmbig + ')' : '') + ', ' +
       'mach die Bedeutung in g mit einer kurzen Klammer eindeutig, z. B. ' + q(en ? 'old (thing) ↔ new (thing)' : 'alt (Sache) ↔ neu (Sache)') + '. Lässt es sich so nicht eindeutig machen, lass das Paar weg. ' +
@@ -1268,18 +1283,19 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     var steps = bund ? [
       '1. Erkenne zuerst die Struktur des Materials: Welche Themen hat es (z. B. Uhrzeit, Tagesablauf, Freizeit, Essen), welche Muster wiederholen sich (Fragen und Antworten, Gegensatzpaare, feste Wendungen), welche Grammatik wird geübt? Hat ein Arbeitsblatt leere Spalten oder Lücken (z. B. für Genus, Artikel und Bedeutung neben einer Wortliste), fülle sie selbst korrekt aus: Die Lösungen sind der Lernstoff.',
       '2. Mach daraus wenige, flexible Karten statt einer Karte pro Wort: ' + (hasGen ? 'generator für Zahlen, Uhrzeit, Datum, Wochentage, Monate und Jahreszeiten; ' : '') + 'Themenkarten für zusammengehörigen Wortschatz und für Satzmuster' + (hasGen ? '' : ' (auch für Zahlen, Uhrzeit, Datum, Wochentage und Monate)') + '; regel für die Grammatik dahinter.',
-      '3. Jedes Wort und jede Wendung kommt insgesamt höchstens einmal vor (Gegensatzpaare ausgenommen, siehe unten). Hat ein Thema mehr als 12 Einträge, teile es in zwei Themenkarten (z. B. „Freizeit 1“, „Freizeit 2“). Ergänze fehlende Übersetzungen selbst.',
+      '3. Jedes Wort und jede Wendung kommt insgesamt höchstens einmal vor (Gegensatzpaare ausgenommen, siehe unten). Ein Verb mit "verb"-Zeile steht nicht zusätzlich in Themenkarten; ein Satz aus dem Material wird entweder Eintrag einer Themenkarte oder Lückensatz, nicht beides; keine Regelkarte für das, was eine Nomen- oder Verbkarte schon abfragt (z. B. den Plural einzelner Nomen). Hat ein Thema mehr als 12 Einträge, teile es in zwei Themenkarten (z. B. „Freizeit 1“, „Freizeit 2“). Ergänze fehlende Übersetzungen selbst.',
+      '3b. Erfinde keinen Lernstoff: Abgefragt wird nur, was im Material steht oder es direkt erklärt (z. B. die vollständige Konjugation eines Verbs aus dem Material, der Artikel eines Nomens aus dem Material). Keine zusätzlichen Wörter, Wendungen oder Beispielsätze als eigene Karten oder Einträge.',
       '4. Notizen aus dem Unterricht enthalten persönliche Beispiele (Namen, Alter, Wohnort von Mitlernenden). Mach daraus allgemeine Muster; keine Karten über diese Personen.',
       '5. Leite die Regeln ab, die das Material zeigt oder voraussetzt (' + P.rulesFrom + ') und erzeuge dazu "regel"-Karten.',
       '6. Prüfe jede Form auf ' + NAME + ': ' + P.check + '.',
       ask7,
-      '8. Ziel: so wenige Karten wie möglich, ohne Lernstoff wegzulassen. Eine Unterrichtsstunde ergibt typischerweise 15 bis 35 Zeilen.'
+      '8. Ziel: so wenige Karten wie möglich, ohne Lernstoff wegzulassen. Faustregel: eine Zeile pro zwei bis drei Lernwörter. Eine Unterrichtsstunde ergibt typischerweise 15 bis 35 Zeilen, ein kurzer Ausschnitt (ein paar Zeilen) nur 3 bis 8.'
     ] : [
       '1. Erkenne, was das Material üben will. Hat ein Arbeitsblatt leere Spalten oder Lücken (z. B. Spalten für Genus, Artikel und Bedeutung neben einer Wortliste), dann fülle sie selbst korrekt aus: Die Lösungen sind der Lernstoff.',
       '2. Bei Wortlisten und Tabellen: Erfasse jedes Wort auf ' + NAME + ' genau einmal im passenden Kartentyp, lass keines aus. Bei Fließtexten und Dialogen: Erfasse den Lernwortschatz (neue, inhaltstragende Wörter und Wendungen), nicht jedes Funktionswort. Setze durch Zeilenumbruch getrennte Wortteile wieder zusammen.' + (hasGen ? ' Für Zahlen, Uhrzeiten, Daten, Wochentage, Monate und Jahreszeiten nimm stattdessen den generator.' : ''),
       '3. Leite die Regeln ab, die das Material zeigt oder voraussetzt (' + P.rulesWhen + ') und erzeuge dazu "regel"-Karten.',
       '4. Erzeuge "regel"-Karten auch für die Stolperfallen, die im Material tatsächlich vorkommen (' + P.traps + ').',
-      '5. Bleib beim Material. Ergänze nur, was zum Verstehen nötig ist: fehlende Übersetzung, Genus, Artikel, vollständige Konjugation eines vorkommenden Verbs, die Regel hinter den Beispielen.',
+      '5. Bleib beim Material. Ergänze nur, was zum Verstehen nötig ist: fehlende Übersetzung, Genus, Artikel, vollständige Konjugation eines vorkommenden Verbs, die Regel hinter den Beispielen. Keine zusätzlichen Wörter oder Beispielsätze als eigene Karten.',
       '6. Prüfe jede Form auf ' + NAME + ': ' + P.check + '.',
       ask7
     ];
@@ -1343,7 +1359,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -1758,14 +1774,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
         var base = hf[mode];
         mins.forEach(function (mf) {
           if (hf.dp !== undefined) {
-            var dps = daypart(hf.dp);
+            var dps = daypart(h);   // Tageszeit der echten Uhrzeit: 17:35 = le sei meno venticinque del pomeriggio
             // nachmittags/abends zuerst mit Tageszeit
             add(base + mf); dps.forEach(function (d) { add(base + mf + ' ' + d); });   // Tageszeit ist freiwillig
           } else add(base + mf);
         });
       });
     }
-    var meno = m >= 40 && m % 5 === 0 ? (m === 45 ? [' meno un quarto', ' meno quindici'] : [' meno ' + S.numWord(60 - m)]) : null;
+    // „meno“ geht ab halb: le sei meno venticinque (17:35), meno un quarto, meno uno
+    var meno = m > 30 ? (m === 45 ? [' meno un quarto', ' meno quindici'] : m === 59 ? [' meno uno', ' meno un minuto'] : [' meno ' + S.numWord(60 - m), ' meno ' + S.numWord(60 - m) + ' minuti']) : null;
     if (meno && m >= 45) build(h + 1, meno);      // ab :45 ist „meno“ die übliche Form
     build(h, minuteForms(m));
     if (meno && m < 45) build(h + 1, meno);
@@ -1825,6 +1842,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
      Jede Zielsprache liefert Zahlwörter, Uhrzeiten, Kalenderwörter und Erklärtexte. Italienisch steht hier, Französisch in fr.js. */
   var PACKS = S.GENPACK = S.GENPACK || {};
   PACKS.it = {
+    at: 'alle',
     numWord: S.numWord, numWordAlts: S.numWordAlts, timeAnswers: S.timeAnswers, sample: sample,
     WD: WD, MO: MO, SEASON: SEASON,
     q: { ora: 'Che ora è?', alle: 'A che ora apre il supermercato?', datum: 'Quando è il tuo compleanno?', oggi: 'Che giorno è oggi?' },
@@ -1877,8 +1895,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
   var HINT = {
     ora: { de: 'Ganzer Satz wie „Es ist …“, die Uhrzeit in Worten. 12- oder 24-Stunden-Form zählen beide, „abends“ usw. ist freiwillig.',
       en: 'Whole sentence like "It is …", the time in words. 12- or 24-hour form both count; "in the evening" etc. is optional.' },
-    alle: { de: 'Gefragt ist „um wie viel Uhr“: Antworte mit „um …“, die Uhrzeit in Worten. Ein ganzer Satz ist nicht nötig.',
-      en: 'Asked is "at what time": answer with "at …", the time in words. A whole sentence is not needed.' }
+    alle: { de: 'Gefragt ist „um wie viel Uhr“: Antworte mit „{at} …“ (um …), die Uhrzeit in Worten. Ein ganzer Satz ist nicht nötig.',
+      en: 'Asked is "at what time": answer with "{at} …" (at …), the time in words. A whole sentence is not needed.' }
   };
   function tr(o, L) { return o[L] || o.de; }
   var GEN = {
@@ -1910,8 +1928,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
         var fb = P.timeAnswers(v[0], v[1], 'alle'), more = [];
         fb.forEach(function (t) { more = more.concat(P.alleMore(t)); });
         return { q: P.q.alle, l: v[0] + ':' + pad(v[1]), a: fb[0], alt: fb.slice(1).concat(more), it: true, loose: true, words: true,
-          h: tr(HINT.alle, L), ph: L === 'en' ? 'at …' : 'um …',
-          startMsg: L === 'en' ? 'The "at" in front of the time is missing.' : 'Vor der Uhrzeit fehlt „um“.', show: P.sample(fb, v[0]) };
+          h: tr(HINT.alle, L).replace('{at}', P.at || 'alle'), ph: (P.at || 'alle') + ' …',
+          startMsg: L === 'en' ? 'The "' + (P.at || 'alle') + '" in front of the time is missing.' : 'Vor der Uhrzeit fehlt „' + (P.at || 'alle') + '“.', show: P.sample(fb, v[0]) };
       }
     },
     datum: {
@@ -2208,7 +2226,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       if (m === 30) return noon ? [' et demi', ' et demie', ' trente'] : [' et demie', ' trente'];
       return [' ' + numWord(m)];
     };
-    var moins = m >= 35 && m % 5 === 0 ? (m === 45 ? [' moins le quart', ' moins quart'] : [' moins ' + numWord(60 - m)]) : null;
+    var moins = m > 30 ? (m === 45 ? [' moins le quart', ' moins quart'] : [' moins ' + numWord(60 - m)]) : null;
     if (moins && m >= 45) twelve(h + 1, moins);   // ab :45 ist „moins“ die übliche Form
     twelve(h, minsOf(h));
     if (moins && m < 45) twelve(h + 1, moins);
@@ -2238,6 +2256,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
 
   S.GENPACK = S.GENPACK || {};
   S.GENPACK.fr = {
+    at: 'à',
     numWord: numWord, numWordAlts: function (n) { return numWordAlts(n); }, timeAnswers: timeAnswers, sample: sample,
     WD: WD, MO: MO, SEASON: SEASON,
     q: { ora: 'Quelle heure est-il ?', alle: 'À quelle heure ouvre la boulangerie ?', datum: 'Quand est ton anniversaire ?', oggi: 'Quel jour sommes-nous aujourd\'hui ?' },
@@ -2871,12 +2890,19 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     var OPP = listOf(tl);
     var L = lang === 'en' ? 'en' : 'de', N = NAMES[L];
     var cov = covered((existing || []).concat(fresh || []), tl);
-    var fromCards = match([].concat.apply([], (fresh || []).map(itTexts)), tl);
-    var fromText = text ? match(String(text).split(/\n+/), tl) : [];
+    // Grundlage: Karten (ohne Gegensatz-Themenkarten) und Material. Ein Paar kommt nur dazu, wenn BEIDE Wörter darin vorkommen.
+    var basis = [].concat.apply([], (fresh || []).filter(function (c) { return !S.isOpp(c); }).map(itTexts)).concat(text ? String(text).split(/\n+/) : []);
+    var all = ' ' + basis.map(tokens).join(' ') + ' ';
+    var inText = function (w, k) {
+      var b0 = bare(w, tl);
+      if (b0.indexOf(' ') >= 0) return all.indexOf(' ' + b0 + ' ') >= 0;
+      return forms(b0, k, tl).some(function (f) { return all.indexOf(' ' + f + ' ') >= 0; });
+    };
     var pick = [], used = {};
-    fromCards.concat(fromText).forEach(function (i) {
+    match(basis, tl).forEach(function (i) {
       var p = OPP[i], a = bare(p.a, tl), b = bare(p.b, tl);
       if (used[i] || cov[a] || cov[b] || pick.length >= (max || 36)) return;
+      if (!inText(p.a, p.k) || !inText(p.b, p.k)) return;
       used[i] = 1; pick.push(i);
     });
     if (!pick.length) return [];
@@ -4623,6 +4649,23 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
   /* ---------- Impressum und Datenschutz ----------
      Name, Anschrift und E-Mail kommen vom Server (Cloudflare-Variablen IMPRESSUM_NAME, IMPRESSUM_ANSCHRIFT, IMPRESSUM_EMAIL),
      damit sie nicht im öffentlichen Repository stehen. */
+  /* Kommt die App vom eigenen Server? Dann Anmelden anbieten. Die letzte Antwort liegt auf dem Gerät,
+     damit Willkommenskarte und Impressum sofort da sind; frisch geholt wird trotzdem. */
+  function applyHello(j) {
+    app.legal = j.legal || null;
+    if (!S.server) { app.serverHere = true; app.serverStart = j.start; }
+    if (['heute', 'optionen', 'import', 'impressum', 'datenschutz'].indexOf(app.route) >= 0 && !(app.sess && !app.sess.done)) render();
+  }
+  function probeServer() {
+    if (!((/^https:$/.test(g.location.protocol) && !/\.github\.io$/.test(g.location.hostname)) || g.__schedarioProbe)) return;
+    var c = S.store.get('hello');
+    if (c && c.schedario) applyHello(c);
+    fetch('api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.schedario) return;
+      S.store.set('hello', { schedario: true, start: j.start, legal: j.legal || null });
+      applyHello(j);
+    }).catch(function () { /* offline oder ohne Server */ });
+  }
   function loadLegal() {
     if (app.legal !== undefined || app.legalBusy) return;
     app.legalBusy = true;
@@ -4664,7 +4707,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     var P = function (t) { return h('p', null, t); }, H = function (t) { return h('h2', null, t); };
     var UL = function (items) { return h('ul', null, items.map(function (t) { return h('li', null, t); })); };
     return legalPage('Datenschutz', [
-      P('Hier steht, welche Daten Recap verarbeitet, wozu und wie lange. Kurz gesagt: Recap braucht keinen Namen und keine E-Mail-Adresse, setzt keine Cookies, zeigt keine Werbung und verwendet keine Analyse- oder Tracking-Dienste.'),
+      P('Hier steht, welche Daten Recap verarbeitet, wozu und wie lange. Kurz gesagt: Recap braucht keinen Namen und keine E-Mail-Adresse, setzt selbst keine Cookies, zeigt keine Werbung und verwendet keine Analyse- oder Tracking-Dienste.'),
       H('1. Verantwortlich'),
       operator(true),
       H('2. Hosting bei Cloudflare'),
@@ -4680,7 +4723,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       H('6. Erinnerungen'),
       P('Nur wenn du „Täglich erinnern“ einschaltest und Mitteilungen erlaubst (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO), speichert der Server: die Uhrzeit, deine Zeitzone, die Sprache der Mitteilung, die Push-Adresse deines Geräts und wie viele Karten an den nächsten Tagen fällig sind (nur Zahlen). Zugestellt wird die Mitteilung über den Push-Dienst deines Geräte- bzw. Browserherstellers (z. B. Apple); sie enthält nur die Anzahl der Karten. Du kannst die Erinnerungen jederzeit in den Optionen ausschalten; dann wird die Push-Adresse gelöscht.'),
       H('7. Speicher auf deinem Gerät'),
-      P('Karten, Lernstand, Einstellungen und der Kontoschlüssel liegen im Speicher des Browsers bzw. der App auf deinem Gerät, damit Recap auch offline funktioniert. Das ist für den von dir gewünschten Dienst technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Cookies werden nicht verwendet.'),
+      P('Karten, Lernstand, Einstellungen und der Kontoschlüssel liegen im Speicher des Browsers bzw. der App auf deinem Gerät, damit Recap auch offline funktioniert. Das ist für den von dir gewünschten Dienst technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Recap selbst setzt keine Cookies. Cloudflare kann zum Schutz vor automatisierten Angriffen ein kurzlebiges Sicherheits-Cookie setzen (z. B. „__cf_bm“, höchstens 30 Minuten); es dient nur der Unterscheidung von Menschen und Bots, nicht der Analyse oder Werbung (Art. 6 Abs. 1 lit. f DSGVO, § 25 Abs. 2 Nr. 2 TDDDG).'),
       H('8. Speicherdauer'),
       UL([
         'Konto, Karten und Lernstand: bis du das Konto löschst (Optionen → Konto löschen; dann wird alles sofort vom Server entfernt).',
@@ -5098,8 +5141,20 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     if (!queue.length) { toast('Dafür gibt es gerade keine Karten.'); return; }
     app.sess = { deckId: deckId, practice: practice, queue: queue, pos: 0, seen: {}, ok: 0, ko: 0, finished: 0, total: queue.length, cur: null, done: false, vars: {} };
     go('lernen');
+    focusAnswer();
+  }
+  /* Erstes Eingabefeld der Karte aktivieren (nicht bei Auswahlknöpfen, sonst springt auf dem Handy die Tastatur auf) */
+  function focusAnswer() {
+    var inp = doc.querySelector('#answer input.inp');
+    if (inp && !doc.querySelector('#answer .seg')) inp.focus({ preventScroll: true });
   }
   function endSession() { app.sess = null; go('heute'); }
+  /* X oben links: nur nach Rückfrage, damit Tab + Enter die Runde nicht aus Versehen beendet */
+  function askEndSession() {
+    var s = app.sess;
+    if (!s || s.done || (!s.finished && !s.cur) ) { endSession(); return; }
+    ask('Runde beenden?', 'Was du schon beantwortet hast, ist gespeichert. Die übrigen Karten kommen in der nächsten Runde.', 'Beenden').then(function (y) { if (y) endSession(); else focusAnswer(); });
+  }
 
   function verdictText(c, correct, s) {
     if (s.practice) return correct ? 'Übungsrunde, ohne Einfluss auf die Phasen.' : 'Kommt in dieser Runde noch einmal.';
@@ -5144,7 +5199,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     }
     var cur = s.cur, v = cur.view, root = h('div', { class: 'stack' });
     root.appendChild(h('div', { class: 'sess-top' },
-      h('button', { class: 'icon-btn', id: 'sess-end', 'aria-label': 'Runde beenden', onclick: endSession }, svg(ICON.x)),
+      h('button', { class: 'icon-btn', id: 'sess-end', 'aria-label': 'Runde beenden', onclick: askEndSession }, svg(ICON.x)),
       h('div', { class: 'prog', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': '0', 'aria-valuemax': String(s.total), 'aria-valuenow': String(s.finished) },
         h('i', { style: 'width:' + Math.round(s.finished / s.total * 100) + '%' })),
       h('span', { class: 'prog-n' }, s.finished + ' / ' + s.total)));
@@ -5327,13 +5382,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       saveMeta();
     }
     if (correct) s.finished++;
-    else s.queue.splice(Math.min(s.queue.length, s.pos + 4), 0, c.id);
+    else {
+      s.queue.splice(Math.min(s.queue.length, s.pos + 4), 0, c.id);
+      if (c.x && c.x.t === 'g') delete s.vars[c.id];   // Generator-Karte: beim nächsten Mal eine neue Aufgabe
+    }
     s.pos++; s.cur = null;
     if (s.pos >= s.queue.length) s.done = true;
     render();
     g.scrollTo(0, 0);
-    var inp = doc.querySelector('#answer input.inp');
-    if (inp && !doc.querySelector('#answer .seg')) inp.focus();
+    focusAnswer();
   }
   /* „Französisch · B1 · “ – Italienisch/A1 bei älteren Decks nur auf der Deck-Seite */
   function deckLang(d, always) {
@@ -5575,7 +5632,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     root.appendChild(h('label', { class: 'drop', for: 'file' },
       h('strong', null, imp.materials.length ? 'Weitere Datei hinzufügen' : 'Datei wählen'),
       h('span', { class: 'muted small' }, 'PDF, Word (.docx), PowerPoint (.pptx) oder Foto'),
-      h('input', { class: 'vh', type: 'file', id: 'file', multiple: true, accept: '.pdf,.docx,.pptx,.txt,.md,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      h('input', { class: 'vh', type: 'file', id: 'file', 'aria-label': 'Datei wählen', multiple: true, accept: '.pdf,.docx,.pptx,.txt,.md,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation',
         onchange: function (e) { onFiles(e.target.files); e.target.value = ''; } })));
     if (imp.busy) root.appendChild(h('div', { class: 'rowflex' }, h('span', { class: 'spinner' }), h('span', null, 'Datei wird gelesen …')));
     imp.errors.forEach(function (e) { root.appendChild(h('div', { class: 'note bad', role: 'alert' }, e)); });
@@ -5635,14 +5692,14 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
         h('p', { class: 'muted small' }, imp.mode === 'einzeln' ? 'Gut für Wortlisten, bei denen jedes Wort einzeln geübt werden soll.' : S.GENPACK && S.GENPACK[imp.tl] ? 'Wenige Karten: Uhrzeit, Datum, Zahlen und Wochentage erzeugen jedes Mal neue Aufgaben, Wortschatz wird nach Themen gebündelt.' : 'Wenige Karten: Wortschatz und Satzmuster werden nach Themen gebündelt.')));
       opts.appendChild(h('fieldset', { style: 'border:0;padding:0;margin:0', class: 'stack-s' }, h('legend', { class: 'small', style: 'font-weight:650;padding:0 0 8px' }, 'Was soll abgefragt werden?'),
         h('div', { class: 'chips' }, KINDS.filter(function (k) { return !k[2] || S.levelRank(imp.level) >= k[2]; }).map(function (k) {
-          return h('label', { class: 'chip' }, h('input', { type: 'checkbox', id: 'k-' + k[0], checked: imp.kinds[k[0]] !== false, onchange: function (e) { imp.kinds[k[0]] = e.target.checked; } }), k[1]);
+          return h('label', { class: 'chip' }, h('input', { type: 'checkbox', id: 'k-' + k[0], 'aria-label': k[1], checked: imp.kinds[k[0]] !== false, onchange: function (e) { imp.kinds[k[0]] = e.target.checked; } }), k[1]);
         }))));
       var amt = h('select', { class: 'sel', id: 'amount', onchange: function (e) { imp.amount = e.target.value; } },
         h('option', { value: 'kompakt' }, 'Kompakt: nur das Wichtigste'), h('option', { value: 'normal' }, 'Normal'), h('option', { value: 'gruendlich' }, 'Gründlich: jede Regel und Ausnahme'));
       amt.value = imp.amount;
       opts.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'amount' }, 'Umfang bei Regeln und Lückensätzen')), amt));
       if (imp.materials.some(function (m) { return (m.type === 'docx' || m.type === 'pptx') && m.stats.images; })) {
-        opts.appendChild(h('label', { class: 'opt' }, h('span', null, 'Bilder aus der Datei mitsenden'), h('input', { type: 'checkbox', class: 'switch', id: 'imgs', checked: imp.images, onchange: function (e) { imp.images = e.target.checked; } })));
+        opts.appendChild(h('label', { class: 'opt' }, h('span', null, 'Bilder aus der Datei mitsenden'), h('input', { type: 'checkbox', class: 'switch', id: 'imgs', 'aria-label': 'Bilder aus der Datei mitsenden', checked: imp.images, onchange: function (e) { imp.images = e.target.checked; } })));
       }
       root.appendChild(opts);
       var tlMissing = !S.LANGS[imp.tl];
@@ -5767,7 +5824,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     if (imp.error) root.appendChild(h('div', { class: 'note warn', role: 'alert' }, h('strong', null, imp.error.message), imp.error.detail ? h('span', { class: 'detail' }, imp.error.detail) : null));
     if (imp.truncated) root.appendChild(h('div', { class: 'note warn' }, 'Die Antwort war sehr lang und wurde abgeschnitten. Möglicherweise fehlen Karten vom Ende des Materials.'));
     if (imp.bad) root.appendChild(h('div', { class: 'note warn' }, plural(imp.bad, 'Zeile', 'Zeilen') + ' der Antwort waren nicht lesbar und wurden übersprungen.'));
-    if (imp.usage && (imp.usage.input || imp.usage.output)) root.appendChild(h('p', { class: 'src' }, 'Verbrauch: ' + num(imp.usage.input) + ' Tokens gelesen, ' + num(imp.usage.output) + ' geschrieben'));
+    if (S.isOwner() && imp.usage && (imp.usage.input || imp.usage.output)) root.appendChild(h('p', { class: 'src' }, 'Verbrauch: ' + num(imp.usage.input) + ' Tokens gelesen, ' + num(imp.usage.output) + ' geschrieben'));
 
     var groups = [], idx = {};
     imp.cards.forEach(function (c, i) {
@@ -5783,7 +5840,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       var det = h('details', { class: 'grp', open: gi === 0 ? true : null }, h('summary', null, h('span', { class: 'grow' }, gr.name), h('span', { class: 'pill' }, gr.items.length)));
       gr.items.forEach(function (i) {
         var c = imp.cards[i];
-        det.appendChild(h('label', { class: 'pick' }, h('input', { type: 'checkbox', id: 'pick-' + i, checked: !imp.off[i], onchange: function (e) { imp.off[i] = !e.target.checked; recount(); } }),
+        det.appendChild(h('label', { class: 'pick' }, h('input', { type: 'checkbox', id: 'pick-' + i, 'aria-label': plain(c.front), checked: !imp.off[i], onchange: function (e) { imp.off[i] = !e.target.checked; recount(); } }),
           h('span', { class: 'pt' }, h('b', { class: c.frontIt ? 'it' : null, lang: c.frontIt ? 'it' : null }, plain(c.front)), h('span', null, c.kind === 'pool' ? plural(c.x.items.length, 'Eintrag', 'Einträge') + ': ' + c.x.items.slice(0, 3).map(function (it) { return it.f + ' → ' + it.a; }).join(' · ') + (c.x.items.length > 3 ? ' …' : '')
             : c.kind === 'gen' ? 'Neue Aufgaben bei jeder Abfrage' : plain(c.back).split('\n')[0]))));
       });
@@ -5838,7 +5895,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       h('button', { type: 'button', id: 'npd-minus', 'aria-label': 'Weniger neue Karten', onclick: function () { step(-5); } }, '−'), out,
       h('button', { type: 'button', id: 'npd-plus', 'aria-label': 'Mehr neue Karten', onclick: function () { step(5); } }, '+'))));
     learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Fehlende Akzente als Fehler werten', h('br'), h('span', { class: 'muted small' }, 'Aus: caffe statt caffè gilt, mit Hinweis.')),
-      h('input', { type: 'checkbox', class: 'switch', id: 'strict', checked: st.strict, onchange: function (e) { st.strict = e.target.checked; saveMeta(); } })));
+      h('input', { type: 'checkbox', class: 'switch', id: 'strict', 'aria-label': 'Fehlende Akzente als Fehler werten', checked: st.strict, onchange: function (e) { st.strict = e.target.checked; saveMeta(); } })));
     var lsel = h('select', { class: 'sel', id: 'lang', style: 'width:auto;min-width:150px', onchange: function (e) { st.lang = e.target.value; saveMeta(); } }, h('option', { value: 'de' }, 'Deutsch'), h('option', { value: 'en' }, 'Englisch'));
     lsel.value = st.lang;
     learn.appendChild(h('div', { class: 'opt' }, h('label', { for: 'lang' }, 'Bedeutungen und Erklärungen auf'), lsel));
@@ -5849,7 +5906,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       h('button', { class: 'btn', id: 'signout', onclick: function () {
         ask('Auf diesem Gerät abmelden?', 'Deine Karten bleiben auf dem Server. Auf diesem Gerät wird alles entfernt; mit deinem Zugangscode meldest du dich wieder an.', 'Abmelden').then(function (y) {
           if (!y) return;
-          S.serverDisconnect(); S.store.clear(); app.sess = null; app.imp = null; app.account = null; app.push = null; load(); go('heute'); toast('Abgemeldet.');
+          S.serverDisconnect(); S.store.clear(); app.sess = null; app.imp = null; app.account = null; app.push = null; app.serverHere = true; app.welcomeLang = null; load(); go('heute'); probeServer(); toast('Abgemeldet.');
         });
       } }, 'Abmelden'));
     else if (S.server) data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Daten'),
@@ -5859,7 +5916,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
           if (!y) return;
           S.srv('/api/account/delete', {}).then(function () {
             S.pushLocal().then(function (sub) { if (sub) sub.unsubscribe().catch(function () { /* egal */ }); });
-            S.serverDisconnect(); S.store.clear(); app.sess = null; app.imp = null; app.account = null; app.push = null; load(); go('heute'); toast('Konto gelöscht.');
+            S.serverDisconnect(); S.store.clear(); app.sess = null; app.imp = null; app.account = null; app.push = null; app.serverHere = true; app.welcomeLang = null; load(); go('heute'); probeServer(); toast('Konto gelöscht.');
           }, function (e) { toast(e.message, 5000); });
         });
       } }, 'Konto löschen'));
@@ -5893,7 +5950,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
       p.appendChild(recoveryPanel(a));
     } else p.appendChild(h('p', { class: 'muted small' }, 'Konto wird geladen …'));
     p.appendChild(h('p', { class: 'muted small', id: 'acct-lang' }, 'Sprache des Kontos: ' + langName(accountTl()) + '.'));
-    p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt gesichert: ' + agoText(info.at) + '.' : 'Abgleich fehlgeschlagen: ' + info.err.message));
+    p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt gesichert: ' + agoText(info.at).replace(/\.?$/, '.') : 'Abgleich fehlgeschlagen: ' + info.err.message));
     var x = app.xfer && app.xfer.exp > Date.now() ? app.xfer : null;
     if (x) p.appendChild(h('div', { class: 'note', id: 'xfer-box', role: 'status' }, h('span', null, 'Auf dem anderen Gerät Recap öffnen, „Ich habe einen Code“ antippen und eingeben:'),
       h('strong', { class: 'xcode', id: 'xfer-code' }, x.code), h('span', { class: 'muted small' }, 'Gilt ' + x.minutes + ' Minuten und nur einmal.')));
@@ -5961,7 +6018,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     } }, times.map(function (x) { return h('option', { value: x }, x + ' Uhr'); }));
     tsel.value = ps.time || '18:00';
     p.appendChild(h('label', { class: 'opt' }, h('span', null, 'Täglich erinnern', h('br'), h('span', { class: 'muted small' }, 'Nur wenn Karten fällig sind.')),
-      h('input', { type: 'checkbox', class: 'switch', id: 'push-on', checked: !!ps.on, disabled: !!ps.loading || !app.vapid, onchange: function (e) {
+      h('input', { type: 'checkbox', class: 'switch', id: 'push-on', 'aria-label': 'Täglich erinnern', checked: !!ps.on, disabled: !!ps.loading || !app.vapid, onchange: function (e) {
         var on = e.target.checked;
         (on ? S.pushOn(app.vapid, pushPrefs()) : S.pushOff()).then(function () {
           ps.on = on;
@@ -6054,12 +6111,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.3.2";
     });
     setInterval(function () { if (S.server && !doc.hidden) S.syncNow().catch(function () { /* offline */ }); }, 5 * 60000);
     if (S.server) { S.syncNow().catch(function () { /* offline: später */ }); refreshAccount(function () { /* still */ }); missingLangs(); }
-    else if ((/^https:$/.test(g.location.protocol) && !/\.github\.io$/.test(g.location.hostname)) || g.__schedarioProbe) {
-      // Kommt die App vom eigenen Schedario-Server? Dann Anmelden anbieten.
-      fetch('api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-        if (j && j.schedario && !S.server) { app.serverHere = true; app.serverStart = j.start; if (app.route === 'heute' || app.route === 'optionen' || app.route === 'import') render(); }
-      }).catch(function () { /* GitHub-Version: kein Server */ });
-    }
+    probeServer();
     onHash();
     if (app.oppNews) { toast(app.oppNews, 8000); app.oppNews = null; }
     if ('serviceWorker' in g.navigator && /^https?:$/.test(g.location.protocol)) {
