@@ -1,45 +1,64 @@
-// Schedario-Server – Daten (Karten-Abgleich) und Erinnerungen. Läuft im Durable Object „Store“.
+// Recap-Server – Konten, Karten-Abgleich, Claude-Guthaben und Erinnerungen. Läuft im Durable Object „Store“.
 // Keine Cloudflare-Importe: lässt sich mit MemDb auch in Node testen.
-import { makeVapid, sendPush } from './webpush.js';
+import { makeVapid, sendPush, b64u } from './webpush.js';
+import { costMicro } from './price.js';
 
-export const VERSION = '1';
+export const VERSION = '2';
+export const OWNER = 'owner';
 const DOC = /^(meta|deck:[A-Za-z0-9_-]{1,64})$/;
 const GONE_DAYS = 120;
+const ID_ALPHA = 'abcdefghijkmnpqrstuvwxyz23456789';     // ohne l, o, 0, 1
+const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // ohne I, O, 0, 1
+const CODE_MIN = 15;
 
-/* ---------- Speicher-Adapter (synchron) ---------- */
+/* ---------- Speicher-Adapter (synchron). Karten gehören immer einem Konto u. ---------- */
+const clone = (x) => JSON.parse(JSON.stringify(x));
 export class MemDb {
   constructor() { this.docs = new Map(); this.kv = new Map(); this.n = 0; }
-  get(key) { const d = this.docs.get(key); return d ? JSON.parse(JSON.stringify(d)) : null; }
-  put(key, t, v, del) { const seq = ++this.n; this.docs.set(key, { key, t, seq, v: del ? null : v, del: !!del }); return seq; }
-  since(seq) { return [...this.docs.values()].filter(d => d.seq > seq).sort((a, b) => a.seq - b.seq).map(d => JSON.parse(JSON.stringify(d))); }
-  count() { return [...this.docs.values()].filter(d => !d.del).length; }
-  clear() { this.docs.clear(); }
+  id(u, key) { return u + '\u0000' + key; }
+  get(u, key) { const d = this.docs.get(this.id(u, key)); return d ? clone(d) : null; }
+  put(u, key, t, v, del) { const seq = ++this.n; this.docs.set(this.id(u, key), { u, key, t, seq, v: del ? null : v, del: !!del }); return seq; }
+  since(u, seq) { return [...this.docs.values()].filter(d => d.u === u && d.seq > seq).sort((a, b) => a.seq - b.seq).map(clone); }
+  count(u) { return [...this.docs.values()].filter(d => d.u === u && !d.del).length; }
+  clear(u) { for (const [k, d] of this.docs) if (d.u === u) this.docs.delete(k); }
   seq() { return this.n; }
   kvGet(k) { return this.kv.has(k) ? JSON.parse(this.kv.get(k)) : null; }
   kvPut(k, v) { this.kv.set(k, JSON.stringify(v)); }
   kvDel(k) { this.kv.delete(k); }
+  kvList(prefix) { return [...this.kv.keys()].filter(k => k.indexOf(prefix) === 0).sort().map(k => [k, JSON.parse(this.kv.get(k))]); }
 }
 export class SqlDb {
   constructor(sql) {
     this.sql = sql;
-    sql.exec('CREATE TABLE IF NOT EXISTS docs (key TEXT PRIMARY KEY, t INTEGER, seq INTEGER, v TEXT, del INTEGER)');
     sql.exec('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)');
+    sql.exec('CREATE TABLE IF NOT EXISTS udocs (u TEXT NOT NULL, key TEXT NOT NULL, t INTEGER, seq INTEGER, v TEXT, del INTEGER, PRIMARY KEY (u, key))');
+    sql.exec('CREATE INDEX IF NOT EXISTS udocs_seq ON udocs (u, seq)');
+    // Version 1 kannte nur ein Konto: Was dort liegt, gehört dir (Besitzer)
+    if (sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'docs'").toArray().length) {
+      sql.exec('INSERT OR IGNORE INTO udocs (u, key, t, seq, v, del) SELECT ?, key, t, seq, v, del FROM docs', OWNER);
+      sql.exec('DROP TABLE docs');
+    }
+    ['sub', 'prefs', 'plan', 'lastSent'].forEach(k => {
+      const v = this.kvGet(k);
+      if (v !== null) { this.kvPut('u:' + OWNER + ':' + k, v); this.kvDel(k); }
+    });
   }
-  row(r) { return r ? { key: r.key, t: r.t, seq: r.seq, v: r.v ? JSON.parse(r.v) : null, del: !!r.del } : null; }
-  get(key) { return this.row(this.sql.exec('SELECT key, t, seq, v, del FROM docs WHERE key = ?', key).toArray()[0]); }
-  put(key, t, v, del) {
+  row(r) { return r ? { u: r.u, key: r.key, t: r.t, seq: r.seq, v: r.v ? JSON.parse(r.v) : null, del: !!r.del } : null; }
+  get(u, key) { return this.row(this.sql.exec('SELECT u, key, t, seq, v, del FROM udocs WHERE u = ? AND key = ?', u, key).toArray()[0]); }
+  put(u, key, t, v, del) {
     const seq = this.seq() + 1;
     this.kvPut('seq', seq);
-    this.sql.exec('INSERT OR REPLACE INTO docs (key, t, seq, v, del) VALUES (?, ?, ?, ?, ?)', key, t, seq, del ? null : JSON.stringify(v), del ? 1 : 0);
+    this.sql.exec('INSERT OR REPLACE INTO udocs (u, key, t, seq, v, del) VALUES (?, ?, ?, ?, ?, ?)', u, key, t, seq, del ? null : JSON.stringify(v), del ? 1 : 0);
     return seq;
   }
-  since(seq) { return this.sql.exec('SELECT key, t, seq, v, del FROM docs WHERE seq > ? ORDER BY seq', seq).toArray().map(r => this.row(r)); }
-  count() { return this.sql.exec('SELECT COUNT(*) AS n FROM docs WHERE del = 0').toArray()[0].n; }
-  clear() { this.sql.exec('DELETE FROM docs'); }
+  since(u, seq) { return this.sql.exec('SELECT u, key, t, seq, v, del FROM udocs WHERE u = ? AND seq > ? ORDER BY seq', u, seq).toArray().map(r => this.row(r)); }
+  count(u) { return this.sql.exec('SELECT COUNT(*) AS n FROM udocs WHERE u = ? AND del = 0', u).toArray()[0].n; }
+  clear(u) { this.sql.exec('DELETE FROM udocs WHERE u = ?', u); }
   seq() { return this.kvGet('seq') || 0; }
   kvGet(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k = ?', k).toArray()[0]; return r ? JSON.parse(r.v) : null; }
   kvPut(k, v) { this.sql.exec('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v)); }
   kvDel(k) { this.sql.exec('DELETE FROM kv WHERE k = ?', k); }
+  kvList(prefix) { return this.sql.exec('SELECT k, v FROM kv WHERE k >= ? AND k < ? ORDER BY k', prefix, prefix + '￿').toArray().map(r => [r.k, JSON.parse(r.v)]); }
 }
 
 /* ---------- Karten zusammenführen ----------
@@ -86,12 +105,29 @@ export function reminderText(due, neu, lang) {
   return neu === 1 ? '1 neue Karte wartet auf dich.' : neu + ' neue Karten warten auf dich.';
 }
 
+/* ---------- Hilfen ---------- */
+/* gleich lange Strings in konstanter Zeit vergleichen */
+export function same(a, b) {
+  a = String(a || ''); b = String(b || '');
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+export async function sha(text) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text))));
+  return [...h].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const fail = (status, type, message) => ({ status, body: { error: { type, message } } });
+const ok = (body) => ({ status: 200, body });
+export function euro(x) { return (Math.round(x * 100) / 100).toFixed(2).replace('.', ',') + ' €'; }
+
 /* ---------- Die Logik hinter /api ---------- */
 export class Backend {
   constructor(db, env, deps) {
     this.db = db; this.env = env || {};
     this.fetch = (deps && deps.fetch) || ((...a) => fetch(...a));
     this.now = (deps && deps.now) || (() => Date.now());
+    this.rand = (deps && deps.rand) || ((n) => crypto.getRandomValues(new Uint8Array(n)));
   }
   subject() { return this.env.VAPID_SUBJECT || 'https://linusedelmann.github.io/Schedario/'; }
   async vapid() {
@@ -100,95 +136,250 @@ export class Backend {
     return v;
   }
 
-  /* method, path (ab /api), Text des Körpers → {status, body} */
-  async api(method, path, text) {
+  /* Geld: Konten rechnen in µ$ (Millionstel Dollar), angezeigt wird Euro */
+  num(name, def) { const x = parseFloat(this.env[name]); return isFinite(x) && x >= 0 ? x : def; }
+  usdPerEur() { return this.num('USD_PRO_EUR', 1.15) || 1.15; }
+  startCents() { return Math.round(this.num('GUTHABEN_EUR', 2) * 100); }
+  poolMicro() { return Math.round(this.num('BUDGET_MONAT_EUR', 20) * this.usdPerEur() * 1e6); }
+  micro(cents) { return Math.round(cents / 100 * this.usdPerEur() * 1e6); }
+  eur(micro) { return micro / 1e6 / this.usdPerEur(); }
+  month(now) { return new Date(now).toISOString().slice(0, 7); }
+  pool(now) { return this.db.kvGet('pool:' + this.month(now)) || 0; }
+  pick(alpha, n) { const b = this.rand(n); let s = ''; for (let i = 0; i < n; i++) s += alpha[b[i] % alpha.length]; return s; }
+  async ipKey(a) { return (await sha('ip|' + ((a && a.ip) || '?') + '|' + (this.env.ZUGANGSCODE || ''))).slice(0, 16); }
+  bump(key, max) { const n = this.db.kvGet(key) || 0; if (n >= max) return false; this.db.kvPut(key, n + 1); return true; }
+
+  /* Wer fragt? Besitzer (Zugangscode) oder ein Konto (Token „id.geheimnis“) */
+  async who(a) {
+    a = a || {};
+    if (a.code) {
+      const code = String(this.env.ZUGANGSCODE || '');
+      if (code.length >= 10 && same(a.code, code)) return { u: OWNER, owner: true, acct: this.db.kvGet('acct:' + OWNER) || { s: 0 } };
+      return { fail: fail(401, 'schedario_code', 'Der Zugangscode stimmt nicht.') };
+    }
+    const m = /^([a-z0-9]{12})\.([A-Za-z0-9_-]{20,64})$/.exec(String(a.token || ''));
+    if (m) {
+      const acct = this.db.kvGet('acct:' + m[1]);
+      if (acct && acct.h.indexOf(await sha(m[2])) >= 0) {
+        const now = this.now();
+        if (!acct.seen || now - acct.seen > 3600e3) { acct.seen = now; this.db.kvPut('acct:' + m[1], acct); }
+        return { u: m[1], owner: false, acct };
+      }
+      return { fail: fail(401, 'recap_account', 'Dieses Konto gibt es auf dem Server nicht mehr.') };
+    }
+    return { fail: fail(401, 'recap_account', 'Bitte zuerst ein Konto anlegen.') };
+  }
+  info(me) {
+    const spent = this.eur(me.acct.s || 0);
+    if (me.owner) return { owner: true, spent, pool: { spent: this.eur(this.pool(this.now())), limit: this.eur(this.poolMicro()) } };
+    const limit = me.acct.l / 100;
+    return { owner: false, id: me.u, spent, limit, left: Math.max(0, limit - spent) };
+  }
+
+  /* method, path (ab /api), Text des Körpers, Anmeldung {code, token, ip} → {status, body} */
+  async api(method, path, text, a) {
     let body = {};
-    if (text) { try { body = JSON.parse(text); } catch (e) { return { status: 400, body: { error: { type: 'bad_json', message: 'Ungültige Anfrage.' } } }; } }
-    const db = this.db;
-    switch (method + ' ' + path) {
+    if (text) { try { body = JSON.parse(text); } catch (e) { return fail(400, 'bad_json', 'Ungültige Anfrage.'); } }
+    if (!body || typeof body !== 'object') body = {};
+    const route = method + ' ' + path;
+    if (route === 'POST /api/account/new') return this.newAccount(a);
+    if (route === 'POST /api/account/redeem') return this.redeem(body, a);
+    const me = await this.who(a);
+    if (me.fail) return me.fail;
+    const db = this.db, u = me.u, K = (k) => 'u:' + u + ':' + k;
+    switch (route) {
       case 'GET /api/ping':
-        return { status: 200, body: { ok: true, version: VERSION, docs: db.count(), key: !!this.env.ANTHROPIC_API_KEY, push: !!db.kvGet('sub'), prefs: db.kvGet('prefs') } };
-      case 'POST /api/sync': return { status: 200, body: this.sync(body) };
-      case 'POST /api/replace': return { status: 200, body: this.replace(body) };
-      case 'GET /api/push/key': return { status: 200, body: { key: (await this.vapid()).publicKey } };
+        return ok({ ok: true, version: VERSION, docs: db.count(u), key: !!this.env.ANTHROPIC_API_KEY, push: !!db.kvGet(K('sub')), prefs: db.kvGet(K('prefs')), account: this.info(me) });
+      case 'POST /api/sync': return ok(this.sync(u, body));
+      case 'POST /api/replace': return ok(this.replace(u, body));
+      case 'GET /api/push/key': return ok({ key: (await this.vapid()).publicKey });
       case 'POST /api/push/subscribe': {
         const s = body.sub;
         if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth)
-          return { status: 400, body: { error: { type: 'bad_sub', message: 'Ungültiges Push-Abo.' } } };
-        db.kvPut('sub', { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } });
-        db.kvPut('prefs', this.prefs(body, true));
-        return { status: 200, body: { ok: true, prefs: db.kvGet('prefs') } };
+          return fail(400, 'bad_sub', 'Ungültiges Push-Abo.');
+        db.kvPut(K('sub'), { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } });
+        db.kvPut(K('prefs'), this.prefs(u, body, true));
+        return ok({ ok: true, prefs: db.kvGet(K('prefs')) });
       }
       case 'POST /api/push/prefs':
-        db.kvPut('prefs', this.prefs(body, (db.kvGet('prefs') || {}).on));
-        return { status: 200, body: { ok: true, prefs: db.kvGet('prefs') } };
+        db.kvPut(K('prefs'), this.prefs(u, body, (db.kvGet(K('prefs')) || {}).on));
+        return ok({ ok: true, prefs: db.kvGet(K('prefs')) });
       case 'POST /api/push/unsubscribe':
-        db.kvDel('sub'); db.kvPut('prefs', Object.assign({}, db.kvGet('prefs') || {}, { on: false }));
-        return { status: 200, body: { ok: true } };
+        db.kvDel(K('sub')); db.kvPut(K('prefs'), Object.assign({}, db.kvGet(K('prefs')) || {}, { on: false }));
+        return ok({ ok: true });
       case 'POST /api/push/test': {
-        const sub = db.kvGet('sub');
-        if (!sub) return { status: 409, body: { error: { type: 'no_sub', message: 'Erinnerungen sind auf keinem Gerät eingeschaltet.' } } };
-        const lang = (db.kvGet('prefs') || {}).lang;
+        const sub = db.kvGet(K('sub'));
+        if (!sub) return fail(409, 'no_sub', 'Erinnerungen sind auf keinem Gerät eingeschaltet.');
+        const lang = (db.kvGet(K('prefs')) || {}).lang;
         const r = await sendPush(sub, { title: 'Recap', body: lang === 'en' ? 'This is what your reminders look like.' : 'So sehen deine Erinnerungen aus.', n: null }, await this.vapid(), this.subject(), this.fetch, this.now());
-        if (r.gone) db.kvDel('sub');
-        return { status: r.ok ? 200 : 502, body: r.ok ? { ok: true } : { error: { type: 'push_failed', message: r.gone ? 'Das Abo ist abgelaufen. Bitte Erinnerungen neu einschalten.' : 'Der Push-Dienst hat abgelehnt (' + r.status + ').', detail: r.detail } } };
+        if (r.gone) db.kvDel(K('sub'));
+        return r.ok ? ok({ ok: true }) : { status: 502, body: { error: { type: 'push_failed', message: r.gone ? 'Das Abo ist abgelaufen. Bitte Erinnerungen neu einschalten.' : 'Der Push-Dienst hat abgelehnt (' + r.status + ').', detail: r.detail } } };
+      }
+      case 'POST /api/account/code': {
+        if (me.owner) return fail(409, 'owner', 'Auf deinen anderen Geräten meldest du dich mit deinem Zugangscode an.');
+        const old = db.kvGet(K('xfer'));
+        if (old) db.kvDel('xfer:' + old);
+        let code;
+        do { code = this.pick(CODE_ALPHA, 8); } while (db.kvGet('xfer:' + code));
+        const exp = this.now() + CODE_MIN * 60e3;
+        db.kvPut('xfer:' + code, { u, exp }); db.kvPut(K('xfer'), code);
+        return ok({ code: code.slice(0, 4) + '-' + code.slice(4), exp, minutes: CODE_MIN });
+      }
+      case 'POST /api/account/delete':
+        if (me.owner) return fail(409, 'owner', 'Dein eigenes Konto lässt sich nicht löschen.');
+        this.dropAccount(u);
+        return ok({ ok: true });
+      case 'GET /api/admin/accounts':
+        if (!me.owner) return fail(403, 'forbidden', 'Nur für den Besitzer des Servers.');
+        return ok(this.accounts());
+      case 'POST /api/admin/limit': {
+        if (!me.owner) return fail(403, 'forbidden', 'Nur für den Besitzer des Servers.');
+        const acct = typeof body.id === 'string' && /^[a-z0-9]{12}$/.test(body.id) ? db.kvGet('acct:' + body.id) : null;
+        const lim = Number(body.limit);
+        if (!acct) return fail(404, 'no_account', 'Dieses Konto gibt es nicht.');
+        if (!(lim >= 0 && lim <= 1000)) return fail(400, 'bad_limit', 'Das Limit muss zwischen 0 und 1000 € liegen.');
+        acct.l = Math.round(lim * 100); db.kvPut('acct:' + body.id, acct);
+        return ok({ ok: true, account: this.info({ u: body.id, owner: false, acct }) });
       }
     }
-    return { status: 404, body: { error: { type: 'not_found', message: 'Unbekannt: ' + method + ' ' + path } } };
+    return fail(404, 'not_found', 'Unbekannt: ' + method + ' ' + path);
   }
-  prefs(b, on) {
-    const old = this.db.kvGet('prefs') || {};
+  prefs(u, b, on) {
+    const old = this.db.kvGet('u:' + u + ':prefs') || {};
     const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || '') ? b.time : (old.time || '18:00');
     return { on: !!on, time, tz: typeof b.tz === 'string' && b.tz.length < 64 ? b.tz : (old.tz || 'Europe/Berlin'), lang: b.lang === 'en' ? 'en' : (b.lang ? 'de' : (old.lang || 'de')) };
   }
 
-  /* Abgleich: Geräte schicken ihre Änderungen, bekommen alles Neue seit „since“ zurück */
-  sync(body) {
+  /* ---------- Konten ---------- */
+  async newAccount(a) {
+    const db = this.db, now = this.now(), day = new Date(now).toISOString().slice(0, 10), ip = await this.ipKey(a);
+    if ((db.kvGet('rl:new:' + day + ':' + ip) || 0) >= this.num('KONTEN_PRO_TAG_UND_NETZ', 30) || (db.kvGet('rl:new:' + day) || 0) >= this.num('KONTEN_PRO_TAG', 300))
+      return fail(429, 'too_many', 'Heute wurden schon zu viele neue Konten angelegt. Bitte morgen noch einmal versuchen.');
+    this.bump('rl:new:' + day + ':' + ip, Infinity); this.bump('rl:new:' + day, Infinity);
+    let id;
+    do { id = this.pick(ID_ALPHA, 12); } while (db.kvGet('acct:' + id));
+    const sec = b64u(this.rand(24)), acct = { h: [await sha(sec)], c: now, seen: now, s: 0, l: this.startCents() };
+    db.kvPut('acct:' + id, acct);
+    return ok({ token: id + '.' + sec, account: this.info({ u: id, owner: false, acct }) });
+  }
+  async redeem(body, a) {
+    const db = this.db, now = this.now(), ip = await this.ipKey(a);
+    if (!this.bump('rl:code:' + new Date(now).toISOString().slice(0, 13) + ':' + ip, 20))
+      return fail(429, 'too_many', 'Zu viele Versuche. Bitte in einer Stunde noch einmal.');
+    const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z2-9]{8}$/.test(code)) return fail(400, 'bad_code', 'Der Code hat 8 Zeichen, zum Beispiel ABCD-EFGH.');
+    const x = db.kvGet('xfer:' + code), acct = x && x.exp >= now ? db.kvGet('acct:' + x.u) : null;
+    if (!acct) return fail(404, 'bad_code', 'Dieser Code stimmt nicht oder ist abgelaufen.');
+    db.kvDel('xfer:' + code); db.kvDel('u:' + x.u + ':xfer');
+    const sec = b64u(this.rand(24));
+    acct.h = acct.h.concat([await sha(sec)]).slice(-10); acct.seen = now;
+    db.kvPut('acct:' + x.u, acct);
+    return ok({ token: x.u + '.' + sec, account: this.info({ u: x.u, owner: false, acct }) });
+  }
+  dropAccount(u) {
+    const db = this.db, x = db.kvGet('u:' + u + ':xfer');
+    if (x) db.kvDel('xfer:' + x);
+    db.clear(u);
+    db.kvList('u:' + u + ':').forEach(([k]) => db.kvDel(k));
+    db.kvDel('acct:' + u);
+  }
+  accounts() {
+    const list = this.db.kvList('acct:').filter(([k]) => k !== 'acct:' + OWNER).map(([k, a]) => {
+      const id = k.slice(5);
+      return { id, created: a.c, seen: a.seen, spent: this.eur(a.s || 0), limit: a.l / 100, docs: this.db.count(id), requests: a.n || 0 };
+    }).sort((x, y) => (y.seen || 0) - (x.seen || 0));
+    const own = this.db.kvGet('acct:' + OWNER) || {};
+    return { accounts: list, pool: { spent: this.eur(this.pool(this.now())), limit: this.eur(this.poolMicro()) }, owner: { spent: this.eur(own.s || 0) } };
+  }
+
+  /* ---------- Claude-Guthaben ---------- */
+  /* Vor einer Claude-Anfrage: Wer fragt, und wie viel darf es höchstens kosten (µ$)? */
+  async authorize(a) {
+    const me = await this.who(a);
+    if (me.fail) return Object.assign({ ok: false }, me.fail);
+    if (me.owner) return { ok: true, u: OWNER, owner: true };
+    const now = this.now(), poolLeft = this.poolMicro() - this.pool(now), own = this.micro(me.acct.l) - (me.acct.s || 0);
+    if (own <= 0) return Object.assign({ ok: false }, fail(402, 'recap_budget', 'Dein Claude-Guthaben von ' + euro(me.acct.l / 100) + ' ist aufgebraucht. Lernen geht weiter, nur Importe und Beispielsätze nicht mehr.'));
+    if (poolLeft <= 0) return Object.assign({ ok: false }, fail(402, 'recap_pool', 'Das gemeinsame Claude-Budget für diesen Monat ist aufgebraucht. Ab dem 1. geht es weiter.'));
+    return { ok: true, u: me.u, owner: false, left: Math.min(own, poolLeft), pool: poolLeft < own, leftEur: this.eur(Math.min(own, poolLeft)) };
+  }
+  /* Nach der Antwort: Verbrauch abbuchen. Gibt die Kosten in µ$ zurück. */
+  charge(u, model, usage) {
+    const c = costMicro(model, usage);
+    if (!c) return 0;
+    const db = this.db, k = 'acct:' + u, a = db.kvGet(k) || (u === OWNER ? { s: 0 } : null);
+    if (a) { a.s = Math.max(0, (a.s || 0) + c); if (usage.start) a.n = (a.n || 0) + 1; db.kvPut(k, a); }
+    if (u !== OWNER) { const mk = 'pool:' + this.month(this.now()); db.kvPut(mk, Math.max(0, (db.kvGet(mk) || 0) + c)); }
+    return c;
+  }
+
+  /* ---------- Abgleich: Geräte schicken ihre Änderungen, bekommen alles Neue seit „since“ zurück ---------- */
+  sync(u, body) {
     const db = this.db, echo = new Set(), force = new Set(), now = this.now();
     for (const p of Array.isArray(body.push) ? body.push : []) {
       if (!p || typeof p.key !== 'string' || !DOC.test(p.key)) continue;
-      const cur = db.get(p.key), t = Math.min(Number(p.t) || now, now + 6e4);
-      if (p.del) { if (!cur || t >= cur.t) { db.put(p.key, t, null, true); echo.add(p.key); } else force.add(p.key); continue; }
+      const cur = db.get(u, p.key), t = Math.min(Number(p.t) || now, now + 6e4);
+      if (p.del) { if (!cur || t >= cur.t) { db.put(u, p.key, t, null, true); echo.add(p.key); } else force.add(p.key); continue; }
       if (!p.v || typeof p.v !== 'object') continue;
       if (p.key.indexOf('deck:') === 0 && cur && !cur.del && cur.v && Array.isArray(p.v.cards)) {
         const m = mergeDeck(cur.v, p.v, cur.t, t, now);
-        db.put(p.key, Math.max(cur.t, t), m.doc, false);
+        db.put(u, p.key, Math.max(cur.t, t), m.doc, false);
         if (m.same) echo.add(p.key);
-      } else if (!cur || t >= cur.t) { db.put(p.key, t, p.v, false); echo.add(p.key); }
+      } else if (!cur || t >= cur.t) { db.put(u, p.key, t, p.v, false); echo.add(p.key); }
       else force.add(p.key);   // Server ist neuer: Gerät bekommt den Server-Stand zurück
     }
-    if (body.plan && Array.isArray(body.plan.days)) db.kvPut('plan', { days: body.plan.days.slice(0, 31), tz: body.plan.tz, at: now });
+    if (body.plan && Array.isArray(body.plan.days)) db.kvPut('u:' + u + ':plan', { days: body.plan.days.slice(0, 31), tz: body.plan.tz, at: now });
     const since = Number(body.since) || 0;
-    const list = db.since(since).filter(d => !echo.has(d.key));
-    force.forEach(k => { if (!list.some(d => d.key === k)) { const d = db.get(k); if (d) list.push(d); } });
+    const list = db.since(u, since).filter(d => !echo.has(d.key));
+    force.forEach(k => { if (!list.some(d => d.key === k)) { const d = db.get(u, k); if (d) list.push(d); } });
     const docs = list.map(d => d.del ? { key: d.key, t: d.t, del: true } : { key: d.key, t: d.t, v: d.v });
     return { seq: db.seq(), docs };
   }
-  /* Alles auf dem Server durch die Daten dieses Geräts ersetzen (Umzug) */
-  replace(body) {
+  /* Alles im Konto durch die Daten dieses Geräts ersetzen (neues Konto) */
+  replace(u, body) {
     const db = this.db, now = this.now();
-    db.clear();
-    for (const d of Array.isArray(body.docs) ? body.docs : []) if (d && DOC.test(d.key) && d.v && typeof d.v === 'object') db.put(d.key, Number(d.t) || now, d.v, false);
-    return { seq: db.seq(), docs: db.count() };
+    db.clear(u);
+    for (const d of Array.isArray(body.docs) ? body.docs : []) if (d && DOC.test(d.key) && d.v && typeof d.v === 'object') db.put(u, d.key, Number(d.t) || now, d.v, false);
+    return { seq: db.seq(), docs: db.count(u) };
   }
 
-  /* Alle 15 Minuten: Ist es Zeit für die Erinnerung? */
+  /* ---------- Alle 15 Minuten: Erinnerungen, einmal am Tag aufräumen ---------- */
   async tick(nowMs) {
-    const db = this.db, now = nowMs || this.now();
-    const prefs = db.kvGet('prefs'), sub = db.kvGet('sub');
-    if (!prefs || !prefs.on || !sub) return 'aus';
+    const now = nowMs || this.now(), out = {};
+    for (const [k, prefs] of this.db.kvList('u:')) {
+      const m = /^u:([^:]+):prefs$/.exec(k);
+      if (m && prefs && prefs.on) out[m[1]] = await this.tickUser(m[1], prefs, now);
+    }
+    this.tidy(now);
+    return out;
+  }
+  async tickUser(u, prefs, now) {
+    const db = this.db, K = (k) => 'u:' + u + ':' + k, sub = db.kvGet(K('sub'));
+    if (!sub) return 'aus';
     const lp = localParts(now, prefs.tz), tm = prefs.time.split(':'), target = (+tm[0]) * 60 + (+tm[1]);
     if (lp.min < target || lp.min >= target + 60) return 'nicht jetzt';
-    if (db.kvGet('lastSent') === lp.date) return 'schon gesendet';
-    db.kvPut('lastSent', lp.date);
-    const plan = db.kvGet('plan'), days = (plan && plan.days) || [];
+    if (db.kvGet(K('lastSent')) === lp.date) return 'schon gesendet';
+    db.kvPut(K('lastSent'), lp.date);
+    const plan = db.kvGet(K('plan')), days = (plan && plan.days) || [];
     if (!days.length) return 'kein Plan';
     const day = days.filter(d => d.d === lp.date)[0] || (days[days.length - 1].d < lp.date ? days[days.length - 1] : null);
     if (!day) return 'kein Plan';
     const due = Math.max(0, day.due | 0), neu = Math.max(0, day.neu | 0);
     if (!due && !neu) return 'nichts fällig';
     const r = await sendPush(sub, { title: 'Recap', body: reminderText(due, neu, prefs.lang), n: due + neu }, await this.vapid(), this.subject(), this.fetch, now);
-    if (r.gone) { db.kvDel('sub'); db.kvPut('prefs', Object.assign({}, prefs, { on: false })); return 'Abo abgelaufen'; }
+    if (r.gone) { db.kvDel(K('sub')); db.kvPut(K('prefs'), Object.assign({}, prefs, { on: false })); return 'Abo abgelaufen'; }
     return r.ok ? 'gesendet' : 'Fehler ' + r.status;
+  }
+  tidy(now) {
+    const db = this.db, day = new Date(now).toISOString().slice(0, 10);
+    if (db.kvGet('tidy') === day) return;
+    db.kvPut('tidy', day);
+    db.kvList('rl:').forEach(([k]) => { if (k.indexOf(day) < 0 && k.indexOf(new Date(now).toISOString().slice(0, 13)) < 0) db.kvDel(k); });
+    db.kvList('xfer:').forEach(([k, x]) => { if (!x || x.exp < now) { db.kvDel(k); if (x) db.kvDel('u:' + x.u + ':xfer'); } });
+    // Konten, die nie etwas gespeichert oder verbraucht haben und seit 30 Tagen nicht da waren
+    db.kvList('acct:').forEach(([k, a]) => {
+      const id = k.slice(5);
+      if (id !== OWNER && !a.s && now - (a.seen || a.c || 0) > 30 * 864e5 && !db.count(id)) this.dropAccount(id);
+    });
   }
 }

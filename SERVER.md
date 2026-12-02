@@ -2,11 +2,15 @@
 
 (Recap hieß früher Schedario. Technische Namen wie der Worker `schedario` bleiben gleich.)
 
-Mit dem eigenen Server
+Mit dem Server
 
-- liegen Karten und Lernstand zusätzlich auf dem Server: automatisches Backup, mehrere Geräte,
-- erinnert dich die App jeden Tag zu deiner Uhrzeit, wenn Karten fällig sind,
-- bleibt dein Claude-API-Key auf dem Server. Auf dem Handy gibst du nur einmal einen Zugangscode ein.
+- kann **jeder** Recap nutzen: Wer die Adresse öffnet und auf **Los geht’s** tippt, bekommt ein eigenes Konto mit eigenen Karten,
+- hat jedes Konto ein **Claude-Guthaben** (Standard: einmalig 2 €). Ist es aufgebraucht, geht Lernen weiter, nur Importe und Beispielsätze nicht mehr,
+- gibt es ein **Gesamtlimit** für alle Gäste zusammen (Standard: 20 € pro Monat), damit dich niemand mit vielen neuen Konten viel Geld kostet,
+- hast **du** (mit dem Zugangscode) ein Konto ohne Limit und siehst in den Optionen alle anderen Konten. Mit **+2 €** gibst du jemandem mehr Guthaben,
+- liegen Karten und Lernstand auf dem Server: automatisches Backup, mehrere Geräte (zweites Gerät per 8-stelligem Code),
+- erinnert die App jeden Tag zur gewählten Uhrzeit, wenn Karten fällig sind,
+- bleibt dein Claude-API-Key auf dem Server. Niemand braucht einen eigenen.
 
 Der Server läuft bei **Cloudflare** im kostenlosen Plan. Die Einrichtung dauert etwa 10 Minuten und geht am besten am Computer.
 
@@ -40,27 +44,45 @@ Im Worker **schedario** → **Settings** → **Variables and Secrets** → **Add
 | Type   | Name                | Value |
 |--------|---------------------|-------|
 | Secret | `ANTHROPIC_API_KEY` | dein Claude-API-Key (`sk-ant-…`) |
-| Secret | `ZUGANGSCODE`       | ein langes Passwort, mind. 10 Zeichen, z. B. vier zufällige Wörter: `limone-treno-faro-42` |
+| Secret | `ZUGANGSCODE`       | dein persönliches Passwort, mind. 10 Zeichen, z. B. vier zufällige Wörter: `limone-treno-faro-42` |
 
 Jeweils **Deploy** bzw. **Save** drücken. Wichtig: Typ **Secret**, nicht *Text*.
 
-> Der Zugangscode schützt deinen API-Key: Ohne ihn kann niemand über deinen Server Claude nutzen oder deine Karten sehen.
-> Lege in der Claude Console trotzdem ein Ausgabenlimit fest.
+> Der Zugangscode ist nur für dich: Mit ihm meldest du dich als Besitzer an (ohne Limit, mit Konten-Liste).
+> Gäste brauchen ihn nicht. Lege in der Claude Console trotzdem ein Ausgabenlimit fest – das ist die letzte Sicherung.
 
-Test: Öffne `https://schedario.deinname.workers.dev/api/hello` im Browser. Es sollte `{"schedario":true}` erscheinen.
+Test: Öffne `https://schedario.deinname.workers.dev/api/hello` im Browser. Es sollte `{"schedario":true,…}` erscheinen.
 
-## 4. Karten umziehen (einmalig)
+### Limits anpassen (optional)
 
-1. Öffne auf dem iPhone die **bisherige** App (Schedario) (vom Home-Bildschirm).
-2. **Optionen** → **Eigener Server**: Adresse und Zugangscode eintragen → **Verbinden**.
-   Deine Karten und dein Lernstand werden auf den Server hochgeladen.
-3. Öffne jetzt `https://schedario.deinname.workers.dev` in **Safari** → **Teilen** → **Zum Home-Bildschirm**.
-4. Die neue App (Recap) öffnen, Zugangscode eingeben → **Anmelden**. Deine Karten kommen vom Server.
-5. Das alte Symbol kannst du löschen. (Die alte App funktioniert aber weiter und gleicht ebenfalls ab.)
+Ebenfalls unter **Variables and Secrets**, Typ **Text**:
+
+| Name                       | Standard | Bedeutung |
+|----------------------------|----------|-----------|
+| `GUTHABEN_EUR`             | `2`      | Startguthaben jedes neuen Kontos (einmalig) |
+| `BUDGET_MONAT_EUR`         | `20`     | Höchstens so viel dürfen alle Gäste zusammen pro Kalendermonat verbrauchen |
+| `USD_PRO_EUR`              | `1.15`   | Umrechnung: Claude rechnet in US-Dollar ab |
+| `KONTEN_PRO_TAG_UND_NETZ`  | `30`     | So viele neue Konten pro Tag aus einem Netz (z. B. Schul-WLAN) |
+
+Gäste dürfen Claude Sonnet 5.5 und Claude Haiku 5.5 nutzen. Abgerechnet wird nach den Listenpreisen von Anthropic,
+also genau das, was es dich kostet. Ein Import kostet mit Sonnet je nach Länge etwa 5–20 Cent, ein Beispielsatz mit Haiku weniger als einen Zehntelcent.
+2 € reichen also für etwa 10 bis 40 Importe.
+
+## 4. App aufs iPhone
+
+1. Öffne `https://schedario.deinname.workers.dev` in **Safari** → **Teilen** → **Zum Home-Bildschirm**.
+2. Die App vom Home-Bildschirm öffnen.
+   - **Du:** **Ich habe einen Code** → deinen Zugangscode eingeben → **Anmelden**.
+   - **Alle anderen:** **Los geht’s**. Fertig.
+3. Zweites Gerät (z. B. iPad): auf dem ersten Gerät **Optionen** → **Auf anderem Gerät nutzen**,
+   auf dem zweiten **Ich habe einen Code** und den angezeigten Code eingeben (15 Minuten gültig).
+
+Wichtig fürs iPhone: Die App vom Home-Bildschirm hat einen eigenen Speicher, getrennt von Safari.
+Deshalb erst aufs Home-Bildschirm legen, dann **Los geht’s** – die App weist in Safari darauf hin.
 
 ## 5. Erinnerungen einschalten
 
-In der **neuen** App: **Optionen** → **Erinnerungen** → **Täglich erinnern** einschalten, Uhrzeit wählen, Mitteilungen erlauben.
+In der App: **Optionen** → **Erinnerungen** → **Täglich erinnern** einschalten, Uhrzeit wählen, Mitteilungen erlauben.
 Mit **Test-Erinnerung senden** siehst du sofort, ob es klappt.
 
 Die Erinnerung kommt nur, wenn an dem Tag Karten fällig sind. Sie sagt, wie viele.
@@ -70,15 +92,22 @@ Funktioniert auf dem iPhone ab iOS 16.4, und nur in der App vom Home-Bildschirm.
 
 ## Was der Server speichert
 
-- deine Decks, Karten und deinen Lernstand (wie auf dem Handy),
-- für die Erinnerungen: Uhrzeit, Zeitzone und wie viele Karten an den nächsten Tagen fällig sind,
-- das Push-Abo deines Handys.
+- pro Konto: Decks, Karten und Lernstand (wie auf dem Handy), den Verbrauch an Claude-Guthaben,
+- für die Erinnerungen: Uhrzeit, Zeitzone und wie viele Karten an den nächsten Tagen fällig sind, das Push-Abo,
+- keine Namen, keine E-Mail-Adressen und keine IP-Adressen (nur ein nicht umkehrbarer Kurzwert, um zu viele neue Konten aus einem Netz zu bremsen).
 
-Er sieht nichts von deinen anderen Apps oder deiner Handynutzung.
+Er sieht nichts von anderen Apps oder der Handynutzung. Wer **Konto löschen** antippt, löscht alles auf dem Server.
+Konten ohne Karten und ohne Verbrauch, die 30 Tage nicht benutzt wurden, räumt der Server von selbst auf.
+
+## Von Version 1 (nur ein Konto)
+
+Beim ersten Start nach dem Update gehören alle Karten, die schon auf dem Server liegen, automatisch dir (Besitzer).
+Deine Geräte bleiben angemeldet. Nichts zu tun.
 
 ## Wenn etwas nicht klappt
 
 - **„Der Zugangscode stimmt nicht“**: Tippfehler? Groß-/Kleinschreibung zählt.
-- **„Auf dem Server fehlt der Zugangscode / API-Key“**: Schritt 3 prüfen (Typ *Secret*, Name genau so).
+- **„Dieser Code stimmt nicht oder ist abgelaufen“**: Codes fürs zweite Gerät gelten 15 Minuten und nur einmal. Einfach neu erzeugen.
+- **„Auf dem Server fehlt der API-Key“**: Schritt 3 prüfen (Typ *Secret*, Name genau so).
 - **Build schlägt fehl**: Project name muss `schedario` sein, Root directory `server`.
 - **Keine Erinnerung**: In den iPhone-Einstellungen → Mitteilungen → Recap erlauben. App vom Home-Bildschirm öffnen, nicht in Safari.

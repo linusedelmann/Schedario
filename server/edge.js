@@ -1,5 +1,7 @@
-// Schedario-Server – Eingang: App ausliefern, Zugangscode prüfen, Claude weiterreichen, Rest an das Durable Object.
-export const ALLOW_HEADERS = 'content-type, x-schedario-code, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access';
+// Recap-Server – Eingang: App ausliefern, Konto erkennen, Claude weiterreichen und abrechnen, Rest an das Durable Object.
+import { costMicro, guestProblem, meter, GUEST_MODELS } from './price.js';
+
+export const ALLOW_HEADERS = 'content-type, x-schedario-code, x-recap-token, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access';
 
 function origins(env, req) {
   const own = new URL(req.url).origin;
@@ -14,48 +16,80 @@ function corsHeaders(req, env) {
 function json(status, obj, req, env) {
   return new Response(JSON.stringify(obj), { status, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, corsHeaders(req, env)) });
 }
-/* gleich lange Strings in konstanter Zeit vergleichen */
-function same(a, b) {
-  a = String(a || ''); b = String(b || '');
-  let d = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return d === 0;
-}
+const err = (type, message) => ({ error: { type, message } });
+const slow = () => new Promise(r => setTimeout(r, 400));   // Raten bremsen
+const euro = (x) => (Math.floor(x * 100) / 100).toFixed(2).replace('.', ',') + ' €';
 
-/* deps: {fetch, store: () => Stub mit api(method, path, text) und tick()} */
+/* deps: {fetch, store: () => Stub mit api(), authorize(), charge(), tick(); waitUntil} */
 export async function handleFetch(req, env, deps) {
   const url = new URL(req.url), path = url.pathname;
   if (path.indexOf('/api/') !== 0) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Nicht gefunden', { status: 404 });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(req, env) });
-  if (path === '/api/hello') return json(200, { schedario: true }, req, env);
-
-  const code = String(env.ZUGANGSCODE || '');
-  if (code.length < 10) return json(500, { error: { type: 'setup', message: 'Auf dem Server fehlt der Zugangscode (Secret ZUGANGSCODE, mindestens 10 Zeichen).' } }, req, env);
-  if (!same(req.headers.get('x-schedario-code'), code)) {
-    await new Promise(r => setTimeout(r, 400));   // Raten bremsen
-    return json(401, { error: { type: 'schedario_code', message: 'Der Zugangscode stimmt nicht.' } }, req, env);
-  }
-
-  // Claude: Anfrage mit dem API-Key des Servers weiterreichen, Antwort (Stream) unverändert zurück
-  if (path === '/api/v1/messages' || path === '/api/v1/models') {
-    if (!env.ANTHROPIC_API_KEY) return json(500, { error: { type: 'setup', message: 'Auf dem Server fehlt der API-Key (Secret ANTHROPIC_API_KEY).' } }, req, env);
-    if ((path === '/api/v1/messages') !== (req.method === 'POST')) return json(405, { error: { type: 'method', message: 'Methode nicht erlaubt.' } }, req, env);
-    const h = { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': req.headers.get('anthropic-version') || '2023-06-01', 'content-type': 'application/json' };
-    if (req.headers.get('anthropic-beta')) h['anthropic-beta'] = req.headers.get('anthropic-beta');
-    let up;
-    try {
-      const body = req.method === 'POST' ? await req.arrayBuffer() : undefined;
-      up = await deps.fetch('https://api.anthropic.com' + path.slice(4) + url.search, { method: req.method, headers: h, body });
-    } catch (e) {
-      return json(502, { error: { type: 'upstream', message: 'Der Server erreicht Claude gerade nicht.' } }, req, env);
-    }
-    const out = Object.assign({ 'cache-control': 'no-store' }, corsHeaders(req, env));
-    ['content-type', 'retry-after', 'request-id'].forEach(k => { const v = up.headers.get(k); if (v) out[k] = v; });
-    return new Response(up.body, { status: up.status, headers: out });
-  }
+  if (path === '/api/hello') { const st = parseFloat(env.GUTHABEN_EUR); return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 2 }, req, env); }
+  const auth = { code: req.headers.get('x-schedario-code') || '', token: req.headers.get('x-recap-token') || '', ip: req.headers.get('cf-connecting-ip') || '' };
+  if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);
 
   const text = req.method === 'POST' ? await req.text() : '';
-  if (text.length > 8e6) return json(413, { error: { type: 'too_big', message: 'Zu viele Daten auf einmal.' } }, req, env);
-  const r = await deps.store().api(req.method, path, text);
+  if (text.length > 8e6) return json(413, err('too_big', 'Zu viele Daten auf einmal.'), req, env);
+  const r = await deps.store().api(req.method, path, text, auth);
+  if (r.status === 401 || (path === '/api/account/redeem' && r.status === 404)) await slow();
   return json(r.status, r.body, req, env);
+}
+
+/* Claude: mit dem API-Key des Servers weiterreichen. Gäste: nur freigegebene Modelle, Kosten gegen ihr Guthaben. */
+async function claude(req, env, deps, auth, url, path) {
+  if (!env.ANTHROPIC_API_KEY) return json(500, err('setup', 'Auf dem Server fehlt der API-Key (Secret ANTHROPIC_API_KEY).'), req, env);
+  if ((path === '/api/v1/messages') !== (req.method === 'POST')) return json(405, err('method', 'Methode nicht erlaubt.'), req, env);
+  const store = deps.store(), who = await store.authorize(auth);
+  if (!who.ok) { if (who.status === 401) await slow(); return json(who.status, who.body, req, env); }
+  const h = { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': req.headers.get('anthropic-version') || '2023-06-01', 'content-type': 'application/json' };
+  if (who.owner && req.headers.get('anthropic-beta')) h['anthropic-beta'] = req.headers.get('anthropic-beta');
+  const api = 'https://api.anthropic.com' + path.slice(4);
+  const out = (up) => { const o = Object.assign({ 'cache-control': 'no-store' }, corsHeaders(req, env)); ['content-type', 'retry-after', 'request-id'].forEach(k => { const v = up.headers.get(k); if (v) o[k] = v; }); return o; };
+  const down = () => json(502, err('upstream', 'Der Server erreicht Claude gerade nicht.'), req, env);
+
+  if (path === '/api/v1/models') {
+    let up;
+    try { up = await deps.fetch(api + url.search, { method: 'GET', headers: h }); } catch (e) { return down(); }
+    if (who.owner || !up.ok) return new Response(up.body, { status: up.status, headers: out(up) });
+    const j = await up.json().catch(() => ({ data: [] }));
+    j.data = (j.data || []).filter(m => GUEST_MODELS.indexOf(m.id) >= 0);
+    return json(200, j, req, env);
+  }
+
+  const raw = await req.arrayBuffer();
+  if (raw.byteLength > 30e6) return json(413, err('too_big', 'Die Datei ist für eine Anfrage zu groß.'), req, env);
+  let body;
+  try { body = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return json(400, err('bad_json', 'Ungültige Anfrage.'), req, env); }
+  if (!who.owner) {
+    const bad = guestProblem(body);
+    if (bad) return json(403, err('recap_model', bad), req, env);
+    // Reicht das Guthaben sicher? Grobe Obergrenze zuerst, sonst genau zählen lassen (kostet nichts).
+    const worst = (n) => costMicro(body.model, { input_tokens: n, output_tokens: body.max_tokens });
+    if (worst(Math.ceil(raw.byteLength / 2)) > who.left) {
+      let n = null;
+      try {
+        const c = { model: body.model, messages: body.messages };
+        if (body.system) c.system = body.system;
+        if (body.thinking) c.thinking = body.thinking;
+        const r = await deps.fetch(api + '/count_tokens', { method: 'POST', headers: h, body: JSON.stringify(c) });
+        if (r.ok) n = (await r.json()).input_tokens;
+      } catch (e) { n = null; }
+      if (!(n >= 0)) n = Math.ceil(raw.byteLength / 4);
+      if (worst(n) > who.left)
+        return json(402, err(who.pool ? 'recap_pool' : 'recap_short', who.pool
+          ? 'Das gemeinsame Claude-Budget für diesen Monat ist fast aufgebraucht. Ab dem 1. geht es weiter.'
+          : 'Dein Claude-Guthaben reicht für diese Anfrage nicht mehr (noch ' + euro(who.leftEur) + '). Kürzere Texte oder Claude Haiku brauchen weniger.'), req, env);
+    }
+  }
+
+  let up;
+  try { up = await deps.fetch(api, { method: 'POST', headers: h, body: raw }); } catch (e) { return down(); }
+  if (!up.ok || !up.body) return new Response(up.body, { status: up.status, headers: out(up) });
+  // Antwort unverändert weiterstreamen, nebenbei den Verbrauch lesen und abbuchen
+  const [mine, theirs] = up.body.tee(), bills = [];
+  const bill = meter(theirs, up.headers.get('content-type'), (part) => { bills.push(Promise.resolve(store.charge(who.u, body.model, part)).catch(() => 0)); })
+    .then(() => Promise.all(bills)).catch(() => 0);
+  if (deps.waitUntil) deps.waitUntil(bill);
+  return new Response(mine, { status: up.status, headers: out(up) });
 }

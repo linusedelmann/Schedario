@@ -319,6 +319,20 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .row2 .sel { padding-left: 10px; padding-right: 4px; }
 .sel.sel-s { width: auto; min-width: 0; padding: 6px 30px 6px 10px; font-size: 14px; min-height: 0; }
 
+/* Konto und Guthaben */
+.bal { font-size: 17px; }
+.bal strong { font: 700 30px/1.1 var(--font-display); font-variant-numeric: lining-nums; color: var(--ink); margin-right: 2px; }
+.meter { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.xcode { font: 700 28px/1.2 var(--font-mono); letter-spacing: 0.08em; color: var(--accent); user-select: all; -webkit-user-select: all; }
+.stack-xs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mono { font-family: var(--font-mono); letter-spacing: 0.04em; }
+details.admin { border-top: 1px solid var(--line); padding-top: 10px; }
+details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color: var(--accent); }
+.arow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.arow:last-child { border-bottom: 0; }
+.arow .btn { flex: none; min-height: 40px; padding: 6px 14px; }
+
 </style>
 </head>
 <body>
@@ -1190,7 +1204,7 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nomen\",\"it\":\"amico\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Freund\",\"pl\":\"gli amici\",\"plinfo\":\"Ausnahme: -co wird hier zu -ci, nicht zu -chi.\"}\n{\"k\":\"nomen\",\"it\":\"autobus\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Bus\",\"info\":\"Endet auf Konsonant: Fremdwort, maskulin.\",\"pl\":\"gli autobus\",\"plinfo\":\"Endet auf Konsonant: im Plural unverändert.\"}\n{\"k\":\"nomen\",\"it\":\"amore\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Liebe\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"gli amori\"}\n{\"k\":\"nomen\",\"it\":\"autunno\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Herbst\",\"pl\":\"gli autunni\"}\n{\"k\":\"nomen\",\"it\":\"aereo\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"das Flugzeug\",\"pl\":\"gli aerei\"}\n{\"k\":\"nomen\",\"it\":\"acqua\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"das Wasser\",\"pl\":\"le acque\"}\n{\"k\":\"nomen\",\"it\":\"appartamento\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Wohnung\",\"pl\":\"gli appartamenti\"}\n{\"k\":\"nomen\",\"it\":\"autostrada\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"die Autobahn\",\"pl\":\"le autostrade\"}\n{\"k\":\"nomen\",\"it\":\"aeroporto\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Flughafen\",\"pl\":\"gli aeroporti\"}\n{\"k\":\"nomen\",\"it\":\"antipasto\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Vorspeise\",\"pl\":\"gli antipasti\"}\n{\"k\":\"nomen\",\"it\":\"bambino\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Kind; der Junge\",\"pl\":\"i bambini\"}\n{\"k\":\"nomen\",\"it\":\"biblioteca\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Bibliothek\",\"pl\":\"le biblioteche\",\"plinfo\":\"-ca wird zu -che: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"birra\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Bier\",\"pl\":\"le birre\"}\n{\"k\":\"nomen\",\"it\":\"bicicletta\",\"alt\":[\"bici\"],\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fahrrad\",\"info\":\"Kurzform: la bici.\",\"pl\":\"le biciclette\",\"plalt\":[\"le bici\"],\"plinfo\":\"Die Kurzform bleibt unverändert: le bici.\"}\n{\"k\":\"nomen\",\"it\":\"bocca\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"der Mund\",\"pl\":\"le bocche\",\"plinfo\":\"-ca wird zu -che: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"biscotto\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Keks\",\"pl\":\"i biscotti\"}\n{\"k\":\"nomen\",\"it\":\"caffè\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Kaffee\",\"info\":\"Mit Akzent schreiben: caffè.\",\"pl\":\"i caffè\",\"plinfo\":\"Endet auf betonten Vokal: im Plural unverändert.\"}\n{\"k\":\"nomen\",\"it\":\"carne\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fleisch\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le carni\"}\n{\"k\":\"nomen\",\"it\":\"cuoco\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Koch\",\"pl\":\"i cuochi\",\"plinfo\":\"-co wird zu -chi: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"cantante\",\"g\":\"m/f\",\"det\":\"il/la\",\"indet\":\"un/una\",\"m\":\"der Sänger; die Sängerin\",\"info\":\"Eine Form für beide, nur der Artikel wechselt.\",\"pl\":\"i cantanti / le cantanti\"}\n{\"k\":\"nomen\",\"it\":\"canzone\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Lied\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le canzoni\"}\n{\"k\":\"nomen\",\"it\":\"cane\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Hund\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"i cani\"}\n{\"k\":\"nomen\",\"it\":\"cavallo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Pferd\",\"pl\":\"i cavalli\"}\n{\"k\":\"nomen\",\"it\":\"capello\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Haar\",\"info\":\"Ein einzelnes Haar. Die Haare auf dem Kopf: i capelli.\",\"pl\":\"i capelli\"}\n{\"k\":\"nomen\",\"it\":\"cuore\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Herz\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"i cuori\"}\n{\"k\":\"nomen\",\"it\":\"dolce\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Nachtisch; die Süßspeise\",\"info\":\"Als Adjektiv heißt dolce „süß“.\",\"pl\":\"i dolci\"}\n{\"k\":\"nomen\",\"it\":\"dottore\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Arzt; der Doktor\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"i dottori\"}\n{\"k\":\"nomen\",\"it\":\"dio\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Gott\",\"pl\":\"gli dei\",\"plinfo\":\"Unregelmäßig: gli dei, mit dem Artikel gli.\"}\n{\"k\":\"nomen\",\"it\":\"dito\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Finger\",\"pl\":\"le dita\",\"plinfo\":\"Unregelmäßig: Der Plural ist feminin und endet auf -a.\"}\n{\"k\":\"nomen\",\"it\":\"dente\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Zahn\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"i denti\"}\n{\"k\":\"nomen\",\"it\":\"elefante\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Elefant\",\"pl\":\"gli elefanti\"}\n{\"k\":\"nomen\",\"it\":\"entrata\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"der Eingang\",\"pl\":\"le entrate\"}\n{\"k\":\"nomen\",\"it\":\"estate\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"der Sommer\",\"info\":\"Feminin, anders als im Deutschen.\",\"pl\":\"le estati\"}\n{\"k\":\"nomen\",\"it\":\"frutto\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"die Frucht\",\"info\":\"Die einzelne Frucht. Obst allgemein: la frutta.\",\"pl\":\"i frutti\"}\n{\"k\":\"nomen\",\"it\":\"fragola\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Erdbeere\",\"pl\":\"le fragole\"}\n{\"k\":\"nomen\",\"it\":\"finestra\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fenster\",\"pl\":\"le finestre\"}\n{\"k\":\"nomen\",\"it\":\"formaggio\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Käse\",\"pl\":\"i formaggi\",\"plinfo\":\"-io mit unbetontem i: im Plural nur ein -i.\"}\n{\"k\":\"nomen\",\"it\":\"fratello\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Bruder\",\"pl\":\"i fratelli\"}\n{\"k\":\"nomen\",\"it\":\"fine\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Ende\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le fini\"}\n{\"k\":\"nomen\",\"it\":\"farmacia\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Apotheke\",\"pl\":\"le farmacie\",\"plinfo\":\"Das betonte i bleibt: -cia wird zu -cie.\"}\n{\"k\":\"nomen\",\"it\":\"felicità\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Glück\",\"info\":\"Wörter auf -tà sind feminin.\"}\n{\"k\":\"nomen\",\"it\":\"frase\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"der Satz\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le frasi\"}\n{\"k\":\"nomen\",\"it\":\"fungo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Pilz\",\"pl\":\"i funghi\",\"plinfo\":\"-go wird zu -ghi: Das h erhält den g-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"fumo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Rauch\",\"pl\":\"i fumi\"}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor maskulinen Nomen, die mit einem Konsonanten beginnen, z. B. *bambino*?\",\"a\":\"**il** – *il bambino, il cane, il formaggio*\",\"kurz\":[\"il\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor femininen Nomen, die mit einem Konsonanten beginnen, z. B. *birra*?\",\"a\":\"**la** – *la birra, la finestra, la carne*\",\"kurz\":[\"la\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor Nomen, die mit einem Vokal beginnen, z. B. *amico* oder *acqua*?\",\"a\":\"**l'** – für beide Genera: *l'amico* (m), *l'acqua* (f), *l'estate* (f)\",\"kurz\":[\"l'\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Wann heißt der maskuline bestimmte Artikel *lo* statt *il*?\",\"a\":\"Vor **s + Konsonant, z, gn, ps, x, y**: *lo studente, lo zio, lo gnocco*.\",\"info\":\"In dieser Wortliste kommt kein solches Wort vor.\"}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor maskulinen Nomen wie *bambino* oder *amico*?\",\"a\":\"**un** – vor Konsonant und vor Vokal: *un bambino, un amico, un elefante*\",\"kurz\":[\"un\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor femininen Nomen, die mit einem Konsonanten beginnen, z. B. *birra*?\",\"a\":\"**una** – *una birra, una finestra, una frase*\",\"kurz\":[\"una\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor femininen Nomen, die mit einem Vokal beginnen, z. B. *acqua*?\",\"a\":\"**un'** – *un'acqua, un'entrata, un'estate*\",\"kurz\":[\"un'\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"*l'amico* und *l'acqua* haben denselben bestimmten Artikel. Woran erkennst du trotzdem das Genus?\",\"a\":\"Am **unbestimmten Artikel**: *un amico* (maskulin, ohne Apostroph) – *un'acqua* (feminin, mit Apostroph).\"}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Wann heißt der maskuline unbestimmte Artikel *uno* statt *un*?\",\"a\":\"In denselben Fällen wie *lo*: vor **s + Konsonant, z, gn, ps, x, y** – *uno studente, uno zio*.\",\"info\":\"In dieser Wortliste kommt kein solches Wort vor.\"}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-o* in der Regel?\",\"a\":\"**maskulin** – *il bambino, il cavallo, l'aeroporto*\",\"kurz\":[\"maskulin\",\"m\",\"maschile\",\"männlich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-a* in der Regel?\",\"a\":\"**feminin** – *la birra, la farmacia, l'autostrada*\",\"kurz\":[\"feminin\",\"f\",\"femminile\",\"weiblich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Was sagt die Endung *-e* über das Genus eines Nomens?\",\"a\":\"**Nichts Sicheres.** Nomen auf *-e* können maskulin oder feminin sein, das Genus lernt man mit: *il cane, il dente, il cuore* – *la carne, la frase, la canzone*.\"}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-ore*, z. B. *amore, cuore, dottore*?\",\"a\":\"**maskulin** – *l'amore, il cuore, il dottore*\",\"kurz\":[\"maskulin\",\"m\",\"maschile\",\"männlich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-tà*, z. B. *felicità*?\",\"a\":\"**feminin** – *la felicità*\",\"kurz\":[\"feminin\",\"f\",\"femminile\",\"weiblich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"*cantante* hat nur eine Form. Wie zeigst du, ob ein Sänger oder eine Sängerin gemeint ist?\",\"a\":\"Mit dem **Artikel**: *il cantante* (der Sänger) – *la cantante* (die Sängerin).\"}\n{\"k\":\"regel\",\"thema\":\"Stolperfallen\",\"q\":\"*estate, fine, frase, carne, canzone*: Welches Genus haben diese Nomen auf *-e*, und was ist daran tückisch?\",\"a\":\"Alle fünf sind **feminin**. Tückisch: Im Deutschen heißt es *der* Sommer und *der* Satz, *das* Ende, *das* Fleisch, *das* Lied.\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden maskuline Nomen auf *-o* den Plural?\",\"a\":\"Mit **-i** – *il bambino → i bambini, il cavallo → i cavalli*\",\"kurz\":[\"-i\",\"i\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden feminine Nomen auf *-a* den Plural?\",\"a\":\"Mit **-e** – *la birra → le birre, la finestra → le finestre*\",\"kurz\":[\"-e\",\"e\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden Nomen auf *-e* den Plural?\",\"a\":\"Mit **-i**, egal ob maskulin oder feminin – *il cane → i cani, la canzone → le canzoni*\",\"kurz\":[\"-i\",\"i\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie lauten die bestimmten Artikel im Plural?\",\"a\":\"**i** (zu *il*), **gli** (zu *lo* und maskulinem *l'*), **le** (zu *la* und femininem *l'*) – *i cani, gli amici, le birre, le acque*\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Welche Nomen bleiben im Plural unverändert?\",\"a\":\"Nomen auf **betonten Vokal** und auf **Konsonant** – *il caffè → i caffè, l'autobus → gli autobus*\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Was passiert im Plural bei Nomen auf *-co, -go, -ca, -ga*?\",\"a\":\"Meist kommt ein **h** dazu, damit der harte Laut bleibt – *il cuoco → i cuochi, il fungo → i funghi, la biblioteca → le biblioteche*. Ausnahme: *l'amico → gli amici*.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ amico di Marco è simpatico.\",\"a\":\"L'\",\"m\":\"Marcos Freund ist sympathisch.\",\"info\":\"vor Vokal\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ birra è fredda.\",\"a\":\"La\",\"m\":\"Das Bier ist kalt.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ cane ha fame.\",\"a\":\"Il\",\"m\":\"Der Hund hat Hunger.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ estate è bella.\",\"a\":\"L'\",\"m\":\"Der Sommer ist schön.\",\"info\":\"vor Vokal; estate ist feminin\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"Dov'è ___ farmacia?\",\"a\":\"la\",\"m\":\"Wo ist die Apotheke?\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ dottore parla italiano.\",\"a\":\"Il\",\"m\":\"Der Arzt spricht Italienisch.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Vorrei ___ caffè, per favore.\",\"a\":\"un\",\"m\":\"Ich hätte gern einen Kaffee, bitte.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Vorrei ___ acqua, per favore.\",\"a\":\"un'\",\"m\":\"Ich hätte gern ein Wasser, bitte.\",\"info\":\"feminin, vor Vokal\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Marco ha ___ bicicletta.\",\"a\":\"una\",\"m\":\"Marco hat ein Fahrrad.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"C'è ___ aeroporto qui?\",\"a\":\"un\",\"m\":\"Gibt es hier einen Flughafen?\",\"info\":\"maskulin: un, auch vor Vokal\"}\n";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.1"; S.SEED = "{\"k\":\"nomen\",\"it\":\"amico\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Freund\",\"pl\":\"gli amici\",\"plinfo\":\"Ausnahme: -co wird hier zu -ci, nicht zu -chi.\"}\n{\"k\":\"nomen\",\"it\":\"autobus\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Bus\",\"info\":\"Endet auf Konsonant: Fremdwort, maskulin.\",\"pl\":\"gli autobus\",\"plinfo\":\"Endet auf Konsonant: im Plural unverändert.\"}\n{\"k\":\"nomen\",\"it\":\"amore\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Liebe\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"gli amori\"}\n{\"k\":\"nomen\",\"it\":\"autunno\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Herbst\",\"pl\":\"gli autunni\"}\n{\"k\":\"nomen\",\"it\":\"aereo\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"das Flugzeug\",\"pl\":\"gli aerei\"}\n{\"k\":\"nomen\",\"it\":\"acqua\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"das Wasser\",\"pl\":\"le acque\"}\n{\"k\":\"nomen\",\"it\":\"appartamento\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Wohnung\",\"pl\":\"gli appartamenti\"}\n{\"k\":\"nomen\",\"it\":\"autostrada\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"die Autobahn\",\"pl\":\"le autostrade\"}\n{\"k\":\"nomen\",\"it\":\"aeroporto\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Flughafen\",\"pl\":\"gli aeroporti\"}\n{\"k\":\"nomen\",\"it\":\"antipasto\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"die Vorspeise\",\"pl\":\"gli antipasti\"}\n{\"k\":\"nomen\",\"it\":\"bambino\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Kind; der Junge\",\"pl\":\"i bambini\"}\n{\"k\":\"nomen\",\"it\":\"biblioteca\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Bibliothek\",\"pl\":\"le biblioteche\",\"plinfo\":\"-ca wird zu -che: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"birra\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Bier\",\"pl\":\"le birre\"}\n{\"k\":\"nomen\",\"it\":\"bicicletta\",\"alt\":[\"bici\"],\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fahrrad\",\"info\":\"Kurzform: la bici.\",\"pl\":\"le biciclette\",\"plalt\":[\"le bici\"],\"plinfo\":\"Die Kurzform bleibt unverändert: le bici.\"}\n{\"k\":\"nomen\",\"it\":\"bocca\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"der Mund\",\"pl\":\"le bocche\",\"plinfo\":\"-ca wird zu -che: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"biscotto\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Keks\",\"pl\":\"i biscotti\"}\n{\"k\":\"nomen\",\"it\":\"caffè\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Kaffee\",\"info\":\"Mit Akzent schreiben: caffè.\",\"pl\":\"i caffè\",\"plinfo\":\"Endet auf betonten Vokal: im Plural unverändert.\"}\n{\"k\":\"nomen\",\"it\":\"carne\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fleisch\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le carni\"}\n{\"k\":\"nomen\",\"it\":\"cuoco\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Koch\",\"pl\":\"i cuochi\",\"plinfo\":\"-co wird zu -chi: Das h erhält den k-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"cantante\",\"g\":\"m/f\",\"det\":\"il/la\",\"indet\":\"un/una\",\"m\":\"der Sänger; die Sängerin\",\"info\":\"Eine Form für beide, nur der Artikel wechselt.\",\"pl\":\"i cantanti / le cantanti\"}\n{\"k\":\"nomen\",\"it\":\"canzone\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Lied\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le canzoni\"}\n{\"k\":\"nomen\",\"it\":\"cane\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Hund\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"i cani\"}\n{\"k\":\"nomen\",\"it\":\"cavallo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Pferd\",\"pl\":\"i cavalli\"}\n{\"k\":\"nomen\",\"it\":\"capello\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Haar\",\"info\":\"Ein einzelnes Haar. Die Haare auf dem Kopf: i capelli.\",\"pl\":\"i capelli\"}\n{\"k\":\"nomen\",\"it\":\"cuore\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"das Herz\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"i cuori\"}\n{\"k\":\"nomen\",\"it\":\"dolce\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Nachtisch; die Süßspeise\",\"info\":\"Als Adjektiv heißt dolce „süß“.\",\"pl\":\"i dolci\"}\n{\"k\":\"nomen\",\"it\":\"dottore\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Arzt; der Doktor\",\"info\":\"Wörter auf -ore sind maskulin.\",\"pl\":\"i dottori\"}\n{\"k\":\"nomen\",\"it\":\"dio\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Gott\",\"pl\":\"gli dei\",\"plinfo\":\"Unregelmäßig: gli dei, mit dem Artikel gli.\"}\n{\"k\":\"nomen\",\"it\":\"dito\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Finger\",\"pl\":\"le dita\",\"plinfo\":\"Unregelmäßig: Der Plural ist feminin und endet auf -a.\"}\n{\"k\":\"nomen\",\"it\":\"dente\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Zahn\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"i denti\"}\n{\"k\":\"nomen\",\"it\":\"elefante\",\"g\":\"m\",\"det\":\"l'\",\"indet\":\"un\",\"m\":\"der Elefant\",\"pl\":\"gli elefanti\"}\n{\"k\":\"nomen\",\"it\":\"entrata\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"der Eingang\",\"pl\":\"le entrate\"}\n{\"k\":\"nomen\",\"it\":\"estate\",\"g\":\"f\",\"det\":\"l'\",\"indet\":\"un'\",\"m\":\"der Sommer\",\"info\":\"Feminin, anders als im Deutschen.\",\"pl\":\"le estati\"}\n{\"k\":\"nomen\",\"it\":\"frutto\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"die Frucht\",\"info\":\"Die einzelne Frucht. Obst allgemein: la frutta.\",\"pl\":\"i frutti\"}\n{\"k\":\"nomen\",\"it\":\"fragola\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Erdbeere\",\"pl\":\"le fragole\"}\n{\"k\":\"nomen\",\"it\":\"finestra\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Fenster\",\"pl\":\"le finestre\"}\n{\"k\":\"nomen\",\"it\":\"formaggio\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Käse\",\"pl\":\"i formaggi\",\"plinfo\":\"-io mit unbetontem i: im Plural nur ein -i.\"}\n{\"k\":\"nomen\",\"it\":\"fratello\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Bruder\",\"pl\":\"i fratelli\"}\n{\"k\":\"nomen\",\"it\":\"fine\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Ende\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le fini\"}\n{\"k\":\"nomen\",\"it\":\"farmacia\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"die Apotheke\",\"pl\":\"le farmacie\",\"plinfo\":\"Das betonte i bleibt: -cia wird zu -cie.\"}\n{\"k\":\"nomen\",\"it\":\"felicità\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"das Glück\",\"info\":\"Wörter auf -tà sind feminin.\"}\n{\"k\":\"nomen\",\"it\":\"frase\",\"g\":\"f\",\"det\":\"la\",\"indet\":\"una\",\"m\":\"der Satz\",\"info\":\"Nomen auf -e: Genus mitlernen.\",\"pl\":\"le frasi\"}\n{\"k\":\"nomen\",\"it\":\"fungo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Pilz\",\"pl\":\"i funghi\",\"plinfo\":\"-go wird zu -ghi: Das h erhält den g-Laut.\"}\n{\"k\":\"nomen\",\"it\":\"fumo\",\"g\":\"m\",\"det\":\"il\",\"indet\":\"un\",\"m\":\"der Rauch\",\"pl\":\"i fumi\"}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor maskulinen Nomen, die mit einem Konsonanten beginnen, z. B. *bambino*?\",\"a\":\"**il** – *il bambino, il cane, il formaggio*\",\"kurz\":[\"il\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor femininen Nomen, die mit einem Konsonanten beginnen, z. B. *birra*?\",\"a\":\"**la** – *la birra, la finestra, la carne*\",\"kurz\":[\"la\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Welcher bestimmte Artikel steht vor Nomen, die mit einem Vokal beginnen, z. B. *amico* oder *acqua*?\",\"a\":\"**l'** – für beide Genera: *l'amico* (m), *l'acqua* (f), *l'estate* (f)\",\"kurz\":[\"l'\"]}\n{\"k\":\"regel\",\"thema\":\"Bestimmter Artikel\",\"q\":\"Wann heißt der maskuline bestimmte Artikel *lo* statt *il*?\",\"a\":\"Vor **s + Konsonant, z, gn, ps, x, y**: *lo studente, lo zio, lo gnocco*.\",\"info\":\"In dieser Wortliste kommt kein solches Wort vor.\"}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor maskulinen Nomen wie *bambino* oder *amico*?\",\"a\":\"**un** – vor Konsonant und vor Vokal: *un bambino, un amico, un elefante*\",\"kurz\":[\"un\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor femininen Nomen, die mit einem Konsonanten beginnen, z. B. *birra*?\",\"a\":\"**una** – *una birra, una finestra, una frase*\",\"kurz\":[\"una\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Welcher unbestimmte Artikel steht vor femininen Nomen, die mit einem Vokal beginnen, z. B. *acqua*?\",\"a\":\"**un'** – *un'acqua, un'entrata, un'estate*\",\"kurz\":[\"un'\"]}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"*l'amico* und *l'acqua* haben denselben bestimmten Artikel. Woran erkennst du trotzdem das Genus?\",\"a\":\"Am **unbestimmten Artikel**: *un amico* (maskulin, ohne Apostroph) – *un'acqua* (feminin, mit Apostroph).\"}\n{\"k\":\"regel\",\"thema\":\"Unbestimmter Artikel\",\"q\":\"Wann heißt der maskuline unbestimmte Artikel *uno* statt *un*?\",\"a\":\"In denselben Fällen wie *lo*: vor **s + Konsonant, z, gn, ps, x, y** – *uno studente, uno zio*.\",\"info\":\"In dieser Wortliste kommt kein solches Wort vor.\"}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-o* in der Regel?\",\"a\":\"**maskulin** – *il bambino, il cavallo, l'aeroporto*\",\"kurz\":[\"maskulin\",\"m\",\"maschile\",\"männlich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-a* in der Regel?\",\"a\":\"**feminin** – *la birra, la farmacia, l'autostrada*\",\"kurz\":[\"feminin\",\"f\",\"femminile\",\"weiblich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Was sagt die Endung *-e* über das Genus eines Nomens?\",\"a\":\"**Nichts Sicheres.** Nomen auf *-e* können maskulin oder feminin sein, das Genus lernt man mit: *il cane, il dente, il cuore* – *la carne, la frase, la canzone*.\"}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-ore*, z. B. *amore, cuore, dottore*?\",\"a\":\"**maskulin** – *l'amore, il cuore, il dottore*\",\"kurz\":[\"maskulin\",\"m\",\"maschile\",\"männlich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"Welches Genus haben Nomen auf *-tà*, z. B. *felicità*?\",\"a\":\"**feminin** – *la felicità*\",\"kurz\":[\"feminin\",\"f\",\"femminile\",\"weiblich\"]}\n{\"k\":\"regel\",\"thema\":\"Genus erkennen\",\"q\":\"*cantante* hat nur eine Form. Wie zeigst du, ob ein Sänger oder eine Sängerin gemeint ist?\",\"a\":\"Mit dem **Artikel**: *il cantante* (der Sänger) – *la cantante* (die Sängerin).\"}\n{\"k\":\"regel\",\"thema\":\"Stolperfallen\",\"q\":\"*estate, fine, frase, carne, canzone*: Welches Genus haben diese Nomen auf *-e*, und was ist daran tückisch?\",\"a\":\"Alle fünf sind **feminin**. Tückisch: Im Deutschen heißt es *der* Sommer und *der* Satz, *das* Ende, *das* Fleisch, *das* Lied.\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden maskuline Nomen auf *-o* den Plural?\",\"a\":\"Mit **-i** – *il bambino → i bambini, il cavallo → i cavalli*\",\"kurz\":[\"-i\",\"i\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden feminine Nomen auf *-a* den Plural?\",\"a\":\"Mit **-e** – *la birra → le birre, la finestra → le finestre*\",\"kurz\":[\"-e\",\"e\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie bilden Nomen auf *-e* den Plural?\",\"a\":\"Mit **-i**, egal ob maskulin oder feminin – *il cane → i cani, la canzone → le canzoni*\",\"kurz\":[\"-i\",\"i\"]}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Wie lauten die bestimmten Artikel im Plural?\",\"a\":\"**i** (zu *il*), **gli** (zu *lo* und maskulinem *l'*), **le** (zu *la* und femininem *l'*) – *i cani, gli amici, le birre, le acque*\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Welche Nomen bleiben im Plural unverändert?\",\"a\":\"Nomen auf **betonten Vokal** und auf **Konsonant** – *il caffè → i caffè, l'autobus → gli autobus*\"}\n{\"k\":\"regel\",\"thema\":\"Plural\",\"q\":\"Was passiert im Plural bei Nomen auf *-co, -go, -ca, -ga*?\",\"a\":\"Meist kommt ein **h** dazu, damit der harte Laut bleibt – *il cuoco → i cuochi, il fungo → i funghi, la biblioteca → le biblioteche*. Ausnahme: *l'amico → gli amici*.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ amico di Marco è simpatico.\",\"a\":\"L'\",\"m\":\"Marcos Freund ist sympathisch.\",\"info\":\"vor Vokal\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ birra è fredda.\",\"a\":\"La\",\"m\":\"Das Bier ist kalt.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ cane ha fame.\",\"a\":\"Il\",\"m\":\"Der Hund hat Hunger.\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ estate è bella.\",\"a\":\"L'\",\"m\":\"Der Sommer ist schön.\",\"info\":\"vor Vokal; estate ist feminin\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"Dov'è ___ farmacia?\",\"a\":\"la\",\"m\":\"Wo ist die Apotheke?\"}\n{\"k\":\"luecke\",\"thema\":\"Bestimmter Artikel\",\"satz\":\"___ dottore parla italiano.\",\"a\":\"Il\",\"m\":\"Der Arzt spricht Italienisch.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Vorrei ___ caffè, per favore.\",\"a\":\"un\",\"m\":\"Ich hätte gern einen Kaffee, bitte.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Vorrei ___ acqua, per favore.\",\"a\":\"un'\",\"m\":\"Ich hätte gern ein Wasser, bitte.\",\"info\":\"feminin, vor Vokal\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"Marco ha ___ bicicletta.\",\"a\":\"una\",\"m\":\"Marco hat ein Fahrrad.\"}\n{\"k\":\"luecke\",\"thema\":\"Unbestimmter Artikel\",\"satz\":\"C'è ___ aeroporto qui?\",\"a\":\"un\",\"m\":\"Gibt es hier einen Flughafen?\",\"info\":\"maskulin: un, auch vor Vokal\"}\n";
 /* Schedario – flexible Karten
    1. Generatoren: Die App erzeugt bei jeder Abfrage neue Aufgaben und prüft sie selbst
       (Zahlen, Uhrzeit, Datum, Wochentage, Monate, Jahreszeiten).
@@ -2798,7 +2812,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
 
   /* ---------- Claude-API ---------- */
   var API = 'https://api.anthropic.com/v1';
-  /* Mit eigenem Server (S.server = {url, code}): Claude über den Server, der den API-Key kennt */
+  /* Mit Server (S.server = {url, token|code}): Claude über den Server, der den API-Key kennt und das Guthaben abrechnet */
   function base() { return S.server ? S.server.url.replace(/\/+$/, '') + '/api/v1' : API; }
   S.MODELS = [
     { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5 (ausgewogen)' },
@@ -2807,7 +2821,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     { id: 'claude-fable-5-2', name: 'Claude Fable 5.2 (am stärksten, am teuersten)' }
   ];
   function headers(key) {
-    if (S.server) return { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-schedario-code': S.server.code };
+    if (S.server) return Object.assign({ 'content-type': 'application/json', 'anthropic-version': '2023-06-01' }, S.authHeaders());
     return {
       'content-type': 'application/json',
       'x-api-key': key,
@@ -2822,13 +2836,14 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
       401: 'Der API-Key wurde abgelehnt. Bitte in den Optionen prüfen.',
       403: 'Dieser API-Key darf das nicht (403).',
       404: 'Das gewählte Modell gibt es für diesen Key nicht. Bitte in den Optionen ein anderes wählen.',
+      402: 'Das Claude-Guthaben ist aufgebraucht.',
       413: 'Die Datei ist für eine Anfrage zu groß.',
       429: 'Zu viele Anfragen oder Guthaben-Limit erreicht. Kurz warten und erneut versuchen.',
       529: 'Claude ist gerade überlastet. Bitte in einer Minute erneut versuchen.'
     }[status] || (!status ? 'Claude hat die Antwort abgebrochen.' : status >= 500 ? 'Die Claude-API hat einen Fehler gemeldet (' + status + ').' : 'Die Anfrage wurde abgelehnt (' + status + ').');
     if (type === 'overloaded_error') msg = 'Claude ist gerade überlastet. Bitte in einer Minute erneut versuchen.';
     if (type === 'schedario_code') msg = 'Der Zugangscode für deinen Server stimmt nicht. Bitte in den Optionen prüfen.';
-    else if (type === 'setup' || type === 'upstream') msg = detail || msg;
+    else if (type === 'setup' || type === 'upstream' || /^recap_/.test(type)) msg = detail || msg;
     else if (S.server && status === 401) msg = 'Der API-Key auf deinem Server wurde abgelehnt. Bitte das Secret ANTHROPIC_API_KEY prüfen.';
     return { code: type || String(status), status: status, message: msg, detail: detail };
   }
@@ -3029,20 +3044,28 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* Schedario – eigener Server: Karten und Lernstand abgleichen, Erinnerungen.
-   Ohne Server ändert sich nichts: Dann bleibt alles nur auf dem Gerät. */
+/* Recap – Server: Konto, Karten und Lernstand abgleichen, Erinnerungen.
+   Ohne Server ändert sich nichts: Dann bleibt alles nur auf dem Gerät.
+   Anmeldung: Konto-Token („id.geheimnis“, jedes Gerät eigenes) oder Zugangscode des Besitzers. */
 (function (g) {
   'use strict';
   var S = g.S;
   var SYNCED = /^(meta|deck:.+)$/, GONE_DAYS = 120;
   var rawSet = S.store.set, rawDel = S.store.del;
 
-  S.server = null;   // {url, code}
+  S.server = null;   // {url, token} oder {url, code}
   S.serverInit = function () {
     var c = S.store.get('server');
-    S.server = c && c.url && c.code ? { url: c.url, code: c.code } : null;
+    S.server = c && c.url && (c.token || c.code) ? (c.token ? { url: c.url, token: c.token } : { url: c.url, code: c.code }) : null;
     return S.server;
   };
+  /* Kopfzeile für die Anmeldung am Server */
+  S.authHeaders = function (s) {
+    s = s || S.server;
+    if (!s) return {};
+    return s.token ? { 'x-recap-token': s.token } : s.code ? { 'x-schedario-code': s.code } : {};
+  };
+  S.isOwner = function () { return !!(S.server && S.server.code); };
 
   /* Abgleich-Stand: since = letzte Server-Nummer, dirty = noch nicht hochgeladene Änderungen {key: Zeit} */
   function st() { var x = S.store.get('sync'); return x && typeof x === 'object' && x.dirty ? x : { since: 0, dirty: {} }; }
@@ -3088,7 +3111,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     var text = body === undefined ? undefined : JSON.stringify(body);
     return fetch(s.url.replace(/\/+$/, '') + path, {
       method: text === undefined ? 'GET' : 'POST', cache: 'no-store',
-      headers: { 'content-type': 'application/json', 'x-schedario-code': s.code },
+      headers: Object.assign({ 'content-type': 'application/json' }, S.authHeaders(s)),
       body: text, keepalive: !!(o.keepalive && text && text.length < 60000), signal: o.signal
     }).catch(function () {
       throw { code: 'network', message: 'Dein Server ist nicht erreichbar. Bist du online, und stimmt die Adresse?' };
@@ -3153,32 +3176,41 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
       return { key: k, t: now, v: v };
     });
   }
-  /* Server prüfen (ohne schon zu speichern): {docs, key, push, prefs} */
-  S.serverPing = function (url, code) { return S.srv('/api/ping', undefined, { server: { url: url, code: code } }); };
-  function remember(url, code) {
-    S.server = { url: url.replace(/\/+$/, ''), code: code };
+  /* creds = {url, token} oder {url, code} */
+  function clean(c) { var o = { url: String(c.url || '').replace(/\/+$/, '') }; if (c.token) o.token = c.token; else o.code = c.code; return o; }
+  /* Server prüfen (ohne schon zu speichern): {docs, key, push, prefs, account} */
+  S.serverPing = function (creds) { return S.srv('/api/ping', undefined, { server: clean(creds) }); };
+  function remember(creds) {
+    S.server = clean(creds);
     rawSet('server', S.server);
   }
-  /* Server leer oder „Dieses Gerät hochladen“: Server bekommt alles von hier */
-  S.serverUpload = function (url, code) {
+  /* Konto leer: Es bekommt alles von hier */
+  S.serverUpload = function (creds) {
     var docs = localDocs();
-    return S.srv('/api/replace', { docs: docs }, { server: { url: url, code: code } }).then(function (res) {
+    return S.srv('/api/replace', { docs: docs }, { server: clean(creds) }).then(function (res) {
       docs.forEach(function (d) { rawSet(d.key, d.v); });   // mit Zeitstempeln
-      remember(url, code);
+      remember(creds);
       putSt({ since: res.seq, dirty: {} });
+      S.syncInfo = { ok: true, at: S.now() };
       return res;
     });
   };
-  /* „Vom Server laden“: Gerät bekommt alles vom Server, eigene Karten werden ersetzt */
-  S.serverDownload = function (url, code) {
-    return S.srv('/api/sync', { since: 0, push: [] }, { server: { url: url, code: code } }).then(function (res) {
+  /* Konto hat schon Karten: Das Gerät bekommt sie, eigene werden ersetzt */
+  S.serverDownload = function (creds) {
+    return S.srv('/api/sync', { since: 0, push: [] }, { server: clean(creds) }).then(function (res) {
       Object.keys(S.store.loadAll()).forEach(function (k) { if (SYNCED.test(k)) rawDel(k); });
       (res.docs || []).forEach(function (d) { if (!d.del) rawSet(d.key, d.v); });
-      remember(url, code);
+      remember(creds);
       putSt({ since: res.seq, dirty: {} });
+      S.syncInfo = { ok: true, at: S.now() };
       return res;
     });
   };
+  /* Neues Konto (ohne Anmeldung) → {token, account} */
+  S.accountNew = function (url) { return S.srv('/api/account/new', {}, { server: { url: url } }); };
+  /* Code vom anderen Gerät einlösen → {token, account} */
+  S.accountRedeem = function (url, code) { return S.srv('/api/account/redeem', { code: code }, { server: { url: url } }); };
+  S.looksLikeTransferCode = function (s) { return /^[A-HJ-NP-Za-hj-np-z2-9]{8}$/.test(String(s || '').replace(/[\s-]/g, '')); };
   S.serverDisconnect = function () {
     S.server = null; rawDel('server'); rawDel('sync'); clearTimeout(timer);
   };
@@ -3816,31 +3848,76 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     return app.meta.decks.some(function (d) { return !d.example; }) ||
       Object.keys(app.cards).some(function (k) { var c = app.cards[k]; return c.p > 0 || c.last; });
   }
-  function connectServer(url, code) {
-    url = String(url || '').trim().replace(/\/+$/, ''); code = String(code || '').trim();
-    if (!/^https?:\/\/[^/]+/.test(url)) { toast('Bitte die Adresse des Servers mit https:// eintragen.', 4000); return; }
-    if (code.length < 10) { toast('Der Zugangscode hat mindestens 10 Zeichen.', 4000); return; }
-    app.srvState = 'busy'; render();
-    S.serverPing(url, code).then(function (p) {
-      app.srvKeyMissing = !p.key;
-      if (!p.docs) return S.serverUpload(url, code).then(function () { return 'up'; });
-      if (!hasProgress()) return S.serverDownload(url, code).then(function () { return 'down'; });
+  function euro(x) { return (Math.round((x || 0) * 100) / 100).toFixed(2).replace('.', ',') + '\u00a0€'; }
+  function fmtId(id) { return String(id || '').toUpperCase().replace(/(.{4})(?=.)/g, '$1-'); }
+  function iosBrowser() {
+    var nav = g.navigator || {};
+    return /iPhone|iPad|iPod/.test(nav.userAgent || '') && !(nav.standalone === true || (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches));
+  }
+  function fixModel() {
+    var list = app.models;
+    if (list && list.length && !list.some(function (x) { return x.id === app.meta.settings.model; })) {
+      var pref = list.filter(function (x) { return /sonnet/.test(x.id); })[0] || list[0];
+      app.meta.settings.model = pref.id; saveMeta();
+    }
+  }
+  /* Konto-Stand (Guthaben) vom Server holen */
+  function refreshAccount(then) {
+    if (!S.server) return;
+    S.srv('/api/ping').then(function (p) {
+      app.account = p.account;
+      if (then) then(); else if (app.route === 'optionen') render();
+    }, function () { /* offline: später */ });
+  }
+  /* Angemeldet: Karten aus dem Konto laden – oder, wenn es leer ist, die von diesem Gerät hochladen */
+  function attach(creds) {
+    return S.serverPing(creds).then(function (p) {
+      app.srvKeyMissing = !p.key; app.account = p.account;
+      if (!p.docs) return S.serverUpload(creds).then(function () { return 'up'; });
+      if (!hasProgress()) return S.serverDownload(creds).then(function () { return 'down'; });
       app.srvState = null; render();
-      return choose('Auf dem Server liegen schon Karten', 'Welche sollen gelten? Die anderen werden ersetzt. Ein Backup vorher schadet nicht.',
-        [['server', 'Vom Server laden', 'primary'], ['device', 'Dieses Gerät hochladen', '']]).then(function (c) {
-          if (c === 'server') return S.serverDownload(url, code).then(function () { return 'down'; });
-          if (c === 'device') return S.serverUpload(url, code).then(function () { return 'up'; });
-          return null;
-        });
-    }).then(function (how) {
+      return ask('Karten aus dem Konto laden?', 'In diesem Konto liegen schon Karten. Sie ersetzen die Karten auf diesem Gerät.', 'Laden').then(function (y) {
+        return y ? S.serverDownload(creds).then(function () { return 'down'; }) : null;
+      });
+    });
+  }
+  /* kind 'new': neues Konto; 'code': Code vom anderen Gerät (oder Zugangscode des Besitzers) */
+  function signIn(kind, value) {
+    var url = g.location.origin, step;
+    if (kind === 'new') step = S.accountNew(url).then(function (r) { return { url: url, token: r.token }; });
+    else {
+      var v = String(value || '').trim();
+      if (!v) { toast('Bitte den Code eingeben.'); return; }
+      if (S.looksLikeTransferCode(v)) step = S.accountRedeem(url, v).then(function (r) { return { url: url, token: r.token }; });
+      else if (v.length >= 10) step = Promise.resolve({ url: url, code: v });
+      else { app.srvState = { err: { message: 'Der Code hat 8 Zeichen, zum Beispiel ABCD-EFGH.' } }; render(); return; }
+    }
+    app.srvState = 'busy'; render();
+    step.then(attach).then(function (how) {
       app.srvState = null;
       if (!how) { render(); return; }
-      load(); app.push = null;
-      S.api.models(app.key).then(function (list) { app.models = list; S.store.set('models', { list: list }); }, function () { /* später */ });
+      app.codeOpen = false; load(); app.push = null;
+      S.api.models(app.key).then(function (list) { app.models = list; S.store.set('models', { list: list }); fixModel(); }, function () { /* später */ });
       render();
-      toast(how === 'up' ? 'Verbunden. Deine Karten liegen jetzt auch auf dem Server.' : 'Verbunden. Deine Karten sind vom Server geladen.', 5000);
+      toast(kind === 'new' ? 'Willkommen! Dein Konto ist eingerichtet.' : how === 'down' ? 'Angemeldet. Deine Karten sind da.' : 'Angemeldet.', 4000);
       if (app.srvKeyMissing) toast('Auf dem Server fehlt noch der API-Key (Secret ANTHROPIC_API_KEY).', 7000);
     }, function (e) { app.srvState = { err: e }; render(); });
+  }
+  /* Erster Start auf dem Server: Konto anlegen oder mit Code anmelden */
+  function welcomePanel() {
+    var busy = app.srvState === 'busy', err = app.srvState && app.srvState.err, start = app.serverStart == null ? 2 : app.serverStart;
+    var p = h('section', { class: 'panel', id: 'welcome' }, h('p', { class: 'eyebrow' }, 'Willkommen'),
+      h('p', null, 'Recap macht aus deinem Unterrichtsmaterial Lernkarten. Du bekommst ein eigenes Konto mit ', h('strong', null, euro(start)), ' Guthaben für Claude. Deine Karten werden auf dem Server gesichert.'));
+    if (iosBrowser()) p.appendChild(h('div', { class: 'note', id: 'home-hint' }, h('span', null, h('strong', null, 'Tipp: '), 'Leg Recap zuerst auf den Home-Bildschirm (Teilen → Zum Home-Bildschirm) und starte es von dort. Sonst bleiben deine Karten in Safari.')));
+    p.appendChild(h('button', { class: 'btn primary big', type: 'button', id: 'acct-new', disabled: busy, onclick: function () { signIn('new'); } }, busy ? 'Einen Moment …' : 'Los geht’s'));
+    if (!app.codeOpen) p.appendChild(h('button', { class: 'link', type: 'button', id: 'acct-have', style: 'align-self:flex-start', onclick: function () { app.codeOpen = true; render(); var t = $('acct-code'); if (t) t.focus(); } }, 'Ich habe einen Code'));
+    else p.appendChild(h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); signIn('code', $('acct-code').value); } },
+      h('label', { for: 'acct-code', class: 'small', style: 'font-weight:650' }, 'Code vom anderen Gerät'),
+      h('input', { class: 'inp', id: 'acct-code', type: 'text', placeholder: 'ABCD-EFGH', autocomplete: 'one-time-code', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', style: 'font-family:var(--font-mono)' }),
+      h('button', { class: 'btn wide', type: 'submit', id: 'acct-redeem', disabled: busy }, 'Anmelden'),
+      h('p', { class: 'muted small' }, 'Den Code zeigt dir dein anderes Gerät unter Optionen → Auf anderem Gerät nutzen.')));
+    if (err) p.appendChild(h('div', { class: 'note bad', role: 'alert', id: 'acct-err' }, h('strong', null, err.message)));
+    return p;
   }
   /* Für die Erinnerungen: was an den nächsten 14 Tagen fällig ist (nur Zahlen, keine Karteninhalte) */
   function remindPlan() {
@@ -4055,7 +4132,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     }
     if (app.key) load();
     else {
-      if (!meaning) noMeaning(en ? 'Not in your cards. For other words the app needs your API key (Options).' : 'Nicht in deinen Karten. Für andere Wörter braucht die App deinen API-Key (Optionen).');
+      if (!meaning) noMeaning(app.serverHere
+        ? (en ? 'Not in your cards. For other words, set up your account on the home screen.' : 'Nicht in deinen Karten. Für andere Wörter richte dein Konto auf der Startseite ein.')
+        : (en ? 'Not in your cards. For other words the app needs your API key (Options).' : 'Nicht in deinen Karten. Für andere Wörter braucht die App deinen API-Key (Optionen).'));
       showExamples(local);
     }
     // ohne Claude: wenigstens die Wendung aus den Karten, in der das Wort vorkommt
@@ -4137,16 +4216,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
   function viewHome() {
     var s = stats(null), t = S.today(), m = app.meta, root = h('div', { class: 'stack' });
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'brand' }, 'Recap'), h('span', { class: 'brand-sub' }, 'Lernen nach dem Unterricht')));
-    if (app.serverHere && !S.server && !m.settings.serverSkip) {
-      var busy = app.srvState === 'busy', err = app.srvState && app.srvState.err;
-      root.appendChild(h('section', { class: 'panel', id: 'login' }, h('p', { class: 'eyebrow' }, 'Anmelden'),
-        h('p', null, 'Diese App läuft auf deinem eigenen Server. Gib einmal deinen Zugangscode ein: Dann kommen deine Karten vom Server, und Claude läuft ohne API-Key auf dem Handy.'),
-        h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); connectServer(g.location.origin, $('login-code').value); } },
-          h('input', { class: 'inp', id: 'login-code', type: 'password', placeholder: 'Zugangscode', autocomplete: 'current-password', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
-          h('button', { class: 'btn primary big', type: 'submit', id: 'login-go', disabled: busy }, busy ? 'Verbinde …' : 'Anmelden')),
-        err ? h('div', { class: 'note bad', role: 'alert' }, h('strong', null, err.message)) : null,
-        h('button', { class: 'link', type: 'button', id: 'login-skip', onclick: function () { m.settings.serverSkip = true; saveMeta(); render(); } }, 'Ohne Server weiter')));
-    }
+    if (app.serverHere && !S.server) root.appendChild(welcomePanel());
 
     var panel = h('section', { class: 'panel', 'aria-label': 'Heute' });
     if (!s.total) {
@@ -4676,9 +4746,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     if (imp.step === 'review') return viewReview();
     var root = h('div', { class: 'stack' });
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'page-title' }, 'Import')));
-    if (!app.key) {
-      root.appendChild(h('div', { class: 'note warn' }, h('span', null, h('strong', null, 'Claude-Zugang fehlt. '), 'Zum Erzeugen der Karten braucht die App deinen eigenen Server oder einen API-Key.'),
+    var broke = !!(S.server && app.account && !app.account.owner && app.account.left < 0.005);
+    if (!app.key && app.serverHere) {
+      root.appendChild(h('div', { class: 'note warn', id: 'need-acct' }, h('span', null, h('strong', null, 'Noch kein Konto. '), 'Richte es auf der Startseite mit einem Tippen ein, dann erzeugt Claude die Karten.'),
+        h('button', { class: 'btn', style: 'align-self:flex-start', onclick: function () { go('heute'); } }, 'Zur Startseite')));
+    } else if (!app.key) {
+      root.appendChild(h('div', { class: 'note warn' }, h('span', null, h('strong', null, 'Claude-Zugang fehlt. '), 'Zum Erzeugen der Karten braucht die App einen API-Key.'),
         h('button', { class: 'btn', style: 'align-self:flex-start', onclick: function () { go('optionen'); } }, 'Einrichten')));
+    } else if (broke) {
+      root.appendChild(h('div', { class: 'note warn', id: 'broke' }, h('span', null, h('strong', null, 'Dein Claude-Guthaben ist aufgebraucht. '), 'Lernen geht weiter, nur neue Importe nicht.')));
     }
     root.appendChild(h('label', { class: 'drop', for: 'file' },
       h('strong', null, imp.materials.length ? 'Weitere Datei hinzufügen' : 'Datei wählen'),
@@ -4756,7 +4832,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
         opts.appendChild(h('label', { class: 'opt' }, h('span', null, 'Bilder aus der Datei mitsenden'), h('input', { type: 'checkbox', class: 'switch', id: 'imgs', checked: imp.images, onchange: function (e) { imp.images = e.target.checked; } })));
       }
       root.appendChild(opts);
-      root.appendChild(h('button', { class: 'btn primary big', id: 'gen', disabled: !app.key, onclick: generate }, 'Karten erzeugen'));
+      root.appendChild(h('button', { class: 'btn primary big', id: 'gen', disabled: !app.key || broke, onclick: generate }, 'Karten erzeugen'));
+      if (S.server && app.account && !app.account.owner && !broke) root.appendChild(h('p', { class: 'muted small center', id: 'gen-bal' }, 'Claude-Guthaben: noch ' + euro(app.account.left)));
       root.appendChild(h('p', { class: 'muted small center' }, 'Modell: ' + modelName(app.meta.settings.model) + '. Die Datei geht nur an die Claude-API.'));
     }
     return root;
@@ -4810,8 +4887,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
       if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Claude hat keine verwertbaren Karten geliefert.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal oder wähle ein anderes Modell.') }; }
       else imp.step = 'review';
       if (app.route === 'import') render(); else toast(imp.cards.length + ' neue Karten sind fertig. Sieh sie dir im Import an.', 5000);
+      refreshAccount(function () { /* still */ });
     }, function (err) {
       unlock();
+      refreshAccount(function () { /* still */ });
       var part = err && err.partial;
       if (part && part.cards.length) { takeCards(imp, part.cards); imp.usage = part.usage; imp.bad = part.bad; imp.step = 'review'; imp.error = err.code === 'cancelled' ? { message: 'Gestoppt. Die bis dahin erzeugten Karten kannst du übernehmen.' } : err; }
       else { imp.step = 'pick'; imp.error = err && err.code === 'cancelled' ? null : (err || { message: 'Unbekannter Fehler.' }); }
@@ -4904,16 +4983,17 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     var m = app.meta, st = m.settings, root = h('div', { class: 'stack' });
     root.appendChild(h('header', { class: 'top' }, h('h1', { class: 'page-title' }, 'Optionen')));
 
-    root.appendChild(serverPanel());
+    var srv = !!S.server || !!app.serverHere;   // App vom Server: Konto statt API-Key, Server statt Backup
+    if (S.server) root.appendChild(accountPanel());
+    else if (app.serverHere) root.appendChild(welcomePanel());
     if (S.server) root.appendChild(pushPanel());
-    var ks = app.keyState, keyPanel = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Claude-Zugang'));
-    if (S.server) keyPanel.appendChild(h('p', { class: 'muted small', id: 'key-server' }, 'Claude läuft über deinen Server. Auf diesem Gerät ist kein API-Key nötig.'));
-    else keyPanel.appendChild(h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); saveKey($('key').value.trim()); } },
+    var ks = app.keyState, keyPanel = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Claude'));
+    if (!srv) keyPanel.appendChild(h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); saveKey($('key').value.trim()); } },
       h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'key' }, 'API-Key')),
         h('input', { class: 'inp', id: 'key', type: 'password', value: app.key, placeholder: 'sk-ant-…', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', style: 'font-family:var(--font-mono);font-size:16px' })),
       h('div', { class: 'actions' }, h('button', { class: 'btn primary wide', type: 'submit', id: 'key-save', disabled: ks === 'busy' }, ks === 'busy' ? 'Prüfe …' : 'Speichern und testen'),
         app.key ? h('button', { class: 'btn', type: 'button', id: 'key-del', onclick: function () { app.key = ''; S.store.del('key'); app.keyState = null; render(); toast('Key entfernt.'); } }, 'Entfernen') : null)));
-    if (S.server) { /* kein Key-Formular */ }
+    if (srv) { /* kein Key-Formular */ }
     else if (ks && ks.ok) keyPanel.appendChild(h('div', { class: 'note', role: 'status' }, 'Verbindung steht. ' + plural(ks.n, 'Modell', 'Modelle') + ' verfügbar.'));
     else if (ks && ks.err) keyPanel.appendChild(h('div', { class: 'note bad', role: 'alert' }, h('strong', null, ks.err.message), ks.err.detail ? h('span', { class: 'detail' }, ks.err.detail) : null));
     var models = app.models && app.models.length ? app.models : S.MODELS, has = models.some(function (x) { return x.id === st.model; });
@@ -4921,7 +5001,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
       models.map(function (x) { return h('option', { value: x.id }, x.name); }), has ? null : h('option', { value: st.model }, st.model));
     msel.value = st.model;
     keyPanel.appendChild(h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'model' }, 'Modell')), msel));
-    if (!S.server) keyPanel.appendChild(h('p', { class: 'muted small' }, 'Den Key erstellst du in der ',
+    if (!srv) keyPanel.appendChild(h('p', { class: 'muted small' }, 'Den Key erstellst du in der ',
       h('a', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', style: 'color:var(--accent)' }, 'Claude Console unter „API Keys“'),
       '. Er bleibt auf diesem Gerät und wird nur an api.anthropic.com gesendet. Die Kosten laufen über dein API-Konto. Lege dort am besten ein Ausgabenlimit fest.'));
     root.appendChild(keyPanel);
@@ -4939,50 +5019,93 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     learn.appendChild(h('div', { class: 'opt' }, h('label', { for: 'lang' }, 'Sprache neuer Karten'), lsel));
     root.appendChild(learn);
 
-    var data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Daten'),
-      h('p', { class: 'muted small', id: 'data-where' }, S.server ? 'Karten und Lernstand liegen auf diesem Gerät und auf deinem Server. Ein Backup als Datei geht trotzdem.' : S.store.persistent ? 'Karten und Lernstand liegen nur auf diesem Gerät. Ein Backup schützt vor Verlust und bringt sie auf ein anderes Gerät.' : 'Achtung: Dieser Browser speichert nichts dauerhaft. Exportiere ein Backup, bevor du die Seite schließt.'),
+    var data;
+    if (S.server && S.isOwner()) data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Gerät'),
+      h('button', { class: 'btn', id: 'signout', onclick: function () {
+        ask('Auf diesem Gerät abmelden?', 'Deine Karten bleiben auf dem Server. Auf diesem Gerät wird alles entfernt; mit deinem Zugangscode meldest du dich wieder an.', 'Abmelden').then(function (y) {
+          if (!y) return;
+          S.serverDisconnect(); S.store.clear(); app.sess = null; app.imp = null; app.account = null; app.push = null; load(); go('heute'); toast('Abgemeldet.');
+        });
+      } }, 'Abmelden'));
+    else if (S.server) data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Daten'),
+      h('p', { class: 'muted small' }, 'Deine Karten und dein Lernstand liegen auf diesem Gerät und in deinem Konto auf dem Server.'),
+      h('button', { class: 'btn danger', id: 'acct-del', onclick: function () {
+        ask('Konto löschen?', 'Alle Decks und der Lernstand werden auf dem Server und auf diesem Gerät gelöscht. Restliches Guthaben verfällt.', 'Konto löschen', true).then(function (y) {
+          if (!y) return;
+          S.srv('/api/account/delete', {}).then(function () {
+            S.pushLocal().then(function (sub) { if (sub) sub.unsubscribe().catch(function () { /* egal */ }); });
+            S.serverDisconnect(); S.store.clear(); app.sess = null; app.imp = null; app.account = null; app.push = null; load(); go('heute'); toast('Konto gelöscht.');
+          }, function (e) { toast(e.message, 5000); });
+        });
+      } }, 'Konto löschen'));
+    else if (app.serverHere) data = null;
+    else data = h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Daten'),
+      h('p', { class: 'muted small', id: 'data-where' }, S.store.persistent ? 'Karten und Lernstand liegen nur auf diesem Gerät. Ein Backup schützt vor Verlust und bringt sie auf ein anderes Gerät.' : 'Achtung: Dieser Browser speichert nichts dauerhaft. Bitte ein Backup exportieren.'),
       h('div', { class: 'actions' }, h('button', { class: 'btn wide', id: 'export', onclick: exportBackup }, 'Backup exportieren'),
         h('label', { class: 'btn wide', for: 'restore' }, 'Backup laden', h('input', { class: 'vh', type: 'file', id: 'restore', accept: '.json,application/json', onchange: function (e) { importBackup(e.target.files[0]); e.target.value = ''; } }))),
       h('button', { class: 'btn danger', id: 'wipe', onclick: function () {
-        ask('Alles löschen?', 'Alle Decks, der Lernstand und der API-Key werden von diesem Gerät entfernt.' + (S.server ? ' Auf deinem Server bleibt alles; dieses Gerät wird nur abgemeldet.' : ''), 'Alles löschen', true).then(function (y) {
+        ask('Alles löschen?', 'Alle Decks, der Lernstand und der API-Key werden von diesem Gerät entfernt.', 'Alles löschen', true).then(function (y) {
           if (!y) return; S.store.clear(); app.sess = null; app.imp = null; app.keyState = null; load(); render(); toast('Alles gelöscht.');
         });
       } }, 'Alles löschen'));
-    root.appendChild(data);
+    if (data) root.appendChild(data);
     root.appendChild(h('p', { class: 'muted small center' }, 'Recap ' + (S.VERSION || '') + ' · Wartezeiten der Phasen: 1, 3, 9, 29 und 90 Tage'));
     return root;
   }
-  function serverPanel() {
-    var p = h('section', { class: 'panel', id: 'srv-panel' }, h('p', { class: 'eyebrow' }, 'Eigener Server'));
-    if (S.server) {
-      var host = S.server.url.replace(/^https?:\/\//, ''), info = S.syncInfo;
-      p.appendChild(h('p', null, 'Verbunden mit ', h('strong', null, host), '. Karten und Lernstand werden abgeglichen, Claude läuft über den Server.'));
-      p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt abgeglichen: ' + agoText(info.at) + '.' : 'Abgleich fehlgeschlagen: ' + info.err.message));
-      p.appendChild(h('div', { class: 'actions' },
-        h('button', { class: 'btn wide', type: 'button', id: 'srv-sync', onclick: function (e) { e.currentTarget.disabled = true; S.syncNow().then(function () { toast('Abgeglichen.'); render(); }, function (er) { toast(er.message, 5000); render(); }); } }, 'Jetzt abgleichen'),
-        h('button', { class: 'btn', type: 'button', id: 'srv-off', onclick: function () {
-          ask('Server trennen?', 'Deine Karten bleiben auf diesem Gerät und auf dem Server. Sie werden nur nicht mehr abgeglichen.', 'Trennen').then(function (y) {
-            if (!y) return;
-            S.pushOff().catch(function () { /* egal */ });
-            S.serverDisconnect(); load(); app.push = null; render(); toast('Getrennt.');
-          });
-        } }, 'Trennen')));
-      if (g.location.origin !== S.server.url) p.appendChild(h('p', { class: 'muted small', id: 'srv-move' }, 'Tipp: Die App läuft auch direkt auf deinem Server: ',
+  function accountPanel() {
+    var p = h('section', { class: 'panel', id: 'acct-panel' }, h('p', { class: 'eyebrow' }, 'Konto')), a = app.account, info = S.syncInfo, owner = S.isOwner();
+    if (!app.accountAsked) { app.accountAsked = true; refreshAccount(); }
+    if (owner) {
+      p.appendChild(h('p', null, 'Dein eigenes Konto, ohne Limit.'));
+      if (a && a.pool) p.appendChild(h('p', { class: 'muted small', id: 'pool' }, 'Alle anderen zusammen in diesem Monat: ' + euro(a.pool.spent) + ' von ' + euro(a.pool.limit) + '.'));
+      p.appendChild(adminList());
+    } else if (a && a.limit != null) {
+      var frac = a.limit ? Math.max(0, Math.min(1, a.left / a.limit)) : 0;
+      p.appendChild(h('p', { class: 'bal' }, h('strong', { id: 'bal-left' }, euro(a.left)), h('span', { class: 'muted' }, ' von ' + euro(a.limit) + ' Claude-Guthaben übrig')));
+      p.appendChild(h('div', { class: 'meter', role: 'progressbar', 'aria-label': 'Restguthaben', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(frac * 100)) }, h('span', { style: 'width:' + (frac * 100).toFixed(1) + '%' })));
+      p.appendChild(h('p', { class: 'muted small' }, 'Claude braucht es für Importe und Beispielsätze. Lernen kostet nichts.' + (a.id ? ' Konto ' + fmtId(a.id) + '.' : '')));
+    } else p.appendChild(h('p', { class: 'muted small' }, 'Konto wird geladen …'));
+    p.appendChild(h('p', { class: 'muted small', id: 'srv-status' }, !info ? 'Noch nicht abgeglichen.' : info.ok ? 'Zuletzt gesichert: ' + agoText(info.at) + '.' : 'Abgleich fehlgeschlagen: ' + info.err.message));
+    var x = app.xfer && app.xfer.exp > Date.now() ? app.xfer : null;
+    if (x) p.appendChild(h('div', { class: 'note', id: 'xfer-box', role: 'status' }, h('span', null, 'Auf dem anderen Gerät Recap öffnen, „Ich habe einen Code“ antippen und eingeben:'),
+      h('strong', { class: 'xcode', id: 'xfer-code' }, x.code), h('span', { class: 'muted small' }, 'Gilt ' + x.minutes + ' Minuten und nur einmal.')));
+    p.appendChild(h('div', { class: 'actions' },
+      owner ? null : h('button', { class: 'btn wide', type: 'button', id: 'xfer', onclick: function (e) {
+        e.currentTarget.disabled = true;
+        S.srv('/api/account/code', {}).then(function (r) { app.xfer = { code: r.code, minutes: r.minutes, exp: Date.now() + r.minutes * 60e3 }; render(); }, function (er) { toast(er.message, 5000); render(); });
+      } }, 'Auf anderem Gerät nutzen'),
+      h('button', { class: owner ? 'btn wide' : 'btn', type: 'button', id: 'srv-sync', onclick: function (e) { e.currentTarget.disabled = true; S.syncNow().then(function () { toast('Gesichert.'); refreshAccount(); render(); }, function (er) { toast(er.message, 5000); render(); }); } }, 'Jetzt sichern')));
+    if (owner && g.location.origin !== S.server.url) {
+      var host = S.server.url.replace(/^https?:\/\//, '');
+      p.appendChild(h('p', { class: 'muted small', id: 'srv-move' }, 'Tipp: Die App läuft direkt auf deinem Server: ',
         h('a', { href: S.server.url + '/', target: '_blank', rel: 'noopener', style: 'color:var(--accent)' }, host), '. Öffne sie dort in Safari, lege sie auf den Home-Bildschirm und melde dich mit deinem Zugangscode an.'));
-      return p;
     }
-    var busy = app.srvState === 'busy', err = app.srvState && app.srvState.err;
-    p.appendChild(h('p', { class: 'muted small' }, 'Mit eigenem Server liegen Karten und Lernstand zusätzlich auf dem Server (automatisches Backup, mehrere Geräte), die App erinnert dich ans Lernen, und der API-Key bleibt auf dem Server.'));
-    p.appendChild(h('form', { class: 'stack-s', onsubmit: function (e) { e.preventDefault(); connectServer($('srv-url').value, $('srv-code').value); } },
-      h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'srv-url' }, 'Adresse')),
-        h('input', { class: 'inp', id: 'srv-url', type: 'url', value: app.serverHere ? g.location.origin : '', placeholder: 'https://schedario.….workers.dev', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' })),
-      h('div', { class: 'field' }, h('div', { class: 'flabel' }, h('label', { for: 'srv-code' }, 'Zugangscode')),
-        h('input', { class: 'inp', id: 'srv-code', type: 'password', autocomplete: 'current-password', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' })),
-      h('button', { class: 'btn primary wide', type: 'submit', id: 'srv-go', disabled: busy }, busy ? 'Verbinde …' : 'Verbinden')));
-    if (err) p.appendChild(h('div', { class: 'note bad', role: 'alert', id: 'srv-err' }, h('strong', null, err.message), err.detail ? h('span', { class: 'detail' }, err.detail) : null));
-    p.appendChild(h('p', { class: 'muted small' }, 'Einrichtung (einmalig, kostenlos bei Cloudflare): ',
-      h('a', { href: 'https://github.com/linusedelmann/Schedario/blob/main/SERVER.md', target: '_blank', rel: 'noopener', style: 'color:var(--accent)' }, 'Anleitung')));
     return p;
+  }
+  /* Nur für den Besitzer: alle Konten, Guthaben erhöhen */
+  function adminList() {
+    var box = h('details', { class: 'admin', id: 'admin', open: app.adminOpen ? '' : null, ontoggle: function (e) {
+      app.adminOpen = e.currentTarget.open;
+      if (app.adminOpen && !app.admin) loadAdmin();
+    } }, h('summary', null, 'Konten der anderen'));
+    var ad = app.admin;
+    if (!ad) box.appendChild(h('p', { class: 'muted small' }, 'Lade …'));
+    else if (ad.err) box.appendChild(h('p', { class: 'muted small' }, ad.err.message));
+    else if (!ad.accounts.length) box.appendChild(h('p', { class: 'muted small' }, 'Noch hat niemand sonst ein Konto.'));
+    else ad.accounts.forEach(function (x) {
+      var decks = Math.max(0, (x.docs || 0) - 1);
+      box.appendChild(h('div', { class: 'arow' },
+        h('div', { class: 'stack-xs' }, h('strong', { class: 'mono' }, fmtId(x.id)),
+          h('span', { class: 'muted small' }, euro(x.spent) + ' von ' + euro(x.limit) + ' · ' + plural(decks, 'Deck', 'Decks') + ' · zuletzt ' + agoText(x.seen))),
+        h('button', { class: 'btn', type: 'button', 'aria-label': '2 Euro mehr für ' + fmtId(x.id), onclick: function (e) {
+          e.currentTarget.disabled = true;
+          S.srv('/api/admin/limit', { id: x.id, limit: Math.round((x.limit + 2) * 100) / 100 }).then(function () { toast('Limit jetzt ' + euro(x.limit + 2) + '.'); loadAdmin(); }, function (er) { toast(er.message, 5000); render(); });
+        } }, '+2 €')));
+    });
+    return box;
+  }
+  function loadAdmin() {
+    S.srv('/api/admin/accounts').then(function (r) { app.admin = r; }, function (e) { app.admin = { err: e }; }).then(function () { if (app.route === 'optionen') render(); });
   }
   function pushPanel() {
     var p = h('section', { class: 'panel', id: 'push-panel' }, h('p', { class: 'eyebrow' }, 'Erinnerungen'));
@@ -5031,10 +5154,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
     app.keyState = 'busy'; render();
     S.api.models(key).then(function (list) {
       app.models = list; S.store.set('models', { list: list });
-      if (list.length && !list.some(function (x) { return x.id === app.meta.settings.model; })) {
-        var pref = list.filter(function (x) { return /sonnet/.test(x.id); })[0] || list[0];
-        app.meta.settings.model = pref.id; saveMeta();
-      }
+      fixModel();
       app.keyState = { ok: true, n: list.length };
     }, function (err) { app.keyState = { err: err }; }).then(function () { if (app.route === 'optionen') render(); });
   }
@@ -5105,11 +5225,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.0"; S.SEED = "{\"k\":\"nom
       if (app.route === 'heute' || (app.route === 'deck' && !app.edit && !app.rename)) render();
     });
     setInterval(function () { if (S.server && !doc.hidden) S.syncNow().catch(function () { /* offline */ }); }, 5 * 60000);
-    if (S.server) S.syncNow().catch(function () { /* offline: später */ });
+    if (S.server) { S.syncNow().catch(function () { /* offline: später */ }); refreshAccount(function () { /* still */ }); }
     else if ((/^https:$/.test(g.location.protocol) && !/\.github\.io$/.test(g.location.hostname)) || g.__schedarioProbe) {
       // Kommt die App vom eigenen Schedario-Server? Dann Anmelden anbieten.
       fetch('api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-        if (j && j.schedario && !S.server) { app.serverHere = true; if (app.route === 'heute' || app.route === 'optionen') render(); }
+        if (j && j.schedario && !S.server) { app.serverHere = true; app.serverStart = j.start; if (app.route === 'heute' || app.route === 'optionen' || app.route === 'import') render(); }
       }).catch(function () { /* GitHub-Version: kein Server */ });
     }
     onHash();

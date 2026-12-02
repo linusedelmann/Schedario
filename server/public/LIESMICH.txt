@@ -30,8 +30,13 @@ Gut zu wissen
   - Keine Wiederholungen: Ein Wort, das schon in irgendeinem Deck steckt, wird beim
     Import nicht noch einmal angelegt. Beim Lernen kommt pro Wort höchstens eine
     Karte am Tag dran (z. B. nicht "amico" und "der Freund" am selben Tag).
-  - Eigener Server (optional, kostenlos bei Cloudflare): Karten auf allen Geräten,
-    tägliche Erinnerungen, API-Key bleibt auf dem Server. Anleitung: SERVER.md im Repo.
+  - Eigener Server (kostenlos bei Cloudflare): Jeder, der die Adresse öffnet, bekommt mit
+    einem Tippen ein Konto mit 2 € Claude-Guthaben (einmalig), für alle Gäste zusammen gilt
+    ein Limit von 20 € im Monat. Du meldest dich mit deinem Zugangscode an: ohne Limit, mit
+    Konten-Liste und "+2 €". Dazu: Karten auf allen Geräten (zweites Gerät per Code),
+    tägliche Erinnerungen, der API-Key bleibt auf dem Server. Anleitung: SERVER.md im Repo.
+  - Diese GitHub-Seite ist die Variante ohne Server: Dort trägt man einen eigenen API-Key ein,
+    und Backups gehen als Datei.
   - Sprachen und Niveaus: Beim Import eines neuen Decks wählst du Italienisch oder
     Französisch und das Niveau (A1 bis C2). Ab B1 kommen Umformungen dazu ("Setze ins
     passé composé"), ab B2 Erklärungskarten in der Zielsprache ("Welches Wort ist
