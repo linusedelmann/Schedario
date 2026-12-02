@@ -1,7 +1,7 @@
 {
   "name": "Recap – Lernen nach dem Unterricht",
   "short_name": "Recap",
-  "description": "Karteikarten für Italienisch aus deinen Unterlagen, mit Phasen-Wiederholsystem.",
+  "description": "Karteikarten für Italienisch und Französisch aus deinen Unterlagen, mit Phasen-Wiederholsystem.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
