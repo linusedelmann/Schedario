@@ -1362,7 +1362,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.2";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.3";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -3466,7 +3466,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.2";
      o: {key, model, lang, kinds, amount, signal, onProgress({job, jobs, cards, phase})}
      Ergebnis: {cards, records, bad, usage, truncated} */
   S.runImport = function (jobs, o) {
-    var seen = {}, cards = [], records = [], bad = 0, usage = { input: 0, output: 0 }, truncated = false, wrong = null;
+    var seen = {}, cards = [], records = [], bad = 0, usage = { input: 0, output: 0 }, truncated = false, wrong = null, sample = null;
     var idx = 0;
 
     function prepImages(job) {
@@ -3508,6 +3508,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.2";
           if (res.usage) { usage.input += res.usage.input; usage.output += res.usage.output; }
           var w = parsed.records.filter(function (x) { return x && /^falsche[_ ]?sprache$/i.test(String(x.k || '')); })[0];
           if (w && String(w.code || '').toLowerCase() !== o.tl) { wrong = { code: String(w.code || '').toLowerCase().slice(0, 3), name: String(w.name || '').slice(0, 40) }; return; }
+          if (!parsed.records.length && sample === null) sample = { text: String(res.text || '').slice(0, 400), stop: res.stop || '', truncated: !!res.truncated };
           var fresh = S.cardsFromRecords(parsed.records, o.lang, seen, o.tl);
           records = records.concat(parsed.records);
           cards = cards.concat(fresh);
@@ -3543,7 +3544,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.2";
     }
 
     function next() {
-      if (wrong || idx >= jobs.length) return { cards: wrong ? [] : cards, records: records, bad: bad, usage: usage, truncated: truncated, wrong: wrong };
+      if (wrong || idx >= jobs.length) return { cards: wrong ? [] : cards, records: records, bad: bad, usage: usage, truncated: truncated, wrong: wrong, sample: sample };
       return runJob(jobs[idx], 0, false).then(function () { idx++; return next(); });
     }
     return Promise.resolve().then(next);
@@ -5768,7 +5769,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.4.2";
         return;
       }
       takeCards(imp, res.cards); imp.usage = res.usage; imp.truncated = res.truncated; imp.bad = res.bad;
-      if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Aus dem Material sind keine verwertbaren Karten entstanden.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal, gern mit einem besser lesbaren Foto oder einer anderen Datei.') }; }
+      if (!res.cards.length) { imp.step = 'pick'; imp.error = { message: 'Aus dem Material sind keine verwertbaren Karten entstanden.', detail: String((res.records.length ? '' : 'Die Antwort enthielt keine lesbaren Datensätze. ') + 'Versuch es noch einmal, gern mit einem besser lesbaren Foto oder einer anderen Datei.' +
+        (res.sample ? '\n\nAnfang der Antwort' + (res.sample.stop ? ' (' + res.sample.stop + ')' : '') + ': ' + (res.sample.text.trim() ? '„' + res.sample.text.trim() + '“' : '(leer)') : '')) }; }
       else imp.step = 'review';
       if (app.route === 'import') render(); else toast(imp.cards.length + ' neue Karten sind fertig. Sieh sie dir im Import an.', 5000);
       refreshAccount(function () { /* still */ });
