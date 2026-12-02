@@ -1363,7 +1363,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.1";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5837,7 +5837,6 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.0";
     if (imp.error) root.appendChild(h('div', { class: 'note warn', role: 'alert' }, h('strong', null, imp.error.message), imp.error.detail ? h('span', { class: 'detail' }, imp.error.detail) : null));
     if (imp.truncated) root.appendChild(h('div', { class: 'note warn' }, 'Die Antwort war sehr lang und wurde abgeschnitten. Möglicherweise fehlen Karten vom Ende des Materials.'));
     if (imp.bad) root.appendChild(h('div', { class: 'note warn' }, plural(imp.bad, 'Zeile', 'Zeilen') + ' der Antwort waren nicht lesbar und wurden übersprungen.'));
-    if (S.isOwner() && imp.usage && (imp.usage.input || imp.usage.output)) root.appendChild(h('p', { class: 'src' }, 'Verbrauch: ' + num(imp.usage.input) + ' Tokens gelesen, ' + num(imp.usage.output) + ' geschrieben'));
 
     var groups = [], idx = {};
     imp.cards.forEach(function (c, i) {
