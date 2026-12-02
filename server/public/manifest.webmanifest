@@ -1,7 +1,7 @@
 {
-  "name": "Recap – Lernen nach dem Unterricht",
+  "name": "Recap – Vokabeln aus deinem Unterricht",
   "short_name": "Recap",
-  "description": "Karteikarten für Italienisch und Französisch aus deinen Unterlagen, mit Phasen-Wiederholsystem.",
+  "description": "Lade deine Unterrichtsunterlagen hoch, und Recap macht daraus Lernkarten, die dich genau dann abfragen, wenn du sie fast vergessen hast.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
