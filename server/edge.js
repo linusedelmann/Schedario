@@ -1,5 +1,6 @@
 // Recap-Server – Eingang: App ausliefern, Konto erkennen, Claude weiterreichen und abrechnen, Rest an das Durable Object.
 import { costMicro, guestProblem, meter, GUEST_MODELS } from './price.js';
+import { parseVerdict } from './check.js';
 
 export const ALLOW_HEADERS = 'content-type, x-schedario-code, x-recap-token, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access';
 
@@ -34,6 +35,7 @@ export async function handleFetch(req, env, deps) {
   const auth = { code: req.headers.get('x-schedario-code') || '', token: req.headers.get('x-recap-token') || '', ip: req.headers.get('cf-connecting-ip') || '' };
   if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);
   if (path === '/api/lang/make' && req.method === 'POST') return makeLang(req, env, deps, auth);
+  if (path === '/api/check' && req.method === 'POST') return checkAnswer(req, env, deps, auth);
 
   const text = req.method === 'POST' ? await req.text() : '';
   if (text.length > 8e6) return json(413, err('too_big', 'Zu viele Daten auf einmal.'), req, env);
@@ -145,4 +147,32 @@ async function makeLang(req, env, deps, auth) {
   })();
   if (deps.waitUntil) deps.waitUntil(job);
   return new Response(pipe.readable, { status: 200, headers: Object.assign({ 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' }, corsHeaders(req, env)) });
+}
+
+/* Antwort nachprüfen: Die App hält eine Antwort für falsch, ein kleines Modell (Haiku) schaut noch einmal hin.
+   Antwort: {ok: true|false} (cached: schon von jemandem mit derselben Karte geprüft) oder {skip: true}, wenn gerade nicht geprüft werden kann. */
+async function checkAnswer(req, env, deps, auth) {
+  if (!env.ANTHROPIC_API_KEY) return json(200, { skip: true }, req, env);
+  let body = {};
+  try { body = JSON.parse((await req.text()) || '{}') || {}; } catch (e) { return json(400, err('bad_json', 'Ungültige Anfrage.'), req, env); }
+  const store = deps.store(), st = await store.checkStart(auth, body);
+  if (!st.ok) { if (st.status === 401) await slow(); return json(st.status, st.body, req, env); }
+  if (st.cached) return json(200, { ok: st.verdict, cached: true }, req, env);
+  let verdict = null, usage = null;
+  try {
+    const call = (noThink) => deps.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify(Object.assign({ model: st.model, max_tokens: st.maxTokens, messages: [{ role: 'user', content: st.prompt }] }, noThink ? { thinking: { type: 'disabled' } } : {}))
+    });
+    let up = await call(true), raw = await up.text();
+    if (up.status === 400 && /think/i.test(raw)) { up = await call(false); raw = await up.text(); }   // Modell kennt den Schalter nicht
+    const j = JSON.parse(raw);
+    if (up.ok && j) {
+      usage = j.usage || null;
+      verdict = parseVerdict((j.content || []).filter(c => c && c.type === 'text').map(c => c.text).join(''));
+    }
+  } catch (e) { verdict = null; }
+  await store.checkFinish(st.u, st.key, st.ans, verdict, usage);
+  return json(200, verdict === null ? { skip: true } : { ok: verdict }, req, env);
 }

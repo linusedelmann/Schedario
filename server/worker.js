@@ -17,6 +17,8 @@ export class Store extends DurableObject {
   async langStart(auth, code, force) { return this.backend.langStart(auth, code, force); }
   async langFinish(u, code, text, usage) { return this.backend.langFinish(u, code, text, usage); }
   async langAbort(u, code, usage) { return this.backend.langAbort(u, code, usage); }
+  async checkStart(auth, body) { return this.backend.checkStart(auth, body); }
+  async checkFinish(u, key, ans, verdict, usage) { return this.backend.checkFinish(u, key, ans, verdict, usage); }
 }
 
 const store = (env) => env.STORE.get(env.STORE.idFromName('schedario'));

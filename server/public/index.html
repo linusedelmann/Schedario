@@ -300,6 +300,7 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .live { display: flex; flex-direction: column; gap: 4px; min-height: 150px; }
 .live li { font-size: 15px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live li:last-child { color: var(--ink); font-weight: 600; }
+.checking { min-height: 56px; justify-content: center; color: var(--muted); }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .legal h2 { font-size: 16px; font-weight: 700; margin: 18px 0 4px; }
@@ -1293,7 +1294,10 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
 
     var where = o.pdf ? 'Das Material ist das angehängte PDF' + (o.name ? ' (' + o.name + ')' : '') + '.'
       : 'Das Material steht oben zwischen <material> und </material>' + (o.hasImages ? '; die beigefügten Bilder gehören dazu' : '') + '.';
-    var ask7 = '7. Formuliere jede Frage so, dass eindeutig ist, welche Antwort erwartet wird: ein Wort, ein Wort mit Artikel, eine Verbform oder ein ganzer Satz. Bei Themenkarten sagt q die Form der Antwort (z. B. „Auf ' + NAME + ', mit Artikel“, „Antworte im ganzen Satz“); f nennt genau, was gefragt ist. Bei Regelkarten mit kurz sagt die Frage, was getippt werden soll (z. B. „Welcher Artikel …?“). Eine Antwort ist genau ein Wort, eine Wendung oder ein Satz, keine Aufzählung mehrerer Antworten; gehören mehrere Wörter zu einer Frage, mach daraus je einen eigenen Eintrag.';
+    var ask7 = '7. Formuliere jede Frage so, dass eindeutig ist, welche Antwort erwartet wird: ein Wort, ein Wort mit Artikel, eine Verbform oder ein ganzer Satz. Bei Themenkarten sagt q die Form der Antwort (z. B. „Auf ' + NAME + ', mit Artikel“, „Antworte im ganzen Satz“); f nennt genau, was gefragt ist. Bei Regelkarten mit kurz sagt die Frage, was getippt werden soll (z. B. „Welcher Artikel …?“). Eine Antwort ist genau ein Wort, eine Wendung oder ein Satz, keine Aufzählung mehrerer Antworten; gehören mehrere Wörter zu einer Frage, mach daraus je einen eigenen Eintrag. ' +
+      'Gibt es auf genau diese Frage mehrere gleich richtige Antworten (gleichbedeutende Wörter im selben Register, zwei übliche Formen desselben Fragesatzes, mit oder ohne Subjektpronomen, eine andere übliche Wortstellung, Schreibvarianten), gib alle weiteren als Alternativen an, damit keine richtige Antwort als falsch zählt. ' +
+      'Soll dagegen genau ein bestimmtes Wort gelernt werden (z. B. weil das Material es übt), mach die Frage so eindeutig, dass nur dieses passt, z. B. mit einem Hinweis in Klammern wie „(formell)“, „(Wort aus dem Text)“ oder dem ersten Buchstaben. ' +
+      'Keine Alternativen sind Wörter, die nur ähnlich oder verwandt sind, allgemeiner oder spezieller, oder eine andere Zeit, Person oder Zahl haben.';
     var steps = bund ? [
       '1. Erkenne zuerst die Struktur des Materials: Welche Themen hat es (z. B. Uhrzeit, Tagesablauf, Freizeit, Essen), welche Muster wiederholen sich (Fragen und Antworten, Gegensatzpaare, feste Wendungen), welche Grammatik wird geübt? Hat ein Arbeitsblatt leere Spalten oder Lücken (z. B. für Genus, Artikel und Bedeutung neben einer Wortliste), fülle sie selbst korrekt aus: Die Lösungen sind der Lernstoff.',
       '2. Mach daraus wenige, flexible Karten statt einer Karte pro Wort: ' + (hasGen ? 'generator für Zahlen, Uhrzeit, Datum, Wochentage, Monate und Jahreszeiten; ' : '') + 'Themenkarten für zusammengehörigen Wortschatz und für Satzmuster' + (hasGen ? '' : ' (auch für Zahlen, Uhrzeit, Datum, Wochentage und Monate)') + '; regel für die Grammatik dahinter.',
@@ -1375,7 +1379,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.7.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -2170,7 +2174,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
         var q = flip ? it.a : it.f, a = flip ? it.f : it.a, ql = flip ? al : fl, alang = flip ? fl : al;
         var gl = it.g ? (flip ? it.g.split(' ↔ ').reverse().join(' ↔ ') : it.g) : '';
         shown.push(flip ? (ql === 'it' ? '*' + q + '*' : q) + ' → ' + (alang === 'it' ? '***' + a + '***' : '**' + a + '**') + (gl ? ' (' + gl + ')' : '') : itemLine(it, x.sp));
-        var f = { l: q, lit: ql === 'it', a: a, alt: flip ? [] : it.alt, item: i };
+        var f = { l: q, lit: ql === 'it', a: a, alt: flip ? (it.falt || []) : it.alt, item: i };
         // Gegensatzpaare: Bedeutung des gefragten Worts gleich mit anzeigen, damit klar ist, welches Gegenteil gesucht ist
         if (fl === 'it' && al === 'it') f.mean = (S.oppMeaning && S.oppMeaning(q, a, L, tl)) || (gl.indexOf(' ↔ ') > 0 ? gl.split(' ↔ ')[0] : '');
         // Gegensatzpaare (it-it): Nomen auch ohne Artikel richtig (la notte = notte)
@@ -5289,10 +5293,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
       v.sub ? h('p', { class: 'sub', html: md(v.sub) }) : null);
 
     if (v.fields.length) {
-      var form = h('form', { class: 'fields' + (v.kind === 'conj' ? ' conj' : ''), id: 'answer', novalidate: true, onsubmit: function (e) { e.preventDefault(); if (cur.checked) commit(cur.correct); else check(); } });
+      var form = h('form', { class: 'fields' + (v.kind === 'conj' ? ' conj' : ''), id: 'answer', novalidate: true, onsubmit: function (e) { e.preventDefault(); if (cur.pending) return; if (cur.checked) commit(cur.correct); else check(); } });
       var needAcc = false;
       v.fields.forEach(function (f, i) {
-        var res = cur.results && cur.results[i], fid = 'f' + i;
+        var res = !cur.pending && cur.results && cur.results[i], fid = 'f' + i;
         var box = h('div', { class: 'field' + (res ? (res.ok ? ' ok' : ' bad') : '') });
         if (f.opts) {
           box.appendChild(h('div', { class: 'flabel' }, h('span', { class: 'lbl', id: fid + '-l' }, f.l), f.s ? h('span', { class: 'fsub', lang: 'it' }, f.s) : null));
@@ -5313,7 +5317,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
           if (f.q) box.appendChild(h('label', { for: fid, class: 'fq' }, h('span', { class: 'fq-t', lang: 'it' }, f.q), h('span', { class: 'fq-d' }, f.l)));
           else box.appendChild(h('div', { class: 'flabel' }, h('label', { for: fid, class: f.lit ? 'lit' : f.mono ? 'mono' : null, lang: f.lit ? 'it' : null }, f.l), f.s && v.kind !== 'conj' ? h('span', { class: 'fsub', lang: 'it' }, f.s) : f.mean ? h('span', { class: 'fsub fmean', lang: app.meta.settings.lang === 'en' ? 'en' : 'de' }, f.mean) : null));
           if (fh.h && !cur.checked) box.appendChild(h('p', { class: 'fhint', id: fid + '-h' }, fh.h));
-          box.appendChild(h('input', { id: fid, class: 'inp', type: 'text', value: cur.values[i], lang: f.it ? 'it' : null, readonly: cur.checked,
+          box.appendChild(h('input', { id: fid, class: 'inp', type: 'text', value: cur.values[i], lang: f.it ? 'it' : null, readonly: cur.checked || cur.pending,
             placeholder: cur.checked ? null : fh.ph || null, 'aria-describedby': fh.h && !cur.checked ? fid + '-h' : null,
             autocapitalize: 'off', autocorrect: 'off', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'next',
             oninput: function (e) { cur.values[i] = e.target.value; if (cur.digits && cur.digits[i] && !/\d/.test(e.target.value)) { var n = doc.getElementById(fid + '-n'); if (n) n.remove(); } },
@@ -5325,6 +5329,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
             } }));
           if (cur.digits && cur.digits[i] && !cur.checked) box.appendChild(h('p', { class: 'fnote', id: fid + '-n', role: 'alert' }, 'Schreib die Zahlen in Worten, nicht als Ziffern. Das zählt noch nicht als Antwort.'));
           if (res && (!res.ok || res.accent)) box.appendChild(feedback(f, cur.values[i], res));
+          if (res && res.ai) box.appendChild(h('p', { class: 'also' }, 'Stimmt auch, ab jetzt immer. Musterlösung: ', h('span', { lang: f.it ? 'it' : null }, f.a)));
           if (res && f.show && f.show.length) {
             var others = f.show.filter(function (t) { return S.norm(t) !== S.norm(cur.values[i]) && S.norm(t) !== S.norm(res.expected); }).slice(0, 2);
             if (others.length) box.appendChild(h('p', { class: 'also' }, 'Auch richtig: ', others.map(function (t, k) { return [k ? ' · ' : '', h('span', { lang: 'it' }, t)]; })));
@@ -5332,14 +5337,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
         }
         form.appendChild(box);
       });
-      if (needAcc && !cur.checked && S.LANG(S.tlOf(c)).accents.length) {
+      if (needAcc && !cur.checked && !cur.pending && S.LANG(S.tlOf(c)).accents.length) {
         form.appendChild(h('div', { class: 'accents', role: 'group', 'aria-label': 'Akzentbuchstaben einfügen' }, S.LANG(S.tlOf(c)).accents.map(function (ch) {
           return h('button', { type: 'button', class: 'acckey', tabindex: '-1', 'aria-label': ch + ' einfügen',
             onpointerdown: function (e) { e.preventDefault(); }, onmousedown: function (e) { e.preventDefault(); },
             onclick: function () { insertChar(ch, form); } }, ch);
         })));
       }
-      if (!cur.checked) {
+      if (cur.pending) form.appendChild(h('div', { class: 'rowflex checking', id: 'checking', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('span', null, 'Ich prüfe deine Antwort …')));
+      else if (!cur.checked) {
         form.appendChild(h('button', { class: 'btn primary big', type: 'submit', id: 'check' }, 'Prüfen'));
         form.appendChild(h('button', { class: 'btn ghost', type: 'button', id: 'giveup', onclick: check }, 'Weiß ich nicht, Lösung zeigen'));
       }
@@ -5429,13 +5435,78 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
     cur.gaveUp = cur.values.every(function (v) { return !String(v || '').trim(); });   // „Weiß ich nicht“ oder leer abgeschickt
     cur.results = cur.view.fields.map(function (f, i) { return S.checkField(f, cur.values[i], app.meta.settings.strict); });
     cur.correct = cur.results.every(function (r) { return r.ok; });
-    cur.checked = true;
     if (doc.activeElement && doc.activeElement.blur) doc.activeElement.blur();
+    var cand = cur.correct || cur.gaveUp ? [] : aiCandidates(app.cards[cur.id], cur);
+    if (!cand.length) return showVerdict(cur);
+    // Bevor die App „falsch“ sagt: ein kleines Modell schaut noch einmal hin (höchstens ein paar Sekunden)
+    cur.pending = true;
+    render();
+    aiVerify(app.cards[cur.id], cur, cand).then(function () {
+      if (!app.sess || app.sess.cur !== cur) return;
+      cur.pending = false;
+      cur.correct = cur.results.every(function (r) { return r.ok; });
+      showVerdict(cur);
+    });
+  }
+  function showVerdict(cur) {
+    cur.checked = true;
     render();
     var v = $('verdict');
     if (v && v.scrollIntoView) v.scrollIntoView({ block: 'nearest' });
     focusNext();
   }
+  /* ---------- Falsche Antworten nachprüfen ----------
+     Nur Freitext-Felder (keine Auswahlknöpfe, keine Konjugationstabellen, keine Zahlen- oder Uhrzeitaufgaben), nur online mit Server.
+     Was das Modell als richtig erkennt, zählt sofort und wird als weitere richtige Antwort in der Karte gespeichert. */
+  var aiSeen = {};   // pro Sitzung der App: dieselbe Antwort nicht zweimal fragen
+  function aiCandidates(c, cur) {
+    var v = cur.view;
+    if (!c || !S.server || (g.navigator && g.navigator.onLine === false)) return [];
+    if (v.kind === 'gen' || v.kind === 'conj' || !(v.variant === '' || /^p:/.test(v.variant || ''))) return [];
+    var out = [];
+    v.fields.forEach(function (f, j) {
+      var r = cur.results[j], val = String(cur.values[j] || '').trim();
+      if (!r || r.ok || r.accent || f.opts || val.length < 2 || val.length > 160) return;
+      out.push(j);
+    });
+    return out;
+  }
+  function aiPayload(c, cur, j) {
+    var v = cur.view, f = v.fields[j], tl = S.tlOf(c), en = ((c.x && c.x.lang) || app.meta.settings.lang) === 'en';
+    return { tl: tl, lang: en ? 'en' : 'de', topic: v.kind === 'pool' ? c.eyebrow : v.eyebrow,
+      task: v.kind === 'pool' ? v.front : [plain(v.front), v.sub ? plain(v.sub) : ''].filter(Boolean).join(' – '),
+      label: plain(f.q ? f.q + ' (' + f.l + ')' : f.l || ''), mean: f.mean || '',
+      expected: f.a, alts: (f.alt || []).slice(0, 12), answer: String(cur.values[j]).trim().replace(/\s+/g, ' '), target: !!f.it };
+  }
+  function aiVerify(c, cur, cand) {
+    var ctl = g.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 6000);
+    return Promise.all(cand.map(function (j) {
+      var body = aiPayload(c, cur, j), seenKey = JSON.stringify([body.tl, body.task, body.label, body.expected, S.norm(body.answer)]);
+      var ask = aiSeen[seenKey] !== undefined ? Promise.resolve({ ok: aiSeen[seenKey] })
+        : S.srv('/api/check', body, { signal: ctl ? ctl.signal : undefined });
+      return ask.then(function (r) {
+        if (!r || r.skip || typeof r.ok !== 'boolean') return;
+        aiSeen[seenKey] = r.ok;
+        if (r.ok) { cur.results[j] = { ok: true, accent: false, expected: cur.results[j].expected, ai: true }; rememberAlt(c, cur.view, j, body.answer); }
+      }).catch(function () { /* offline, kein Guthaben, zu langsam: dann bleibt es beim Urteil der App */ });
+    })).then(function () { clearTimeout(timer); });
+  }
+  function rememberAlt(c, view, j, answer) {
+    var f = view.fields[j], a = String(answer || '').trim();
+    if (!a) return;
+    if (c.x && c.x.t === 'p' && f.item !== undefined) {
+      var it = c.x.items[f.item];
+      if (!it) return;
+      var flip = S.norm(f.a) === S.norm(it.f) && S.norm(f.a) !== S.norm(it.a), key = flip ? 'falt' : 'alt';
+      if ((it[key] || []).some(function (x) { return S.norm(x) === S.norm(a); })) return;
+      it[key] = (it[key] || []).concat([a]);
+    } else if (!view.variant && c.fields && c.fields[j] && c.fields[j].a === f.a) {
+      if ((c.fields[j].alt || []).some(function (x) { return S.norm(x) === S.norm(a); })) return;
+      c.fields[j].alt = (c.fields[j].alt || []).concat([a]);
+    } else return;
+    saveDeck(c.deck);
+  }
+
   function commit(correct) {
     var s = app.sess, c = app.cards[s.cur.id], t = S.today(), m = app.meta;
     var first = !s.seen[c.id];

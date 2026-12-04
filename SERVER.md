@@ -111,6 +111,15 @@ Beim Anlegen eines Kontos wählt man die Sprache und das Niveau. Danach liegt ei
 - **Alle anderen** (rund 50, Liste in `server/langs.js`): Beim ersten Mal erstellt Claude Opus 5.5 ein Sprachprofil (Artikel, Genus, Konjugation, Sonderzeichen, Beispiele für den Import, Beispielkarten). Der Server prüft es und speichert es für alle; jede Sprache wird nur einmal erstellt. Das dauert ein bis zwei Minuten und kostet etwa 10 bis 15 Cent. Bei Gästen geht das ins gemeinsame Monatsbudget (nicht ins eigene Guthaben); höchstens 10 neue Sprachen pro Tag.
 - Generatoren (Zahlen, Uhrzeit, Datum …) und die eingebaute Liste der Gegenteile gibt es nur für Italienisch und Französisch. In den anderen Sprachen macht Claude daraus Themenkarten.
 
+## Falsche Antworten nachprüfen
+
+Hält die App eine getippte Antwort für falsch, fragt sie vorher kurz Claude Haiku 5.5, ob sie nicht doch richtig ist
+(z. B. ein gleichbedeutendes Wort oder eine andere übliche Wortstellung). Das dauert etwa eine Sekunde und kostet
+ungefähr 0,004 Cent pro Antwort, abgerechnet vom Guthaben des Kontos. Ist die Antwort richtig, zählt sie sofort und wird
+als weitere richtige Antwort in der Karte gespeichert. Der Server merkt sich jedes Urteil (Schlüssel `chk:…`):
+Wer dieselbe Karte hat und dieselbe Antwort tippt, bekommt das Urteil ohne neue Anfrage. Offline, ohne Guthaben oder
+bei Auswahlknöpfen, Konjugationstabellen, Zahlen und Uhrzeiten prüft die App wie bisher allein.
+
 ## Was der Server speichert
 
 - pro Konto: Decks, Karten und Lernstand (wie auf dem Handy), den Verbrauch an Claude-Guthaben,

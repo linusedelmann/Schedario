@@ -3,6 +3,7 @@
 import { makeVapid, sendPush, vapidJwt, b64u } from './webpush.js';
 import { costMicro } from './price.js';
 import { LANG_LIST, BUILTIN, LANG_MODEL, LANG_MAX_TOKENS, langPrompt, extractJson, cleanProfile } from './langs.js';
+import { CHECK_MODEL, CHECK_MAX_TOKENS, CHECK_PER_DAY, CHECK_RESERVE, cleanCheck, checkKey, checkPrompt, normAnswer } from './check.js';
 
 export const VERSION = '2';
 export const OWNER = 'owner';
@@ -398,6 +399,35 @@ export class Backend {
   langAbort(u, code, usage) {
     if (usage) this.chargeLang(u, usage);
     this.db.kvDel('lang:lock:' + code);
+    return { ok: true };
+  }
+
+  /* ---------- Antwort nachprüfen (Haiku) ---------- */
+  /* Vor der Prüfung: Wer fragt, gibt es schon ein Urteil (von irgendwem mit derselben Karte), ist Guthaben da? */
+  async checkStart(a, body) {
+    const me = await this.who(a);
+    if (me.fail) return Object.assign({ ok: false }, me.fail);
+    const no = (st, type, msg) => Object.assign({ ok: false }, fail(st, type, msg));
+    const c = cleanCheck(body);
+    if (!c) return no(400, 'bad_check', 'Ungültige Anfrage.');
+    const key = 'chk:' + (await sha(checkKey(c))).slice(0, 32), ans = normAnswer(c.answer), hit = this.db.kvGet(key);
+    if (hit && hit.y.indexOf(ans) >= 0) return { ok: true, cached: true, verdict: true };
+    if (hit && hit.n.indexOf(ans) >= 0) return { ok: true, cached: true, verdict: false };
+    if (!me.owner) {
+      const now = this.now(), left = Math.min(this.micro(this.limitCents(me.acct)) - (me.acct.s || 0), this.poolMicro() - this.pool(now));
+      if (left < CHECK_RESERVE) return no(402, 'recap_budget', 'Kein Guthaben mehr für die Nachprüfung.');
+      if (!this.bump('rl:chk:' + new Date(now).toISOString().slice(0, 10) + ':' + me.u, CHECK_PER_DAY)) return no(429, 'too_many', 'Heute wurden schon sehr viele Antworten nachgeprüft.');
+    }
+    const name = LANG_LIST[c.tl] ? LANG_LIST[c.tl][0] : c.tl;
+    return { ok: true, u: me.u, key, ans, model: CHECK_MODEL, maxTokens: CHECK_MAX_TOKENS, prompt: checkPrompt(c, name) };
+  }
+  /* Nach der Prüfung: abbuchen und das Urteil für alle merken (je Karte höchstens 40 richtige und 40 falsche Antworten) */
+  checkFinish(u, key, ans, verdict, usage) {
+    if (usage) this.charge(u, CHECK_MODEL, usage);
+    if (verdict === true || verdict === false) {
+      const e = this.db.kvGet(key) || { y: [], n: [] }, list = verdict ? e.y : e.n;
+      if (list.indexOf(ans) < 0) { list.push(ans); if (list.length > 40) list.shift(); this.db.kvPut(key, e); }
+    }
     return { ok: true };
   }
 
