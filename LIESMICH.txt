@@ -22,7 +22,7 @@ Gut zu wissen
     Karte am Tag dran (z. B. nicht "amico" und "der Freund" am selben Tag).
   - Sprachen und Niveaus: Beim Anlegen des Kontos und beim Import eines neuen Decks
     wählst du die Sprache und das Niveau (A1 bis C2). Eingebaut sind Italienisch,
-    Französisch, Englisch, Spanisch, Portugiesisch, Japanisch und Chinesisch; für jede
+    Französisch, Englisch, Spanisch, Portugiesisch (Portugal und Brasilien), Japanisch und Chinesisch; für jede
     weitere Sprache erstellt Claude beim ersten Mal ein Sprachprofil (siehe SERVER.md). Ab B1 kommen Umformungen dazu ("Setze ins
     passé composé"), ab B2 Erklärungskarten in der Zielsprache ("Welches Wort ist
     gemeint?"). Beispielsätze im Übersetzer passen sich dem Niveau an. Das Niveau

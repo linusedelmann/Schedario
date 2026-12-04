@@ -1208,16 +1208,16 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     else {
       out.push(r === 2 ? 'Mittelstufe (B1): ' + P.tenses.b1 + '.' : r === 3 ? 'Obere Mittelstufe (B2): ' + P.tenses.b2 + '.' : 'Fortgeschritten (' + S.LEVELS[r] + '): ' + P.tenses.c1 + '.');
       out.push('Erkläre keine Grundlagen, die auf diesem Niveau sicher sitzen (einfache Artikel, regelmäßiges Präsens), außer das Material übt sie ausdrücklich. Nomen-Karten mit Genus und Artikel nur, wenn das Genus wirklich schwierig ist.');
-      out.push(P.verbLevel || ('Verben: eine eigene "verb"-Zeile für jedes Tempus, das das Material übt (tempus = Name auf ' + LG.de + (P.tenseNames ? ', z. B. ' + P.tenseNames : '') + ').'));
+      out.push(P.verbLevel || ('Verben: eine eigene "verb"-Zeile für jedes Tempus, das das Material übt (tempus = Name auf ' + (P.name || LG.de) + (P.tenseNames ? ', z. B. ' + P.tenseNames : '') + ').'));
       out.push('Wortschatz mit Kollokationen und festen Wendungen lernen' + (P.colloc ? ' (z. B. ' + P.colloc + ')' : '') + ', nicht nur Einzelwörter. Lückensätze dürfen länger sein und die Wahl der Zeit oder des Modus prüfen.');
-      if (r >= 3) out.push('Gib bei Wörtern, deren Bedeutung man fein unterscheiden muss, "def" an: eine kurze Erklärung auf ' + LG.de + ' ohne das Wort selbst – die App fragt dann auch einsprachig ab.');
+      if (r >= 3) out.push('Gib bei Wörtern, deren Bedeutung man fein unterscheiden muss, "def" an: eine kurze Erklärung auf ' + (P.name || LG.de) + ' ohne das Wort selbst – die App fragt dann auch einsprachig ab.');
       if (r >= 4) out.push('Achte auf Register (formell, neutral, umgangssprachlich), Synonyme mit Bedeutungsunterschied und falsche Freunde. Bündle Synonym- und Registerpaare in Themenkarten mit sprache "' + P.key + '-' + P.key + '".');
     }
     return out;
   }
   S.buildPrompt = function (o) {
     var en = o.lang === 'en', L = en ? 'Englisch' : 'Deutsch', tl = S.LANGS[o.tl] ? o.tl : 'it', LG = S.LANG(tl), P = PX[tl], K = P.key, lv = S.LEVELS[S.levelRank(o.level)], rank = S.levelRank(lv);
-    var NAME = LG.de, me = en ? 'en' : 'de';
+    var NAME = P.name || LG.de, me = en ? 'en' : 'de';
     var hasArt = LG.dets.length > 0, hasGen = !!(S.GENPACK && S.GENPACK[tl]), EX = LG.extra || [];
     function exOn(kind) { return EX.filter(function (e) { return !e.on || !e.on.length || e.on.indexOf(kind) >= 0; }); }
     function exSpec(kind) { var l = exOn(kind).map(function (e) { return e.spec; }).filter(Boolean); return l.length ? ' ' + l.join('. ') + '.' : ''; }
@@ -1237,7 +1237,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       'Bei zahlen zusätzlich "von" und "bis" (z. B. 0 bis 100; reichen die Beispiele bis zu Jahreszahlen, dann bis 2100). ' +
       'Behandelt das Material eines dieser Themen, gib genau eine generator-Zeile dafür aus und KEINE weiteren Karten für einzelne Zahlen, Uhrzeiten, Daten, Wochentage, Monate oder Jahreszeiten.');
     if (bund && on('vokabel')) types.push(
-      '{"k":"muster","thema":' + q(en ? 'Food and drink' : 'Essen und Trinken') + ',"q":' + q(en ? 'In ' + LG.en + (hasArt ? ', with the article' : '') : 'Auf ' + NAME + (hasArt ? ', mit Artikel' : '')) + ',"items":[[' + q(en ? 'breakfast' : 'das Frühstück') + ',' + q(P.pool[0]) + '],[' + q(en ? 'lunch' : 'das Mittagessen') + ',' + q(P.pool[1]) + '],[' + q(en ? 'dinner' : 'das Abendessen') + ',' + q(P.pool[2]) + ']]}\n' +
+      '{"k":"muster","thema":' + q(en ? 'Food and drink' : 'Essen und Trinken') + ',"q":' + q(en ? 'In ' + (P.nameEn || LG.en) + (hasArt ? ', with the article' : '') : 'Auf ' + NAME + (hasArt ? ', mit Artikel' : '')) + ',"items":[[' + q(en ? 'breakfast' : 'das Frühstück') + ',' + q(P.pool[0]) + '],[' + q(en ? 'lunch' : 'das Mittagessen') + ',' + q(P.pool[1]) + '],[' + q(en ? 'dinner' : 'das Abendessen') + ',' + q(P.pool[2]) + ']]}\n' +
       '   Themenkarte: bündelt 4 bis 12 zusammengehörige Einträge. Die App fragt pro Abfrage 2 bis 3 davon, bevorzugt neue und zuletzt falsche. ' +
       'Jeder Eintrag ist ein Array [f, a]: f = Frage (was angezeigt wird), a = Antwort (was getippt wird); weitere richtige Antworten einfach anhängen: [f, a, alt1, alt2]. ' +
       'Im Normalfall ist f auf ' + L + ' und a auf ' + NAME + '; nur wenn es anders ist, "sprache" angeben: "' + K + '-' + me + '" (f auf ' + NAME + ', a auf ' + L + ') oder "' + K + '-' + K + '". ' +
@@ -1317,14 +1317,15 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     var check = [
       'SPRACHPRÜFUNG (zuerst)',
       'Das Deck ist für ' + NAME + '. Stell zuerst fest, welche Fremdsprache das Material lehrt; Erklärungen und Übersetzungen auf Deutsch oder Englisch zählen nicht. ' +
-      'Lehrt das Material keine ' + NAME + 'kenntnisse, sondern eine andere Sprache, gib ausschließlich diese eine Zeile aus und sonst nichts: ' +
+      'Eine andere Variante derselben Sprache (z. B. Portugiesisch aus Portugal statt aus Brasilien, britisches statt amerikanisches Englisch) zählt nicht als andere Sprache. ' +
+      'Lehrt das Material nicht ' + NAME + ', sondern eine andere Sprache, gib ausschließlich diese eine Zeile aus und sonst nichts: ' +
       '{"k":"falsche_sprache","code":"<ISO-639-1-Code der Sprache des Materials>","name":"<Name dieser Sprache auf Deutsch>"}. ' +
       'Enthält das Material Teile in mehreren Fremdsprachen, nimm nur die Teile auf ' + NAME + '.',
       ''
     ];
     var lines = [
       'Du bist ein erfahrener ' + P.teacher + ' und erstellst Lernkarten für eine Karteikarten-App mit Wiederholsystem.',
-      'Die lernende Person spricht ' + L + ' und lernt ' + NAME + ' (Niveau ' + lv + ').',
+      'Die lernende Person spricht ' + L + ' und lernt ' + NAME + (P.variant ? ' ' + P.variant : '') + ' (Niveau ' + lv + ').',
       '',
       'AUFGABE',
       'Analysiere das Unterrichtsmaterial (Arbeitsblatt, Folien, Skript oder Notizen aus dem Unterricht). ' + where + ' ' +
@@ -1374,8 +1375,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
-/* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch).
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.6.0";
+/* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
 (function (g) {
@@ -1472,7 +1473,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
       }
     },
     pt: {
-      code: 'pt', de: 'Portugiesisch', en: 'Portuguese', self: 'português', flag: 'PT', dir: 'ltr', spaces: true,
+      code: 'pt', de: 'Portugiesisch (Portugal)', en: 'Portuguese (Portugal)', self: 'português europeu', flag: 'PT', dir: 'ltr', spaces: true,
       genders: ['m', 'f'], dets: ['o', 'a'], indets: ['um', 'uma'], plArts: ['os', 'as'],
       articles: ['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas'],
       persons: ['eu', 'tu', 'ele / ela / você', 'nós', 'eles / elas / vocês'], personsArePronouns: true,   // „vós“ ist veraltet und wird kaum unterrichtet
@@ -1482,6 +1483,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
       s: { genus: 'masculino / feminino', det: 'artigo definido', indet: 'artigo indefinido', meaning: 'significado', plural: 'plural', def: 'Que palavra?' },
       tense: 'Presente', done: 'Feito!', rules: [], extra: [],
       prompt: {
+        name: 'Portugiesisch', nameEn: 'Portuguese',
         teacher: 'Portugiesischlehrer', pool: ['o pequeno-almoço', 'o almoço', 'o jantar'],
         expr: ['Ausdrücke mit ter', 'Expressions with ter', 'Auf Portugiesisch, mit ter', 'In Portuguese, with ter', 'Ele tem fome.'],
         ask: 'Quantos anos tens?',
@@ -1513,6 +1515,51 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
           c1: 'imperfeito und futuro do conjuntivo, mais-que-perfeito, Zeitenfolge, Mesoklise (erkennen), Nominalisierungen, Register (formell, umgangssprachlich), Redewendungen'
         },
         tenseNames: '"Pretérito perfeito", "Pretérito imperfeito", "Presente do conjuntivo"', colloc: 'tomar uma decisão, ter cuidado'
+      }
+    },
+    pb: {
+      code: 'pb', de: 'Portugiesisch (Brasilien)', en: 'Portuguese (Brazil)', self: 'português do Brasil', flag: 'BR', dir: 'ltr', spaces: true,
+      genders: ['m', 'f'], dets: ['o', 'a'], indets: ['um', 'uma'], plArts: ['os', 'as'],
+      articles: ['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas'],
+      persons: ['eu', 'você / ele / ela', 'nós', 'vocês / eles / elas'], personsArePronouns: true,   // „tu“ nur regional, „vós“ gar nicht
+      pronouns: ['eu', 'tu', 'você', 'ele', 'ela', 'a gente', 'nós', 'vocês', 'eles', 'elas'], elide: [],
+      infEndings: ['ar', 'er', 'ir', 'ôr'],
+      accents: ['á', 'â', 'ã', 'à', 'ç', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú'],
+      s: { genus: 'masculino / feminino', det: 'artigo definido', indet: 'artigo indefinido', meaning: 'significado', plural: 'plural', def: 'Que palavra?' },
+      tense: 'Presente', done: 'Pronto!', rules: [], extra: [],
+      prompt: {
+        name: 'Portugiesisch', nameEn: 'Portuguese', variant: 'in der brasilianischen Variante',
+        teacher: 'Lehrer für brasilianisches Portugiesisch', pool: ['o café da manhã', 'o almoço', 'o jantar'],
+        expr: ['Ausdrücke mit estar com', 'Expressions with estar com', 'Auf Portugiesisch, mit estar com', 'In Portuguese, with estar com', 'Ele está com fome.'],
+        ask: 'Quantos anos você tem?',
+        opp: [['aberto', 'fechado', 'offen ↔ geschlossen', 'open ↔ closed'], ['cansado', 'descansado', 'müde ↔ ausgeruht', 'tired ↔ rested'], ['cedo', 'tarde', 'früh ↔ spät', 'early ↔ late']],
+        oppEx: 'Adjektive (grande – pequeno), Adverbien und Präpositionen (sempre – nunca, com – sem, em cima – embaixo), Verben (abrir – fechar, chegar – sair) und Nomen mit Artikel (a entrada – a saída, o dia – a noite)',
+        oppAmbig: 'velho – novo oder jovem, perder – ganhar oder achar',
+        nounAns: 'a academia, o celular',
+        verb: ['falar', 'sprechen', 'to speak', 'Presente', ['falo', 'fala', 'falamos', 'falam'], 'regelmäßig, -ar', 'regular, -ar'],
+        persons: 'eu, você/ele/ela, nós, vocês/eles/elas (ohne tu und vós)', refl: 'me lavo, se lava, nos lavamos, se lavam (Pronomen vor dem Verb)',
+        pronouns: 'ohne Subjektpronomen',
+        noun: ['amigo', 'm', 'o', 'um', 'os amigos', 'der Freund', 'the friend'],
+        genusSpec: 'g = "m", "f" oder "m/f". ', nounSpec: 'det = o | a (bei m/f z. B. "o/a"). indet = um | uma. ',
+        plSpec: 'pl = Plural mit bestimmtem Artikel (os, as), immer angeben; nur weglassen, wenn das Wort keinen gebräuchlichen Plural hat. ',
+        alt: 'foto', plinfo: '-ão wird zu -ões, -ães oder -ãos',
+        voc: ['bom dia', 'guten Morgen; guten Tag', 'good morning'],
+        ruleTheme: ['Präposition und Artikel', 'Prepositions and articles'],
+        rule: ['Wie lautet die Zusammenziehung von *em* + *o*, z. B. in *___ restaurante*?', 'What is the contraction of *em* + *o*, as in *___ restaurante*?', '**no** – *no restaurante, na praia, nos Estados Unidos*', 'no'],
+        cloze: ['Amanhã vou ___ cinema com meus amigos.', 'ao', 'Morgen gehe ich mit meinen Freunden ins Kino.', 'Tomorrow I am going to the cinema with my friends.', 'a + o = ao', 'a + o = ao'],
+        clozeTheme: ['Präposition und Artikel', 'Prepositions and articles'],
+        trans: ['Hoje como uma pizza.', 'Setze ins pretérito perfeito.', 'Put into the pretérito perfeito.', 'Hoje comi uma pizza.'],
+        def: ['se apressar', 'sich beeilen', 'to hurry', 'fazer alguma coisa rápido'],
+        rulesFrom: 'z. B. ser oder estar; é uma hora / são duas horas; Zusammenziehungen (no, na, do, da, ao, à); Stellung der Pronomen (me chamo); Verneinung mit não … nunca',
+        check: 'Schreibung und Wortschatz Brasiliens (café da manhã, ônibus, trem, celular, econômico, Antônio). Akzente und Tilde (está, avó – avô, não, mãe), ç, Pronomen vor dem Verb (me chamo, se lava), Zusammenziehungen (no, da, ao). Steht im Material eine Form aus Portugal, nimm die brasilianische als Antwort und gib die aus Portugal als "alt" an',
+        rulesWhen: 'z. B. wann o, a, os, as und um, uma stehen; Zusammenziehungen mit em, de, a, por; ser oder estar; die Endungen einer Konjugation',
+        traps: 'z. B. Plurale auf -ões, -ães, -ãos; Nomen auf -agem sind feminin; unregelmäßige Verben (ser, ir, ter, fazer); Wörter, die in Portugal anders heißen (ônibus – autocarro, trem – comboio)',
+        tenses: {
+          b1: 'pretérito perfeito und pretérito imperfeito (und wann welches), Zukunft mit ir + Infinitiv, estar + gerúndio (estou falando), Objektpronomen und ihre Stellung, Komparativ und Superlativ, Relativsätze mit que und onde',
+          b2: 'presente do subjuntivo, futuro do pretérito, Bedingungssätze mit se, Passiv, indirekte Rede, persönlicher Infinitiv, Konnektoren (embora, para que, apesar de)',
+          c1: 'imperfeito und futuro do subjuntivo, mais-que-perfeito, Zeitenfolge, Register (formell und umgangssprachlich: a gente, tá, pra), Redewendungen'
+        },
+        tenseNames: '"Pretérito perfeito", "Pretérito imperfeito", "Presente do subjuntivo"', colloc: 'tomar uma decisão, tomar cuidado'
       }
     },
     ja: {
@@ -1671,6 +1718,16 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
       { k: 'regel', thema: 'Präposition und Artikel', q: 'Wie lautet die Zusammenziehung von *em* + *o*, z. B. in *___ restaurante*?', a: '**no** – *no restaurante, na praia, nos Estados Unidos*', kurz: ['no'], info: INFO.regel },
       { k: 'luecke', thema: 'Präposition und Artikel', satz: 'Amanhã vou ___ cinema com os meus amigos.', a: 'ao', m: 'Morgen gehe ich mit meinen Freunden ins Kino.', info: 'a + o = ao. ' + INFO.luecke }
     ],
+    pb: [
+      { k: 'nomen', pb: 'amigo', g: 'm', det: 'o', indet: 'um', pl: 'os amigos', m: 'der Freund', info: INFO.nomen },
+      { k: 'verb', inf: 'ser', m: 'sein', tempus: 'Presente', formen: ['sou', 'é', 'somos', 'são'], info: INFO.verb },
+      { k: 'muster', thema: 'Essen und Trinken', q: 'Auf Portugiesisch, mit Artikel', sprache: 'de-pb', info: INFO.thema,
+        items: [{ f: 'das Frühstück', a: 'o café da manhã' }, { f: 'das Mittagessen', a: 'o almoço' }, { f: 'das Abendessen', a: 'o jantar' }, { f: 'das Wasser', a: 'a água' }, { f: 'das Brot', a: 'o pão' }] },
+      { k: 'muster', thema: 'Gegenteile · Eigenschaften', q: 'Was ist das Gegenteil?', sprache: 'pb-pb', beidseitig: true, info: INFO.opp,
+        items: [{ f: 'grande', a: 'pequeno', g: 'groß ↔ klein' }, { f: 'aberto', a: 'fechado', g: 'offen ↔ geschlossen' }, { f: 'quente', a: 'frio', g: 'warm, heiß ↔ kalt' }] },
+      { k: 'regel', thema: 'Präposition und Artikel', q: 'Wie lautet die Zusammenziehung von *em* + *o*, z. B. in *___ restaurante*?', a: '**no** – *no restaurante, na praia, nos Estados Unidos*', kurz: ['no'], info: INFO.regel },
+      { k: 'luecke', thema: 'Präposition und Artikel', satz: 'Amanhã vou ___ cinema com meus amigos.', a: 'ao', m: 'Morgen gehe ich mit meinen Freunden ins Kino.', info: 'a + o = ao. ' + INFO.luecke }
+    ],
     ja: [
       { k: 'nomen', ja: '学校', lesung: 'がっこう', m: 'die Schule', info: 'Nomen-Karten: Lesung und Bedeutung, in beide Richtungen. Beim Übersetzen zählt auch die Antwort in Hiragana.' },
       { k: 'verb', inf: '食べる', lesung: 'たべる', m: 'essen', tempus: 'Grundformen', formen: ['食べます / たべます', '食べない / たべない', '食べた / たべた', '食べて / たべて'], info: 'Verb-Karten: erst alle Grundformen, danach einzelne in zufälliger Reihenfolge.' },
@@ -1692,7 +1749,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
       { k: 'luecke', thema: 'Satzbau', satz: '我___北京人。', a: '是', m: 'Ich bin aus Peking.', info: 'sein: 是. ' + INFO.luecke }
     ]
   };
-  ['en', 'es', 'pt', 'ja', 'zh'].forEach(function (k) { S.PROFILES[k].starter = STARTERS[k]; });
+  ['en', 'es', 'pt', 'pb', 'ja', 'zh'].forEach(function (k) { S.PROFILES[k].starter = STARTERS[k]; });
   S.LANGS.it.starter = STARTERS.it; S.LANGS.fr.starter = STARTERS.fr;
   Object.keys(S.PROFILES).forEach(function (k) { S.addLang(S.PROFILES[k]); });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -4524,7 +4581,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
   }
 
   /* ---------- Sprachen: Auswahl, Profile laden oder von Claude erstellen lassen ---------- */
-  var FIRST_LANGS = ['it', 'fr', 'es', 'en', 'pt', 'ja', 'zh'];
+  var FIRST_LANGS = ['it', 'fr', 'es', 'en', 'pt', 'pb', 'ja', 'zh'];
   function langReady(code) { return !!S.LANGS[code] || (S.langListCache || []).some(function (l) { return l.code === code && l.ready; }); }
   function langName(code) {
     if (S.LANGS[code]) return S.LANGS[code].de;
@@ -5916,7 +5973,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.5.4";
     learn.appendChild(h('div', { class: 'opt' }, h('span', null, 'Neue Karten pro Tag'), h('span', { class: 'stepper' },
       h('button', { type: 'button', id: 'npd-minus', 'aria-label': 'Weniger neue Karten', onclick: function () { step(-5); } }, '−'), out,
       h('button', { type: 'button', id: 'npd-plus', 'aria-label': 'Mehr neue Karten', onclick: function () { step(5); } }, '+'))));
-    learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Fehlende Akzente als Fehler werten', h('br'), h('span', { class: 'muted small' }, 'Aus: ' + ({ it: 'caffe statt caffè', fr: 'ecole statt école', es: 'cancion statt canción', pt: 'cafe statt café' }[accountTl()] || 'ein fehlender Akzent') + ' gilt, mit Hinweis. Akzente und Tilden, die die Bedeutung ändern (è, à, ñ, ã …), zählen immer.')),
+    learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Fehlende Akzente als Fehler werten', h('br'), h('span', { class: 'muted small' }, 'Aus: ' + ({ it: 'caffe statt caffè', fr: 'ecole statt école', es: 'cancion statt canción', pt: 'cafe statt café', pb: 'cafe statt café' }[accountTl()] || 'ein fehlender Akzent') + ' gilt, mit Hinweis. Akzente und Tilden, die die Bedeutung ändern (è, à, ñ, ã …), zählen immer.')),
       h('input', { type: 'checkbox', class: 'switch', id: 'strict', 'aria-label': 'Fehlende Akzente als Fehler werten', checked: st.strict, onchange: function (e) { st.strict = e.target.checked; saveMeta(); } })));
     var lsel = h('select', { class: 'sel', id: 'lang', style: 'width:auto;min-width:150px', onchange: function (e) { st.lang = e.target.value; saveMeta(); } }, h('option', { value: 'de' }, 'Deutsch'), h('option', { value: 'en' }, 'Englisch'));
     lsel.value = st.lang;

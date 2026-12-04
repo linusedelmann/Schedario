@@ -5,12 +5,12 @@
 export const LANG_MODEL = 'claude-opus-5-5';
 export const LANG_MAX_TOKENS = 16000;
 // In der App fest eingebaut – dafür wird nie ein Profil erstellt
-export const BUILTIN = ['it', 'fr', 'en', 'es', 'pt', 'ja', 'zh'];
+export const BUILTIN = ['it', 'fr', 'en', 'es', 'pt', 'pb', 'ja', 'zh'];
 
 // Sprachen, für die ein Profil erstellt werden darf: Code → [Deutsch, Englisch]
 export const LANG_LIST = {
   it: ['Italienisch', 'Italian'], fr: ['Französisch', 'French'], en: ['Englisch', 'English'], es: ['Spanisch', 'Spanish'],
-  pt: ['Portugiesisch', 'Portuguese'], ja: ['Japanisch', 'Japanese'], zh: ['Chinesisch', 'Chinese (Mandarin)'],
+  pt: ['Portugiesisch (Portugal)', 'Portuguese (Portugal)'], pb: ['Portugiesisch (Brasilien)', 'Portuguese (Brazil)'], ja: ['Japanisch', 'Japanese'], zh: ['Chinesisch', 'Chinese (Mandarin)'],
   de: ['Deutsch', 'German'], nl: ['Niederländisch', 'Dutch'], sv: ['Schwedisch', 'Swedish'], no: ['Norwegisch', 'Norwegian (Bokmål)'],
   da: ['Dänisch', 'Danish'], is: ['Isländisch', 'Icelandic'], fi: ['Finnisch', 'Finnish'], et: ['Estnisch', 'Estonian'],
   pl: ['Polnisch', 'Polish'], cs: ['Tschechisch', 'Czech'], sk: ['Slowakisch', 'Slovak'], hu: ['Ungarisch', 'Hungarian'],

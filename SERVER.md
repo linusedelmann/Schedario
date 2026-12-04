@@ -107,7 +107,7 @@ Funktioniert auf dem iPhone ab iOS 16.4, und nur in der App vom Home-Bildschirm.
 
 Beim Anlegen eines Kontos wählt man die Sprache und das Niveau. Danach liegt ein kleines Beispieldeck mit 4 bis 6 Karten bereit, das zeigt, wie Recap fragt.
 
-- **Eingebaut:** Italienisch, Französisch, Englisch, Spanisch, Portugiesisch, Japanisch, Chinesisch.
+- **Eingebaut:** Italienisch, Französisch, Englisch, Spanisch, Portugiesisch (Portugal und Brasilien), Japanisch, Chinesisch.
 - **Alle anderen** (rund 50, Liste in `server/langs.js`): Beim ersten Mal erstellt Claude Opus 5.5 ein Sprachprofil (Artikel, Genus, Konjugation, Sonderzeichen, Beispiele für den Import, Beispielkarten). Der Server prüft es und speichert es für alle; jede Sprache wird nur einmal erstellt. Das dauert ein bis zwei Minuten und kostet etwa 10 bis 15 Cent. Bei Gästen geht das ins gemeinsame Monatsbudget (nicht ins eigene Guthaben); höchstens 10 neue Sprachen pro Tag.
 - Generatoren (Zahlen, Uhrzeit, Datum …) und die eingebaute Liste der Gegenteile gibt es nur für Italienisch und Französisch. In den anderen Sprachen macht Claude daraus Themenkarten.
 
