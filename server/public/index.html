@@ -343,6 +343,7 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 
 .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(520px, calc(100vw - 32px)); background: var(--ink); color: var(--paper); padding: 11px 16px; border-radius: 12px; font-size: 15px; font-weight: 600; z-index: 20; opacity: 0; pointer-events: none; transition: opacity 0.2s; text-align: center; }
 .toast.show { opacity: 1; }
+.toast.top { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
 .dialog { position: fixed; inset: 0; z-index: 30; background: rgba(8, 12, 18, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 .dialog-box { background: var(--card); border-radius: 18px; padding: 20px; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
 .dialog-box h2 { font-size: 20px; }
@@ -1395,7 +1396,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.4";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.5";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4478,7 +4479,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.4";
   /* ---------- Meldungen und Rückfragen ---------- */
   var toastTimer = null;
   function toast(msg, ms) {
-    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    var t = $('toast'), ae = doc.activeElement;
+    t.textContent = msg;
+    // Tastatur offen (Eingabefeld aktiv): oben anzeigen, sonst verdeckt sie den Hinweis
+    t.classList.toggle('top', !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || !!(app.sess && app.route === 'lernen'));
+    t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2600);
   }
   function ask(title, text, okLabel, danger) {
@@ -5534,7 +5539,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.4";
       if (!g.speechSynthesis || !g.SpeechSynthesisUtterance) { toast('Vorlesen geht auf diesem Gerät nicht.'); return; }
       if (!warned && !S.store.get('sayHint') && /iPhone|iPad|iPod/.test((g.navigator && g.navigator.userAgent) || '')) {
         warned = true; S.store.set('sayHint', 1);   // nur ein einziges Mal
-        toast('Hier liest die iPhone-Stimme vor. Dafür darf das iPhone nicht auf stumm stehen.', 5000);
+        toast('Du bist offline, die iPhone-Stimme liest vor. Dafür darf das iPhone nicht auf stumm stehen.', 6000);
       }
       var u = new g.SpeechSynthesisUtterance(text), tag = bcp(tl), v = voiceFor(tag);
       u.lang = v ? v.lang : tag; if (v) u.voice = v; u.rate = 0.9;
