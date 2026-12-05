@@ -3,7 +3,7 @@
 // Beispiele für den Import-Prompt. Es wird pro Sprache nur einmal erstellt und dann für alle Konten gespeichert.
 
 export const LANG_MODEL = 'claude-opus-5-5';
-export const LANG_MAX_TOKENS = 16000;
+export const LANG_MAX_TOKENS = 20000;
 // In der App fest eingebaut – dafür wird nie ein Profil erstellt
 export const BUILTIN = ['it', 'fr', 'en', 'es', 'pt', 'pb', 'ja', 'zh'];
 
@@ -382,6 +382,7 @@ export function langPrompt(code) {
     '- rules: Erklärungen zu Artikelformen, die die App bei einem Nomen anzeigt: [{"det":"…","g":"m|f|n"(optional),"de":"…","en":"…"}]; meist [] oder 1 bis 3 Einträge.',
     '- extra: Zusatzangaben, die bei Wörtern abgefragt werden, wenn die Schrift allein nicht reicht: z. B. Umschrift bei nicht lateinischer Schrift, die man nicht aussprechen kann, Aspektpartner bei russischen Verben (höchstens 3). Form: {"key":"kleinbuchstaben","de":"…","en":"…","s":"Begriff in der Zielsprache","alt":true wenn die Angabe auch als Antwort gelten soll,"on":["nomen","verb","vokabel"],"spec":"Anweisung für den Import, beginnt mit dem Schlüssel in Anführungszeichen"}. Für Sprachen mit lateinischer Schrift meist []. Wenn extra gesetzt ist, zeige die Schlüssel in prompt.nounExtra / verbExtra / vocExtra.',
     '- starter: 4 bis 6 Beispielkarten für das Beispieldeck neuer Konten, im Format des Imports (wie im Muster): ein "nomen", ein "verb" (bzw. "vokabel", wenn es keine Konjugation gibt), eine Themenkarte "muster" mit 5 Einträgen (Essen und Trinken), eine Gegenteil-Themenkarte (sprache "' + code + '-' + code + '", beidseitig, mit g), eine "regel" und ein "luecke". Die Zielsprache steht beim Nomen unter dem Schlüssel "' + code + '". Ganz einfache Wörter (A1). "info" = ein kurzer Satz auf Deutsch, der erklärt, wie die App diese Kartenart abfragt (wie im Muster).',
+    '- starterB und starterC: genauso aufgebaut, aber für Niveau B1–B2 (z. B. Thema „Arbeit und Beruf“, Vergangenheitszeit, abstraktere Gegenteile) und C1–C2 (z. B. Thema „Meinung und Diskussion“, Konjunktiv oder vergleichbare Strukturen, Redewendungen). Gleiche Kartenarten, gleiche Felder, Wörter passend zum Niveau.',
     '- prompt: alle Felder wie im Muster, mit Beispielen in der Zielsprache und Erklärungen auf Deutsch. noun = [Wort, g, det, indet, Plural mit Artikel, Bedeutung deutsch mit Artikel, Bedeutung englisch mit "the"]; leere Strings, wo es nichts gibt. verb = [Infinitiv, deutsch, englisch, tempus, [Formen in der Reihenfolge von persons], Info deutsch, Info englisch]; weglassen, wenn persons leer ist. genusSpec, nounSpec, plSpec: vollständige Sätze, die erklären, welche Werte g, det, indet und pl haben (oder dass es sie nicht gibt). tenses: was auf B1, B2 und C1 dazukommt. verbSpec, verbLevel, focus, vocExtra, nounExtra, verbExtra: optional, nur wenn die Sprache sie braucht (siehe Beschreibung oben).',
     '',
     'Alle Beispiele müssen korrekt, typisch für Lehrbücher und zum Niveau A1 passend sein (außer tenses, trans, def). Schreibe Wörter der Zielsprache in ihrer üblichen Schrift.',
@@ -466,7 +467,11 @@ export function cleanProfile(p, code) {
   });
   out.starter = cleanStarter(p.starter, code, out.extra.map(e => e.key));
   if (out.starter.length < 4) bad('starter braucht 4 bis 6 Beispielkarten');
-  if (JSON.stringify(out).length > 40000) bad('zu groß');
+  ['starterB', 'starterC'].forEach(k => {   // höhere Niveaus: freiwillig, sonst gilt das A1-Deck
+    const st = cleanStarter(p[k], code, out.extra.map(e => e.key));
+    if (st.length >= 4) out[k] = st;
+  });
+  if (JSON.stringify(out).length > 60000) bad('zu groß');
   return out;
 }
 

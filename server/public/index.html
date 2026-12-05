@@ -315,6 +315,15 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .fix .say, .dv-say .say { width: 30px; height: 30px; margin-left: 8px; }
 .fix .say svg, .dv-say .say svg { width: 16px; height: 16px; }
 .dv-say { display: flex; align-items: center; flex-wrap: wrap; }
+.hear-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0 6px; }
+.hear-play { display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.hear-play svg { width: 26px; height: 26px; }
+.hear-play:active { transform: scale(0.97); }
+.linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; padding: 4px; }
+.linkbtn.small { font-size: 14.5px; }
+.listen-ask { margin-top: 12px; }
+.listen-ask .ask-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.listen-ask .ask-row .btn { flex: 1; }
 .ai-busy { color: var(--muted); font-size: 14.5px; flex-wrap: nowrap; }
 .spinner.small { width: 16px; height: 16px; border-width: 2px; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
@@ -968,8 +977,41 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     }
     return '';
   };
+  /* ---------- Höraufgaben ----------
+     Die App spielt ein Wort oder einen kurzen Satz in der Zielsprache vor; man schreibt auf, was man hört, und sagt, was es bedeutet.
+     Varianten: 'h' (Nomen, Vokabel) bzw. 'h:<Nr.>' (ein Eintrag einer Themenkarte). */
+  S.hearOptions = function (c) {
+    var out = [], x = c.x, meaning = null;
+    if (c.kind === 'noun' && x && x.t === 'n') {
+      (c.fields || []).forEach(function (f) { if (f.lenient) meaning = f.a; });
+      var word = String(x.sg || '').split(' / ')[0].trim();
+      if (word) out.push({ variant: 'h', text: word, meaning: meaning });
+    } else if (c.kind === 'voc' && c.frontIt && c.front && !/_{2,}/.test(c.front)) {
+      (c.fields || []).forEach(function (f) { if (f.lenient) meaning = f.a; });
+      if (meaning) out.push({ variant: 'h', text: String(c.front).replace(/\*+/g, '').trim(), meaning: meaning });
+    } else if (c.kind === 'pool' && x && x.t === 'p' && Array.isArray(x.items)) {
+      var sp = String(x.sp || ''), fl = sp.split('-')[0], al = sp.split('-')[1];
+      if (fl === al) return out;   // Gegenteile: beide Seiten in der Zielsprache, keine Bedeutung zum Abfragen
+      x.items.forEach(function (it, i) {
+        var text = al === fl ? '' : (al !== 'de' && al !== 'en') ? it.a : it.f, mean = text === it.a ? it.f : it.a;
+        if (text && String(text).length <= 80) out.push({ variant: 'h:' + i, text: String(text).trim(), alt: text === it.a ? (it.alt || []) : (it.falt || []), meaning: mean, item: i });
+      });
+    }
+    return out;
+  };
+  S.hearView = function (c, variant) {
+    var o = S.hearOptions(c).filter(function (p) { return p.variant === variant; })[0];
+    if (!o) return null;
+    var x = c.x, tl = S.tlOf(c), en = ((x && x.lang) || 'de') === 'en', T = S.TX(en ? 'en' : 'de', tl);
+    var fields = [{ l: en ? 'What do you hear?' : 'Was hörst du?', a: o.text, alt: o.alt || [], it: true, item: o.item, h: '', ph: '' }];
+    if (o.meaning) fields.push({ l: T.meaning, s: T.meaningS, a: o.meaning, lenient: true });
+    return { variant: variant, kind: 'hear', hear: o.text, eyebrow: (en ? 'Listening' : 'Hören') + (c.kind === 'pool' && c.eyebrow ? ' · ' + c.eyebrow : ''), front: '', frontIt: false,
+      sub: en ? 'Listen and write what you hear.' : 'Hör zu und schreib, was du hörst.', fields: fields,
+      back: '**' + o.text + '**' + (o.meaning ? ' — ' + o.meaning : ''), why: '', info: '', src: c.src || '' };
+  };
   /* Baut die Ansicht einer Karte für eine Variante; mischt die Reihenfolge aller Auswahlknöpfe. */
   S.present = function (c, variant) {
+    if (variant && /^h(:\d+)?$/.test(variant)) { var hv = S.hearView(c, variant); if (hv) return hv; variant = ''; }
     var x = c.x, tl = S.tlOf(c), T = S.TX((x && x.lang) || 'de', tl), LG = S.LANG(tl), i;
     var v = { variant: '', kind: c.kind, eyebrow: c.eyebrow, front: c.front, frontIt: !!c.frontIt, sub: c.sub || '',
       fields: c.fields, back: c.back, why: c.why || '', info: c.info || '', src: c.src || '' };
@@ -1189,6 +1231,8 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
       s: { genus: String(s0.genus || ''), det: String(s0.det || ''), indet: String(s0.indet || ''), meaning: String(s0.meaning || ''), plural: String(s0.plural || ''), def: String(s0.def || '') },
       tense: String(p.tense || ''), done: String(p.done || ''),
       starter: (Array.isArray(p.starter) ? p.starter : []).filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); }).slice(0, 8),
+      starterB: (Array.isArray(p.starterB) ? p.starterB : []).filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); }).slice(0, 8),
+      starterC: (Array.isArray(p.starterC) ? p.starterC : []).filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); }).slice(0, 8),
       extra: (Array.isArray(p.extra) ? p.extra : []).filter(function (e) { return e && /^[a-z]{2,12}$/.test(e.key || '') && typeof e.de === 'string'; }).slice(0, 3).map(function (e) {
         return { key: e.key, de: e.de, en: String(e.en || e.de), s: String(e.s || ''), alt: !!e.alt, spec: String(e.spec || ''), on: strs(e.on, 3).filter(function (k) { return EXTRA_ON.indexOf(k) >= 0; }) };
       }),
@@ -1396,7 +1440,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -1770,8 +1814,199 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
       { k: 'luecke', thema: 'Satzbau', satz: '我___北京人。', a: '是', m: 'Ich bin aus Peking.', info: 'sein: 是. ' + INFO.luecke }
     ]
   };
-  ['en', 'es', 'pt', 'pb', 'ja', 'zh'].forEach(function (k) { S.PROFILES[k].starter = STARTERS[k]; });
+  /* Beispielkarten für höhere Niveaus: b = B1–B2, c = C1–C2 (A1–A2 sind die STARTERS oben). Fehlt "info", gilt die der gleichen Kartenart aus A. */
+  var STARTERS_LV = {
+    it: {
+      b: [
+        { k: 'nomen', it: 'esperienza', g: 'f', det: "l'", indet: "un'", pl: 'le esperienze', m: 'die Erfahrung' },
+        { k: 'verb', inf: 'vedere', m: 'sehen', tempus: 'Passato prossimo', formen: ['ho visto', 'hai visto', 'ha visto', 'abbiamo visto', 'avete visto', 'hanno visto'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Italienisch, mit Artikel', sprache: 'de-it',
+          items: [{ f: 'der Vertrag', a: 'il contratto' }, { f: 'das Vorstellungsgespräch', a: 'il colloquio di lavoro', alt: ['il colloquio'] }, { f: 'das Gehalt', a: 'lo stipendio' }, { f: 'der Kollege', a: 'il collega' }, { f: 'die Besprechung', a: 'la riunione' }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'it-it', beidseitig: true,
+          items: [{ f: 'aumentare', a: 'diminuire', g: 'zunehmen ↔ abnehmen' }, { f: 'vincere', a: 'perdere', g: 'gewinnen ↔ verlieren' }, { f: 'pubblico', a: 'privato', g: 'öffentlich ↔ privat' }] },
+        { k: 'regel', thema: 'Passato prossimo', q: 'Welches Hilfsverb nehmen Verben der Bewegung wie *andare* im Passato prossimo?', a: '**essere** – *sono andato, è arrivata, siamo partiti* (das Partizip wird angeglichen)', kurz: ['essere'] },
+        { k: 'luecke', thema: 'Passato prossimo', satz: 'Ieri ___ al mare con gli amici.', a: 'siamo andati', m: 'Gestern sind wir mit den Freunden ans Meer gefahren.', info: 'andare → Hilfsverb essere. ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', it: 'crisi', g: 'f', det: 'la', indet: 'una', pl: 'le crisi', m: 'die Krise', plinfo: 'Nomen auf -i bleiben im Plural gleich.' },
+        { k: 'verb', inf: 'essere', m: 'sein', tempus: 'Congiuntivo presente', formen: ['sia', 'sia', 'sia', 'siamo', 'siate', 'siano'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Italienisch', sprache: 'de-it',
+          items: [{ f: 'meiner Meinung nach', a: 'secondo me', alt: ['a mio parere', 'a mio avviso'] }, { f: 'trotzdem', a: 'tuttavia', alt: ['ciononostante', 'nonostante ciò'] }, { f: 'zusammenfassend', a: 'in sintesi', alt: ['riassumendo'] }, { f: 'es kommt darauf an', a: 'dipende' }, { f: 'einerseits … andererseits', a: "da un lato … dall'altro", alt: ["da una parte … dall'altra"] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'it-it', beidseitig: true,
+          items: [{ f: 'ottimista', a: 'pessimista', g: 'optimistisch ↔ pessimistisch' }, { f: 'accettare', a: 'rifiutare', g: 'annehmen ↔ ablehnen' }, { f: "l'aumento", a: 'il calo', g: 'der Anstieg ↔ der Rückgang', alt: ['la diminuzione'] }] },
+        { k: 'regel', thema: 'Congiuntivo', q: 'Welcher Modus steht nach Ausdrücken der Meinung wie *credo che*?', a: '**der Congiuntivo** – *credo che sia vero, penso che abbia ragione*', kurz: ['congiuntivo'] },
+        { k: 'luecke', thema: 'Congiuntivo', satz: 'Penso che lui ___ ragione.', a: 'abbia', m: 'Ich glaube, dass er recht hat.', info: 'avere im Congiuntivo: abbia. ' + INFO.luecke }
+      ]
+    },
+    fr: {
+      b: [
+        { k: 'nomen', fr: 'expérience', g: 'f', det: "l'", indet: 'une', pl: 'les expériences', m: 'die Erfahrung' },
+        { k: 'verb', inf: 'voir', m: 'sehen', tempus: 'Passé composé', formen: ['ai vu', 'as vu', 'a vu', 'avons vu', 'avez vu', 'ont vu'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Französisch, mit Artikel', sprache: 'de-fr',
+          items: [{ f: 'der Vertrag', a: 'le contrat' }, { f: 'das Vorstellungsgespräch', a: "l'entretien d'embauche", alt: ["l'entretien"] }, { f: 'das Gehalt', a: 'le salaire' }, { f: 'der Kollege', a: 'le collègue' }, { f: 'die Besprechung', a: 'la réunion' }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'fr-fr', beidseitig: true,
+          items: [{ f: 'augmenter', a: 'diminuer', g: 'zunehmen ↔ abnehmen', alt: ['baisser'] }, { f: 'gagner', a: 'perdre', g: 'gewinnen ↔ verlieren' }, { f: 'public', a: 'privé', g: 'öffentlich ↔ privat' }] },
+        { k: 'regel', thema: 'Passé composé', q: 'Welches Hilfsverb nehmen Verben der Bewegung wie *aller* im Passé composé?', a: '**être** – *je suis allé(e), elle est arrivée, nous sommes partis*', kurz: ['être'] },
+        { k: 'luecke', thema: 'Passé composé', satz: 'Hier, nous ___ au cinéma.', a: 'sommes allés', alt: ['sommes allées'], m: 'Gestern sind wir ins Kino gegangen.', info: 'aller → Hilfsverb être. ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', fr: 'crise', g: 'f', det: 'la', indet: 'une', pl: 'les crises', m: 'die Krise' },
+        { k: 'verb', inf: 'être', m: 'sein', tempus: 'Subjonctif présent', formen: ['sois', 'sois', 'soit', 'soyons', 'soyez', 'soient'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Französisch', sprache: 'de-fr',
+          items: [{ f: 'meiner Meinung nach', a: 'à mon avis', alt: ['selon moi', "d'après moi"] }, { f: 'trotzdem', a: 'pourtant', alt: ['cependant', 'néanmoins', 'quand même'] }, { f: 'zusammenfassend', a: 'en résumé', alt: ['pour résumer'] }, { f: 'es kommt darauf an', a: 'ça dépend', alt: ['cela dépend'] }, { f: 'einerseits … andererseits', a: "d'un côté … de l'autre", alt: ["d'une part … d'autre part"] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'fr-fr', beidseitig: true,
+          items: [{ f: 'optimiste', a: 'pessimiste', g: 'optimistisch ↔ pessimistisch' }, { f: 'accepter', a: 'refuser', g: 'annehmen ↔ ablehnen' }, { f: 'la hausse', a: 'la baisse', g: 'der Anstieg ↔ der Rückgang' }] },
+        { k: 'regel', thema: 'Subjonctif', q: 'Welcher Modus steht nach *il faut que*?', a: '**der Subjonctif** – *il faut que tu viennes, il faut que je sois là*', kurz: ['subjonctif'] },
+        { k: 'luecke', thema: 'Subjonctif', satz: 'Il faut que tu ___ tes devoirs.', a: 'fasses', m: 'Du musst deine Hausaufgaben machen.', info: 'faire im Subjonctif: fasses. ' + INFO.luecke }
+      ]
+    },
+    en: {
+      b: [
+        { k: 'nomen', en: 'crisis', pl: 'crises', m: 'die Krise', plinfo: 'Fremdwort: -is wird zu -es.' },
+        { k: 'verb', inf: 'bring', m: 'bringen', tempus: 'Irregular verbs', formen: ['brought', 'brought'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Englisch', sprache: 'de-en',
+          items: [{ f: 'der Vertrag', a: 'contract' }, { f: 'das Vorstellungsgespräch', a: 'job interview', alt: ['interview'] }, { f: 'das Gehalt', a: 'salary' }, { f: 'der Kollege', a: 'colleague', alt: ['coworker', 'co-worker'] }, { f: 'die Besprechung', a: 'meeting' }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'en-en', beidseitig: true,
+          items: [{ f: 'increase', a: 'decrease', g: 'zunehmen ↔ abnehmen' }, { f: 'win', a: 'lose', g: 'gewinnen ↔ verlieren' }, { f: 'public', a: 'private', g: 'öffentlich ↔ privat' }] },
+        { k: 'regel', thema: 'Present perfect', q: 'Welche Zeitform steht bei *since* und *for* für etwas, das bis jetzt andauert, z. B. *I ___ here since 2020*?', a: '**Present perfect** – *I have lived here since 2020, she has worked here for years*', kurz: ['present perfect'] },
+        { k: 'luecke', thema: 'Present perfect', satz: 'I ___ here since 2020.', a: 'have lived', alt: ["'ve lived", 'have been living'], m: 'Ich wohne seit 2020 hier.', info: 'since/for + bis jetzt: present perfect. ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', en: 'phenomenon', pl: 'phenomena', m: 'das Phänomen', plinfo: 'Griechischer Plural: -on wird zu -a.' },
+        { k: 'verb', inf: 'forbid', m: 'verbieten', tempus: 'Irregular verbs', formen: ['forbade', 'forbidden'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Englisch', sprache: 'de-en',
+          items: [{ f: 'meiner Meinung nach', a: 'in my opinion', alt: ['in my view'] }, { f: 'trotzdem', a: 'nevertheless', alt: ['nonetheless', 'still'] }, { f: 'zusammenfassend', a: 'to sum up', alt: ['in summary', 'in conclusion'] }, { f: 'es kommt darauf an', a: 'it depends' }, { f: 'einerseits … andererseits', a: 'on the one hand … on the other hand' }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'en-en', beidseitig: true,
+          items: [{ f: 'optimistic', a: 'pessimistic', g: 'optimistisch ↔ pessimistisch' }, { f: 'accept', a: 'reject', g: 'annehmen ↔ ablehnen', alt: ['refuse', 'decline'] }, { f: 'temporary', a: 'permanent', g: 'vorübergehend ↔ dauerhaft' }] },
+        { k: 'regel', thema: 'Inversion', q: 'Wie geht der Satz weiter, wenn *Never* am Anfang steht: *Never ___ I seen such a thing*?', a: '**have** – Inversion: *Never have I seen …, Rarely does she …, Not only did he …*', kurz: ['have'] },
+        { k: 'luecke', thema: 'Third conditional', satz: 'If I ___ earlier, I would have helped.', a: 'had known', alt: ["'d known"], m: 'Hätte ich es früher gewusst, hätte ich geholfen.', info: 'Third conditional: if + past perfect. ' + INFO.luecke }
+      ]
+    },
+    es: {
+      b: [
+        { k: 'nomen', es: 'experiencia', g: 'f', det: 'la', indet: 'una', pl: 'las experiencias', m: 'die Erfahrung' },
+        { k: 'verb', inf: 'hacer', m: 'machen', tempus: 'Pretérito indefinido', formen: ['hice', 'hiciste', 'hizo', 'hicimos', 'hicisteis', 'hicieron'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Spanisch, mit Artikel', sprache: 'de-es',
+          items: [{ f: 'der Vertrag', a: 'el contrato' }, { f: 'das Vorstellungsgespräch', a: 'la entrevista de trabajo', alt: ['la entrevista'] }, { f: 'das Gehalt', a: 'el sueldo', alt: ['el salario'] }, { f: 'der Kollege', a: 'el compañero de trabajo', alt: ['el compañero', 'el colega'] }, { f: 'die Besprechung', a: 'la reunión' }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'es-es', beidseitig: true,
+          items: [{ f: 'aumentar', a: 'disminuir', g: 'zunehmen ↔ abnehmen' }, { f: 'ganar', a: 'perder', g: 'gewinnen ↔ verlieren' }, { f: 'público', a: 'privado', g: 'öffentlich ↔ privat' }] },
+        { k: 'regel', thema: 'Vergangenheit', q: 'Welche Vergangenheitszeit steht für abgeschlossene Handlungen zu einem bestimmten Zeitpunkt, z. B. *Ayer ___ paella*?', a: '**Pretérito indefinido** – *ayer comí paella, el lunes fuimos al cine*', kurz: ['indefinido', 'pretérito indefinido', 'pretérito perfecto simple'] },
+        { k: 'luecke', thema: 'Pretérito indefinido', satz: 'Ayer ___ al cine con mis amigos.', a: 'fuimos', m: 'Gestern sind wir mit meinen Freunden ins Kino gegangen.', info: 'ir im Indefinido: fui, fuiste, fue, fuimos … ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', es: 'crisis', g: 'f', det: 'la', indet: 'una', pl: 'las crisis', m: 'die Krise', plinfo: 'Nomen auf -is bleiben im Plural gleich.' },
+        { k: 'verb', inf: 'ser', m: 'sein', tempus: 'Presente de subjuntivo', formen: ['sea', 'seas', 'sea', 'seamos', 'seáis', 'sean'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Spanisch', sprache: 'de-es',
+          items: [{ f: 'meiner Meinung nach', a: 'en mi opinión', alt: ['a mi parecer', 'desde mi punto de vista'] }, { f: 'trotzdem', a: 'sin embargo', alt: ['no obstante', 'aun así'] }, { f: 'zusammenfassend', a: 'en resumen', alt: ['resumiendo'] }, { f: 'es kommt darauf an', a: 'depende' }, { f: 'einerseits … andererseits', a: 'por un lado … por otro', alt: ['por una parte … por otra'] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'es-es', beidseitig: true,
+          items: [{ f: 'optimista', a: 'pesimista', g: 'optimistisch ↔ pessimistisch' }, { f: 'aceptar', a: 'rechazar', g: 'annehmen ↔ ablehnen' }, { f: 'el aumento', a: 'la disminución', g: 'der Anstieg ↔ der Rückgang', alt: ['el descenso'] }] },
+        { k: 'regel', thema: 'Subjuntivo', q: 'Welcher Modus steht nach *es importante que*?', a: '**der Subjuntivo** – *es importante que vengas, es importante que lo sepas*', kurz: ['subjuntivo'] },
+        { k: 'luecke', thema: 'Subjuntivo', satz: 'Espero que ___ suerte en el examen.', a: 'tengas', m: 'Ich hoffe, dass du in der Prüfung Glück hast.', info: 'tener im Subjuntivo: tengas. ' + INFO.luecke }
+      ]
+    },
+    pt: {
+      b: [
+        { k: 'nomen', pt: 'experiência', g: 'f', det: 'a', indet: 'uma', pl: 'as experiências', m: 'die Erfahrung' },
+        { k: 'verb', inf: 'fazer', m: 'machen', tempus: 'Pretérito perfeito', formen: ['fiz', 'fizeste', 'fez', 'fizemos', 'fizeram'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Portugiesisch, mit Artikel', sprache: 'de-pt',
+          items: [{ f: 'der Vertrag', a: 'o contrato' }, { f: 'das Vorstellungsgespräch', a: 'a entrevista de emprego', alt: ['a entrevista'] }, { f: 'das Gehalt', a: 'o salário', alt: ['o ordenado'] }, { f: 'der Kollege', a: 'o colega' }, { f: 'die Besprechung', a: 'a reunião' }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'pt-pt', beidseitig: true,
+          items: [{ f: 'aumentar', a: 'diminuir', g: 'zunehmen ↔ abnehmen' }, { f: 'ganhar', a: 'perder', g: 'gewinnen ↔ verlieren' }, { f: 'público', a: 'privado', g: 'öffentlich ↔ privat' }] },
+        { k: 'regel', thema: 'ser oder estar', q: 'Welches Verb steht für einen vorübergehenden Zustand, z. B. *Hoje ___ cansado*?', a: '**estar** – *estou cansado, a sopa está quente* (dauerhaft: *ser*)', kurz: ['estar'] },
+        { k: 'luecke', thema: 'Pretérito perfeito', satz: 'Ontem ___ ao cinema com os amigos.', a: 'fomos', m: 'Gestern sind wir mit den Freunden ins Kino gegangen.', info: 'ir im Pretérito perfeito: fui, foste, foi, fomos … ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', pt: 'crise', g: 'f', det: 'a', indet: 'uma', pl: 'as crises', m: 'die Krise' },
+        { k: 'verb', inf: 'ser', m: 'sein', tempus: 'Presente do conjuntivo', formen: ['seja', 'sejas', 'seja', 'sejamos', 'sejam'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Portugiesisch', sprache: 'de-pt',
+          items: [{ f: 'meiner Meinung nach', a: 'na minha opinião', alt: ['a meu ver'] }, { f: 'trotzdem', a: 'no entanto', alt: ['contudo', 'mesmo assim'] }, { f: 'zusammenfassend', a: 'em resumo', alt: ['resumindo'] }, { f: 'es kommt darauf an', a: 'depende' }, { f: 'einerseits … andererseits', a: 'por um lado … por outro', alt: ['por um lado … por outro lado'] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'pt-pt', beidseitig: true,
+          items: [{ f: 'otimista', a: 'pessimista', g: 'optimistisch ↔ pessimistisch' }, { f: 'aceitar', a: 'recusar', g: 'annehmen ↔ ablehnen', alt: ['rejeitar'] }, { f: 'o aumento', a: 'a diminuição', g: 'der Anstieg ↔ der Rückgang', alt: ['a descida'] }] },
+        { k: 'regel', thema: 'Conjuntivo', q: 'Welcher Modus steht nach *espero que*?', a: '**der Conjuntivo** – *espero que venhas, espero que seja verdade*', kurz: ['conjuntivo'] },
+        { k: 'luecke', thema: 'Conjuntivo', satz: 'Espero que ___ sorte no exame.', a: 'tenhas', m: 'Ich hoffe, dass du in der Prüfung Glück hast.', info: 'ter im Conjuntivo: tenhas. ' + INFO.luecke }
+      ]
+    },
+    pb: {
+      b: [
+        { k: 'nomen', pb: 'experiência', g: 'f', det: 'a', indet: 'uma', pl: 'as experiências', m: 'die Erfahrung' },
+        { k: 'verb', inf: 'fazer', m: 'machen', tempus: 'Pretérito perfeito', formen: ['fiz', 'fez', 'fizemos', 'fizeram'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Portugiesisch, mit Artikel', sprache: 'de-pb',
+          items: [{ f: 'der Vertrag', a: 'o contrato' }, { f: 'das Vorstellungsgespräch', a: 'a entrevista de emprego', alt: ['a entrevista'] }, { f: 'das Gehalt', a: 'o salário' }, { f: 'der Kollege', a: 'o colega de trabalho', alt: ['o colega'] }, { f: 'die Besprechung', a: 'a reunião' }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'pb-pb', beidseitig: true,
+          items: [{ f: 'aumentar', a: 'diminuir', g: 'zunehmen ↔ abnehmen' }, { f: 'ganhar', a: 'perder', g: 'gewinnen ↔ verlieren' }, { f: 'público', a: 'privado', g: 'öffentlich ↔ privat' }] },
+        { k: 'regel', thema: 'ser oder estar', q: 'Welches Verb steht für einen vorübergehenden Zustand, z. B. *Hoje ___ cansado*?', a: '**estar** – *estou cansado, a sopa está quente* (dauerhaft: *ser*)', kurz: ['estar'] },
+        { k: 'luecke', thema: 'Pretérito perfeito', satz: 'Ontem nós ___ ao cinema com os amigos.', a: 'fomos', m: 'Gestern sind wir mit den Freunden ins Kino gegangen.', info: 'ir im Pretérito perfeito: fui, foi, fomos, foram. ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', pb: 'crise', g: 'f', det: 'a', indet: 'uma', pl: 'as crises', m: 'die Krise' },
+        { k: 'verb', inf: 'ser', m: 'sein', tempus: 'Presente do subjuntivo', formen: ['seja', 'seja', 'sejamos', 'sejam'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Portugiesisch', sprache: 'de-pb',
+          items: [{ f: 'meiner Meinung nach', a: 'na minha opinião', alt: ['a meu ver', 'pra mim'] }, { f: 'trotzdem', a: 'mesmo assim', alt: ['no entanto', 'contudo'] }, { f: 'zusammenfassend', a: 'resumindo', alt: ['em resumo'] }, { f: 'es kommt darauf an', a: 'depende' }, { f: 'einerseits … andererseits', a: 'por um lado … por outro', alt: ['por um lado … por outro lado'] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'pb-pb', beidseitig: true,
+          items: [{ f: 'otimista', a: 'pessimista', g: 'optimistisch ↔ pessimistisch' }, { f: 'aceitar', a: 'recusar', g: 'annehmen ↔ ablehnen', alt: ['rejeitar'] }, { f: 'o aumento', a: 'a diminuição', g: 'der Anstieg ↔ der Rückgang', alt: ['a queda'] }] },
+        { k: 'regel', thema: 'Subjuntivo', q: 'Welcher Modus steht nach *espero que*?', a: '**der Subjuntivo** – *espero que você venha, espero que seja verdade*', kurz: ['subjuntivo'] },
+        { k: 'luecke', thema: 'Subjuntivo', satz: 'Espero que você ___ sorte na prova.', a: 'tenha', m: 'Ich hoffe, dass du in der Prüfung Glück hast.', info: 'ter im Subjuntivo: tenha. ' + INFO.luecke }
+      ]
+    },
+    ja: {
+      b: [
+        { k: 'nomen', ja: '経験', lesung: 'けいけん', m: 'die Erfahrung' },
+        { k: 'verb', inf: '行く', lesung: 'いく', m: 'gehen', tempus: 'Grundformen', formen: ['行きます / いきます', '行かない / いかない', '行った / いった', '行って / いって'] },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Japanisch', sprache: 'de-ja',
+          items: [{ f: 'der Vertrag', a: '契約', alt: ['けいやく'] }, { f: 'das Vorstellungsgespräch', a: '面接', alt: ['めんせつ'] }, { f: 'das Gehalt', a: '給料', alt: ['きゅうりょう'] }, { f: 'der Kollege', a: '同僚', alt: ['どうりょう'] }, { f: 'die Besprechung', a: '会議', alt: ['かいぎ'] }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'ja-ja', beidseitig: true,
+          items: [{ f: '増える', a: '減る', g: 'zunehmen ↔ abnehmen', alt: ['へる'] }, { f: '勝つ', a: '負ける', g: 'gewinnen ↔ verlieren', alt: ['まける'] }, { f: '便利', a: '不便', g: 'praktisch ↔ unpraktisch', alt: ['ふべん'] }] },
+        { k: 'regel', thema: 'Erlaubnis', q: 'Wie fragt man höflich um Erlaubnis: *写真を撮って___か*?', a: '**もいいです** – *写真を撮ってもいいですか、ここに座ってもいいですか*', kurz: ['もいいです', 'もいい'] },
+        { k: 'luecke', thema: 'Erfahrungen', satz: '日本に___ことがありますか。', a: '行った', alt: ['いった'], m: 'Warst du schon einmal in Japan?', info: 'Erfahrung: た-Form + ことがある. ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', ja: '影響', lesung: 'えいきょう', m: 'der Einfluss' },
+        { k: 'verb', inf: '比べる', lesung: 'くらべる', m: 'vergleichen', tempus: 'Grundformen', formen: ['比べます / くらべます', '比べない / くらべない', '比べた / くらべた', '比べて / くらべて'] },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Japanisch', sprache: 'de-ja',
+          items: [{ f: 'meiner Meinung nach', a: '私の意見では', alt: ['わたしのいけんでは'] }, { f: 'trotzdem', a: 'それでも' }, { f: 'zusammenfassend', a: 'まとめると' }, { f: 'es kommt darauf an', a: '場合による', alt: ['ばあいによる', '場合によります'] }, { f: 'zum Beispiel', a: '例えば', alt: ['たとえば'] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'ja-ja', beidseitig: true,
+          items: [{ f: '楽観的', a: '悲観的', g: 'optimistisch ↔ pessimistisch', alt: ['ひかんてき'] }, { f: '賛成', a: '反対', g: 'Zustimmung ↔ Ablehnung', alt: ['はんたい'] }, { f: '上昇', a: '下降', g: 'Anstieg ↔ Rückgang', alt: ['かこう', '低下'] }] },
+        { k: 'regel', thema: 'Keigo', q: 'Wie lautet die bescheidene Form (kenjōgo) von *言う*, z. B. in *田中と___*?', a: '**申します** – *田中と申します*', kurz: ['申します', 'もうします'] },
+        { k: 'luecke', thema: 'Konzessivsätze', satz: '雨が降っている___、試合は続いた。', a: 'にもかかわらず', m: 'Obwohl es regnete, ging das Spiel weiter.', info: '〜にもかかわらず: obwohl, trotz. ' + INFO.luecke }
+      ]
+    },
+    zh: {
+      b: [
+        { k: 'nomen', zh: '机会', pinyin: 'jīhuì', zw: '个', m: 'die Gelegenheit' },
+        { k: 'vokabel', zh: '决定', pinyin: 'juédìng', m: 'entscheiden' },
+        { k: 'muster', thema: 'Arbeit und Beruf', q: 'Auf Chinesisch', sprache: 'de-zh',
+          items: [{ f: 'der Vertrag', a: '合同', alt: ['hétong'] }, { f: 'das Vorstellungsgespräch', a: '面试', alt: ['miànshì'] }, { f: 'das Gehalt', a: '工资', alt: ['gōngzī', '薪水'] }, { f: 'der Kollege', a: '同事', alt: ['tóngshì'] }, { f: 'die Besprechung', a: '会议', alt: ['huìyì'] }] },
+        { k: 'muster', thema: 'Gegenteile · Verben und Adjektive', q: 'Was ist das Gegenteil?', sprache: 'zh-zh', beidseitig: true,
+          items: [{ f: '增加', a: '减少', g: 'zunehmen ↔ abnehmen' }, { f: '赢', a: '输', g: 'gewinnen ↔ verlieren' }, { f: '方便', a: '麻烦', g: 'praktisch ↔ umständlich' }] },
+        { k: 'regel', thema: 'Erfahrungen', q: 'Welches Wort zeigt eine Erfahrung an, z. B. *我去___中国*?', a: '**过** – *我去过中国、你吃过饺子吗？*', kurz: ['过'] },
+        { k: 'luecke', thema: 'Satzbau', satz: '我___北京学了两年中文。', a: '在', m: 'Ich habe zwei Jahre in Peking Chinesisch gelernt.', info: 'Ort vor dem Verb mit 在. ' + INFO.luecke }
+      ],
+      c: [
+        { k: 'nomen', zh: '影响', pinyin: 'yǐngxiǎng', zw: '个', m: 'der Einfluss' },
+        { k: 'vokabel', zh: '尽管', pinyin: 'jǐnguǎn', m: 'obwohl' },
+        { k: 'muster', thema: 'Meinung und Diskussion', q: 'Auf Chinesisch', sprache: 'de-zh',
+          items: [{ f: 'meiner Meinung nach', a: '我认为', alt: ['在我看来', 'wǒ rènwéi'] }, { f: 'trotzdem', a: '尽管如此', alt: ['即使这样', 'jǐnguǎn rúcǐ'] }, { f: 'zusammenfassend', a: '总之', alt: ['总的来说', 'zǒngzhī'] }, { f: 'es kommt darauf an', a: '看情况', alt: ['要看情况', 'kàn qíngkuàng'] }, { f: 'einerseits … andererseits', a: '一方面…另一方面', alt: ['一方面……另一方面'] }] },
+        { k: 'muster', thema: 'Gegenteile · Haltung', q: 'Was ist das Gegenteil?', sprache: 'zh-zh', beidseitig: true,
+          items: [{ f: '乐观', a: '悲观', g: 'optimistisch ↔ pessimistisch' }, { f: '同意', a: '反对', g: 'zustimmen ↔ dagegen sein' }, { f: '上升', a: '下降', g: 'steigen ↔ sinken' }] },
+        { k: 'regel', thema: 'Satzbau', q: 'Welches Wort stellt das Objekt vor das Verb, z. B. *我___书放在桌子上*?', a: '**把** – *我把书放在桌子上、请把门关上*', kurz: ['把'] },
+        { k: 'luecke', thema: 'Konzessivsätze', satz: '___下雨，比赛还是继续了。', a: '虽然', alt: ['尽管'], m: 'Obwohl es regnete, ging das Spiel weiter.', info: '虽然 …，还是/但是 …: obwohl. ' + INFO.luecke }
+      ]
+    }
+  };
+  /* fehlende Erklärungen aus dem A-Deck übernehmen (gleiche Kartenart) */
+  Object.keys(STARTERS_LV).forEach(function (code) {
+    var base = STARTERS[code] || [];
+    ['b', 'c'].forEach(function (t) {
+      STARTERS_LV[code][t].forEach(function (r) {
+        if (r.info) return;
+        var same = base.filter(function (b) { return b.k === r.k && (r.k !== 'muster' || !!b.beidseitig === !!r.beidseitig); })[0];
+        r.info = same ? same.info : '';
+      });
+    });
+  });
+  ['en', 'es', 'pt', 'pb', 'ja', 'zh'].forEach(function (k) { S.PROFILES[k].starter = STARTERS[k]; S.PROFILES[k].starterB = STARTERS_LV[k].b; S.PROFILES[k].starterC = STARTERS_LV[k].c; });
   S.LANGS.it.starter = STARTERS.it; S.LANGS.fr.starter = STARTERS.fr;
+  ['it', 'fr'].forEach(function (k) { S.LANGS[k].starterB = STARTERS_LV[k].b; S.LANGS[k].starterC = STARTERS_LV[k].c; });
   Object.keys(S.PROFILES).forEach(function (k) { S.addLang(S.PROFILES[k]); });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -4603,7 +4838,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
   function addStarter(tl) {
     var LG = S.LANGS[tl];
     if (!LG || !LG.starter || !LG.starter.length || app.meta.decks.some(function (d) { return d.example && (d.tl || 'it') === tl; })) return;
-    var cards = S.cardsFromRecords(LG.starter, app.meta.settings.lang, {}, tl);
+    var lv = app.meta.settings.importLevel || 'A1', r = S.levelRank(lv);
+    var recs = (r >= 4 && LG.starterC && LG.starterC.length >= 4) ? LG.starterC : (r >= 2 && LG.starterB && LG.starterB.length >= 4) ? LG.starterB : LG.starter;
+    var cards = S.cardsFromRecords(recs, app.meta.settings.lang, {}, tl);
     if (cards.length) addDeck({ name: 'Beispiel · So funktioniert Recap', src: 'Ein paar Beispielkarten auf ' + LG.de + '. Lösch das Deck, sobald du eigenes Material importiert hast.', example: true, tl: tl, level: app.meta.settings.importLevel || 'A1' }, cards);
   }
 
@@ -5305,9 +5542,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
     if (!s.cur || s.cur.id !== c.id || s.cur.pos !== s.pos) {
       // Variante der Abfrage: pro Runde einmal gewählt (kommt die Karte nach einem Fehler wieder, wird dasselbe gefragt),
       // die Reihenfolge der Auswahlknöpfe wird bei jeder Abfrage neu gemischt.
-      if (s.vars[c.id] === undefined) s.vars[c.id] = S.pickVariant(c, !s.practice && S.isNew(c));
+      if (s.vars[c.id] === undefined) s.vars[c.id] = pickHear(s, c) || S.pickVariant(c, !s.practice && S.isNew(c));
       var view = S.present(c, s.vars[c.id]);
       s.cur = { id: c.id, pos: s.pos, view: view, values: view.fields.map(function () { return ''; }), checked: false, results: null, correct: null, revealed: false };
+      if (view.kind === 'hear') { if (s.listen === undefined) s.cur.askListen = true; else Say.say(view.hear, S.tlOf(c)); }   // vorspielen, noch im Klick von „Weiter“ bzw. „Lernen“
       setTimeout(function () {
         if (!app.sess) return;
         app.sess.queue.slice(app.sess.pos, app.sess.pos + (app.sess.pos === 0 ? 40 : 3)).forEach(function (id) {
@@ -5332,14 +5570,32 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
     var card = h('article', { class: 'card' + (cur.checked || cur.revealed ? ' done' : ''), id: 'card' },
       h('div', { class: 'card-head' }, h('span', { class: 'eyebrow' }, v.eyebrow), phasePill(c, s.practice)),
       (function () {
+        if (v.kind === 'hear') {
+          var tlh = S.tlOf(c);
+          if (cur.askListen) return null;
+          if (cur.checked) { var fw = h('div', { class: 'front it' + (v.hear.length > 20 ? ' mid' : ''), id: 'front', lang: 'it' }, v.hear); var sb = sayBtn(v.hear, tlh); sb.classList.add('say-front'); fw.appendChild(sb); return fw; }
+          return h('div', { class: 'hear-box', id: 'front' },
+            h('button', { type: 'button', class: 'hear-play', id: 'hear-play', 'aria-label': 'Anhören', onpointerdown: function (e) { e.preventDefault(); },
+              onclick: function (e) { e.preventDefault(); Say.say(v.hear, tlh); focusAnswer(); } }, svg(ICON.speak), h('span', null, 'Anhören')),
+            cur.askListen ? null : h('button', { type: 'button', class: 'linkbtn small', id: 'no-listen', onclick: noListen }, 'Kann gerade nicht hören'));
+        }
         var fr = h('div', { class: 'front' + (v.frontIt ? ' it' : '') + (len > 60 ? ' long' : len > 20 ? ' mid' : ''), id: 'front', lang: v.frontIt ? 'it' : null, html: md(v.front) });
         var spk = v.frontIt && !/_{2,}/.test(v.front) ? sayBtn(v.front, S.tlOf(c))
           : v.kind === 'cloze' && (cur.checked || cur.revealed) ? sayBtn(String(c.back || '').split('\n')[0], S.tlOf(c)) : null;
         if (spk) { spk.classList.add('say-front'); fr.appendChild(spk); }
         return fr;
       })(),
-      v.sub ? h('p', { class: 'sub', html: md(v.sub) }) : null);
+      v.sub && !cur.askListen ? h('p', { class: 'sub', html: md(v.sub) }) : null);
 
+    if (cur.askListen) {
+      card.appendChild(h('div', { class: 'listen-ask', id: 'listen-ask' },
+        h('p', null, h('strong', null, 'Höraufgabe'), h('br'), 'Hier spielt die App ein Wort vor, und du schreibst auf, was du hörst. Kannst du gerade etwas hören?'),
+        h('div', { class: 'ask-row' },
+          h('button', { class: 'btn primary', type: 'button', id: 'listen-yes', onclick: yesListen }, 'Ja, los'),
+          h('button', { class: 'btn', type: 'button', id: 'listen-no', onclick: noListen }, 'Gerade nicht'))));
+      root.appendChild(card);
+      return root;
+    }
     if (v.fields.length) {
       var form = h('form', { class: 'fields' + (v.kind === 'conj' ? ' conj' : ''), id: 'answer', novalidate: true, onsubmit: function (e) { e.preventDefault(); if (cur.checked) commit(cur.correct); else check(); } });
       var needAcc = false;
@@ -5623,6 +5879,33 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
     var t = v.fields.filter(function (f) { return f.it && !f.opts; }).map(function (f) { return f.a; });
     if (!t.length && v.frontIt && !/_{2,}/.test(v.front)) t = [plain(v.front)];
     return t;
+  }
+
+
+  /* ---------- Höraufgaben in der Lernrunde ---------- */
+  var HEAR_RATE = 0.2;   // Anteil der bekannten Karten, die als Höraufgabe kommen
+  function pickHear(s, c) {
+    if (s.listen === false || app.meta.settings.listen === false || S.isNew(c)) return '';
+    if (!S.server && !g.speechSynthesis) return '';
+    var opts = S.hearOptions(c);
+    if (!opts.length || S.random() >= HEAR_RATE) return '';
+    return opts[Math.floor(S.random() * opts.length)].variant;
+  }
+  /* „Kann gerade nicht hören“: für diese Runde keine Höraufgaben mehr, die Karte wird normal gefragt */
+  function noListen() {
+    var s = app.sess; if (!s) return;
+    s.listen = false;
+    Object.keys(s.vars).forEach(function (id) { if (/^h(:\d+)?$/.test(s.vars[id] || '')) delete s.vars[id]; });
+    s.cur = null;
+    render();
+    focusAnswer();
+  }
+  function yesListen() {
+    var s = app.sess, cur = s && s.cur; if (!cur) return;
+    s.listen = true; cur.askListen = false;
+    Say.say(cur.view.hear, S.tlOf(app.cards[cur.id]));
+    render();
+    focusAnswer();
   }
 
   /* ---------- Falsche Antworten nachprüfen ----------
@@ -6321,6 +6604,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.8";
     learn.appendChild(h('div', { class: 'opt' }, h('span', null, 'Karten pro Runde', h('br'), h('span', { class: 'muted small' }, 'Danach kannst du mit „Weiterlernen“ die nächste Runde starten.')), h('span', { class: 'stepper' },
       h('button', { type: 'button', id: 'rsz-minus', 'aria-label': 'Weniger Karten pro Runde', onclick: function () { rstep(-5); } }, '−'), rsOut,
       h('button', { type: 'button', id: 'rsz-plus', 'aria-label': 'Mehr Karten pro Runde', onclick: function () { rstep(5); } }, '+'))));
+    learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Höraufgaben', h('br'), h('span', { class: 'muted small' }, 'Ab und zu spielt die App ein bekanntes Wort vor, und du schreibst es auf. Vor der ersten Höraufgabe einer Runde fragt sie, ob du gerade etwas hören kannst.')),
+      h('input', { type: 'checkbox', class: 'switch', id: 'listen', 'aria-label': 'Höraufgaben', checked: st.listen !== false, onchange: function (e) { st.listen = e.target.checked; saveMeta(); } })));
     learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Lösung automatisch vorlesen', h('br'), h('span', { class: 'muted small' }, 'Nach dem Prüfen. Vorlesen kannst du immer auch mit dem Lautsprecher-Knopf.')),
       h('input', { type: 'checkbox', class: 'switch', id: 'autosay', 'aria-label': 'Lösung automatisch vorlesen', checked: !!st.autoSay, onchange: function (e) { st.autoSay = e.target.checked; saveMeta(); } })));
     learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Fehlende Akzente als Fehler werten', h('br'), h('span', { class: 'muted small' }, 'Aus: ' + ({ it: 'caffe statt caffè', fr: 'ecole statt école', es: 'cancion statt canción', pt: 'cafe statt café', pb: 'cafe statt café' }[accountTl()] || 'ein fehlender Akzent') + ' gilt, mit Hinweis. Akzente und Tilden, die die Bedeutung ändern (è, à, ñ, ã …), zählen immer.')),
