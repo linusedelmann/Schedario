@@ -1066,17 +1066,51 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   };
 
   /* Datensätze -> Karten, ohne Dubletten */
+  /* Bauversion der Karten: erhöhen, wenn sich ändert, wie aus einem Datensatz Karten werden.
+     Karten mit gespeichertem Datensatz (r) werden dann beim nächsten Start neu gebaut, der Lernstand bleibt (S.rebuildDeck). */
+  S.GEN_VERSION = 1;
   S.cardsFromRecords = function (records, lang, seen, tl) {
     var cards = [];
     seen = seen || {};
     records.forEach(function (r) {
-      var rec = S.uid();
+      var rec = S.uid(), copy = null;
+      try { copy = JSON.parse(JSON.stringify(r)); } catch (e) { copy = null; }
       S.expand(r, lang, tl).forEach(function (c) {
         if (seen[c.key]) return;
         seen[c.key] = 1; c.rec = rec; cards.push(c);
+        if (copy && r.k !== 'falsche_sprache') { c.r = copy; c.gv = S.GEN_VERSION; }
       });
     });
     return cards;
+  };
+  /* Eine Karte aus ihrem Datensatz neu gebaut übernehmen: Inhalt neu, Lernstand und dazugelernte Antworten bleiben */
+  var KEEP = ['id', 'deck', 'p', 'due', 'ok', 'ko', 'last', 'rec', 'key', 'r', 'created', 'tl'];
+  S.refreshCard = function (old, fresh) {
+    var keep = {};
+    KEEP.forEach(function (k) { if (old[k] !== undefined) keep[k] = old[k]; });
+    var oldX = old.x, oldFields = old.fields || [];
+    Object.keys(old).forEach(function (k) { delete old[k]; });
+    Object.assign(old, fresh, keep);
+    old.gv = S.GEN_VERSION;
+    var same = function (a, b) { return S.norm(a) === S.norm(b); };
+    var union = function (a, b) { var out = (a || []).slice(); (b || []).forEach(function (x) { if (!out.some(function (y) { return same(x, y); })) out.push(x); }); return out; };
+    if (old.fields) old.fields.forEach(function (f, i) {   // gelernte Alternativen (Nachprüfung) behalten
+      var of = oldFields[i];
+      if (of && same(of.a, f.a) && of.alt && of.alt.length) f.alt = union(f.alt, of.alt);
+    });
+    if (oldX && oldX.t === 'p' && old.x && old.x.t === 'p') {
+      var idOf = function (it) { return S.norm(it.f) + '|' + S.norm(it.a); }, st = {}, items = old.x.items;
+      oldX.items.forEach(function (it, i) {
+        var j = -1;
+        items.forEach(function (nt, k) { if (j < 0 && idOf(nt) === idOf(it)) j = k; });
+        if (j < 0) { if (items.length < 30) { items.push(it); j = items.length - 1; } else return; }   // später dazugekommene Einträge behalten
+        else { if (it.alt) items[j].alt = union(items[j].alt, it.alt); if (it.falt) items[j].falt = union(items[j].falt, it.falt); }
+        if (oldX.st && oldX.st[i]) st[j] = oldX.st[i];
+      });
+      old.x.st = st;
+      old.back = S.poolBack(old.x, null);
+    }
+    return old;
   };
 
   /* ---------- Antwort von Claude lesen ----------
@@ -1447,7 +1481,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.12.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4585,7 +4619,35 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.12.0";
     if (added) app.oppNews = 'Neu: ' + plural(added, 'Gegensatzpaar', 'Gegensatzpaare') + ' in ' + plural(pools, 'Themenkarte', 'Themenkarten') + ' ergänzt (' + done.join(', ') + ').';
   }
   /* Bringt gespeicherte Karten früherer Versionen auf den aktuellen Stand. Der Lernstand (Phase, Fälligkeit) bleibt unberührt. */
+  /* Karten neu bauen, deren Datensatz mit einer älteren Bauversion umgesetzt wurde. Neue Karten aus demselben Datensatz kommen dazu. */
+  function rebuildDecks() {
+    var lang = app.meta.settings.lang, rebuilt = 0, added = 0;
+    app.meta.decks.forEach(function (d) {
+      var ids = app.order[d.id] || [], byKey = {}, ch = false, extra = [], done = {};
+      ids.forEach(function (id) { var c = app.cards[id]; if (c && c.key) byKey[c.key] = c; });
+      ids.forEach(function (id) {
+        var c = app.cards[id];
+        if (!c || !c.r || (c.gv || 0) >= S.GEN_VERSION) return;
+        var fresh = [];
+        try { fresh = S.expand(c.r, lang, d.tl || 'it'); } catch (e) { fresh = []; }
+        var mine = fresh.filter(function (f) { return f.key === c.key; })[0];
+        if (mine) { S.refreshCard(c, mine); rebuilt++; } else c.gv = S.GEN_VERSION;   // Karte gibt es so nicht mehr: unverändert lassen
+        ch = true;
+        if (done[c.rec]) return;
+        done[c.rec] = 1;
+        fresh.forEach(function (f) {
+          if (byKey[f.key] || f.key === c.key) return;
+          f.rec = c.rec; f.r = c.r; f.gv = S.GEN_VERSION; byKey[f.key] = f; extra.push(f);
+        });
+      });
+      if (extra.length) { addCards(d.id, extra); added += extra.length; }
+      else if (ch) saveDeck(d.id);
+    });
+    return { rebuilt: rebuilt, added: added };
+  }
+  S.rebuildDecks = rebuildDecks;
   function upgrade() {
+    rebuildDecks();
     app.meta.decks.forEach(function (d) {      // Titel der Generator-Karten aktuell halten
       var ch = false;
       (app.order[d.id] || []).forEach(function (id) {
