@@ -113,10 +113,11 @@ Beim Anlegen eines Kontos wählt man die Sprache und das Niveau. Danach liegt ei
 
 ## Falsche Antworten nachprüfen
 
-Hält die App eine getippte Antwort für falsch, fragt sie vorher kurz Claude Haiku 5.5, ob sie nicht doch richtig ist
-(z. B. ein gleichbedeutendes Wort oder eine andere übliche Wortstellung). Das dauert etwa eine Sekunde und kostet
-ungefähr 0,004 Cent pro Antwort, abgerechnet vom Guthaben des Kontos. Ist die Antwort richtig, zählt sie sofort und wird
-als weitere richtige Antwort in der Karte gespeichert. Der Server merkt sich jedes Urteil (Schlüssel `chk:…`):
+Hält die App eine getippte Antwort für falsch, zeigt sie das sofort an und fragt im Hintergrund Claude Haiku 5.5, ob sie
+nicht doch richtig ist (z. B. ein gleichbedeutendes Wort oder eine andere übliche Wortstellung). Das kostet ungefähr
+0,004 Cent pro Antwort, abgerechnet vom Guthaben des Kontos. Ist die Antwort richtig, wird das Urteil korrigiert, auch
+wenn man schon bei der nächsten Karte ist, und die Antwort wird als weitere richtige Antwort in der Karte gespeichert.
+Mit dem Zurück-Pfeil oben in der Lernrunde lässt sich die letzte Bewertung rückgängig machen. Der Server merkt sich jedes Urteil (Schlüssel `chk:…`):
 Wer dieselbe Karte hat und dieselbe Antwort tippt, bekommt das Urteil ohne neue Anfrage. Offline, ohne Guthaben oder
 bei Auswahlknöpfen, Konjugationstabellen, Zahlen und Uhrzeiten prüft die App wie bisher allein.
 
