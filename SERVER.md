@@ -138,6 +138,7 @@ Ohne Key (oder offline) liest die Stimme des Handys vor.
 5. In Cloudflare beim Worker **schedario → Einstellungen → Variablen und Geheimnisse → Hinzufügen**:
    Typ **Geheimnis**, Name `GOOGLE_TTS_KEY`, Wert = der Schlüssel, dann **Bereitstellen**.
 
+Die App lädt die Aufnahmen der aktuellen und der nächsten zwei Karten still vor, damit sie auch offline da sind.
 Pro Konto werden höchstens 600 neue Aufnahmen am Tag erzeugt (schon gespeicherte zählen nicht).
 Portugiesisch (Portugal) und einige kleinere Sprachen haben keine Chirp-Stimme; dort nimmt Google seine Standardstimme.
 

@@ -1395,7 +1395,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.1";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.2";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5303,6 +5303,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.1";
       if (s.vars[c.id] === undefined) s.vars[c.id] = S.pickVariant(c, !s.practice && S.isNew(c));
       var view = S.present(c, s.vars[c.id]);
       s.cur = { id: c.id, pos: s.pos, view: view, values: view.fields.map(function () { return ''; }), checked: false, results: null, correct: null, revealed: false };
+      setTimeout(function () {
+        if (!app.sess) return;
+        app.sess.queue.slice(app.sess.pos, app.sess.pos + 3).forEach(function (id) {
+          var cc = app.cards[id]; if (!cc) return;
+          var vv = id === c.id ? view : S.present(cc, app.sess.vars[id] !== undefined ? app.sess.vars[id] : '');
+          var tx = sayTexts(cc, vv).concat(vv.frontIt && !/_{2,}/.test(vv.front) ? [plain(vv.front)] : [], vv.fields.filter(function (f) { return f.lit; }).map(function (f) { return f.l; }));
+          Say.preload(tx, S.tlOf(cc));
+        });
+      }, 300);
       var got = s.got && s.got[c.id];
       if (got) { s.cur.done = {}; Object.keys(got).forEach(function (j) { if (view.fields[j]) { s.cur.values[j] = got[j]; s.cur.done[j] = 1; } }); }
     }
@@ -5569,12 +5578,25 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.1";
       if (!texts.length) return;
       seq++;
       if (g.speechSynthesis) g.speechSynthesis.cancel();
+      // iOS 16.4+: als „Wiedergabe“ behandeln, dann spielt der Ton auch bei eingeschaltetem Stummschalter
+      try { if (g.navigator && g.navigator.audioSession && g.navigator.audioSession.type !== 'playback') g.navigator.audioSession.type = 'playback'; } catch (e) { /* ältere Geräte */ }
       prime(); unlock();
       queue = texts.map(function (t) { return { text: t, tl: tl }; });
       next();
     }
     if (g.speechSynthesis && g.speechSynthesis.addEventListener) g.speechSynthesis.addEventListener('voiceschanged', function () { bestCache = {}; });
-    return { say: say };
+    /* Aufnahmen im Voraus laden (still), damit sie später auch offline in der guten Stimme da sind */
+    var pending = {};
+    function preload(texts, tl) {
+      if (!useCloud(tl)) return;
+      texts.map(clean).filter(Boolean).forEach(function (t) {
+        var k = tl + '|' + t;
+        if (mem[k] || pending[k]) return;
+        pending[k] = 1;
+        cloud(t, tl).catch(function () {}).then(function () { delete pending[k]; });
+      });
+    }
+    return { say: say, preload: preload };
   })();
   /* Lautsprecher-Knopf hinter einem fremdsprachigen Wort */
   function sayBtn(text, tl) {
