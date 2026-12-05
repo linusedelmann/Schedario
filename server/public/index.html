@@ -300,6 +300,8 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .live { display: flex; flex-direction: column; gap: 4px; min-height: 150px; }
 .live li { font-size: 15px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live li:last-child { color: var(--ink); font-weight: 600; }
+.field.done .inp { background: var(--ok-soft); }
+.fdone { display: block; font-size: 13px; font-weight: 600; color: var(--ok); margin: -2px 0 6px; }
 .ai-busy { color: var(--muted); font-size: 14.5px; flex-wrap: nowrap; }
 .spinner.small { width: 16px; height: 16px; border-width: 2px; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
@@ -1380,7 +1382,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4278,7 +4280,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
   S.app = app;
 
   function freshMeta() {
-    return { v: 2, settings: { newPerDay: 15, strict: false, lang: 'de', model: 'claude-sonnet-5-5', hintOff: false },
+    return { v: 2, settings: { newPerDay: 15, roundSize: 20, strict: false, lang: 'de', model: 'claude-sonnet-5-5', hintOff: false },
       decks: [], newDay: 0, newCount: 0, doneDay: 0, doneCount: 0, streak: 0, lastStudy: 0 };
   }
   function load() {
@@ -5111,7 +5113,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     } else if (s.todo > 0) {
       add(panel, [h('p', { class: 'eyebrow' }, 'Heute'),
         h('p', { class: 'bignum' }, s.todo, h('span', null, s.todo === 1 ? 'Karte' : 'Karten')),
-        h('p', { class: 'muted' }, plural(s.due, 'Wiederholung', 'Wiederholungen') + ' · ' + plural(s.freshToday, 'neue Karte', 'neue Karten')),
+        h('p', { class: 'muted' }, plural(s.due, 'Wiederholung', 'Wiederholungen') + ' · ' + plural(s.freshToday, 'neue Karte', 'neue Karten') + (s.todo > roundSize() ? ' · Runden zu je ' + roundSize() : '')),
         h('button', { class: 'btn primary big', id: 'start', onclick: function () { startSession(null, false); } }, 'Lernen')]);
     } else {
       add(panel, [h('p', { class: 'eyebrow' }, 'Heute'), h('p', { class: 'front' }, 'Für heute erledigt.'),
@@ -5214,22 +5216,25 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     var all = idsOf(null).map(function (id) { return app.cards[id]; });
     return S.dayPlan(pool.map(function (id) { return app.cards[id]; }), all, S.today(), limit === undefined ? newLeft() : limit);
   }
+  function roundSize() { var n = parseInt(app.meta.settings.roundSize, 10); return n >= 5 ? Math.min(100, n) : 20; }
   function startSession(deckId, practice) {
     var queue, idf = function (c) { return c.id; };
-    if (practice) queue = S.practicePick(shuffle(idsOf(deckId).map(function (id) { return app.cards[id]; })), 30).map(idf);
+    if (practice) queue = S.practicePick(shuffle(idsOf(deckId).map(function (id) { return app.cards[id]; })), roundSize()).map(idf);
     else {
       var pl = plan(deckId);
       var rev = function (c) { return c.kind === 'prod' || c.kind === 'plural' || (c.kind === 'voc' && !c.frontIt); };
-      queue = shuffle(pl.due).concat(pl.fresh.filter(function (c) { return !rev(c); }), pl.fresh.filter(rev)).map(idf);
+      queue = shuffle(pl.due).concat(pl.fresh.filter(function (c) { return !rev(c); }), pl.fresh.filter(rev)).map(idf).slice(0, roundSize());
     }
     if (!queue.length) { toast('Dafür gibt es gerade keine Karten.'); return; }
-    app.sess = { deckId: deckId, practice: practice, queue: queue, pos: 0, seen: {}, ok: 0, ko: 0, finished: 0, total: queue.length, cur: null, done: false, vars: {} };
+    app.sess = { deckId: deckId, practice: practice, queue: queue, pos: 0, seen: {}, ok: 0, ko: 0, later: 0, finished: 0, total: queue.length, cur: null, done: false, vars: {},
+      got: {},    // pro Karte: schon richtig beantwortete Teile (Feldnummer → Antwort); bei der Wiederholung nicht noch einmal gefragt
+      miss: {} }; // pro Karte: Fehler in dieser Runde
     go('lernen');
     focusAnswer();
   }
   /* Erstes Eingabefeld der Karte aktivieren (nicht bei Auswahlknöpfen, sonst springt auf dem Handy die Tastatur auf) */
   function focusAnswer() {
-    var inp = doc.querySelector('#answer input.inp');
+    var inp = doc.querySelector('#answer input.inp:not([readonly])');
     if (inp && !doc.querySelector('#answer .seg')) inp.focus({ preventScroll: true });
   }
   function endSession() { app.sess = null; go('heute'); }
@@ -5241,9 +5246,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
   }
 
   function verdictText(c, correct, s) {
-    if (s.practice) return correct ? 'Übungsrunde, ohne Einfluss auf die Phasen.' : 'Kommt in dieser Runde noch einmal.';
+    var last = !correct && ((s.miss && s.miss[c.id]) || 0) + 1 >= MAX_MISSES;
+    if (s.practice) return correct ? 'Übungsrunde, ohne Einfluss auf die Phasen.' : last ? 'Für heute reicht\'s, die Karte ist aus dieser Runde raus.' : 'Kommt in dieser Runde noch einmal.';
     var first = !s.seen[c.id], p = c.p || 0;
-    if (!correct) return (p && first ? 'Zurück in Phase 1. ' : '') + 'Kommt in dieser Runde noch einmal.';
+    if (!correct) return (p && first ? 'Zurück in Phase 1. ' : '') + (last ? 'Kommt morgen wieder, für heute reicht\'s.' : 'Kommt in dieser Runde noch einmal, dann nur das Falsche.');
     if (!p) return 'Ab morgen in Phase 1.';
     if (!first) return 'Bleibt in Phase 1, morgen wieder.';
     if (p + 1 >= S.LONGTERM) return 'Geschafft: im Langzeitgedächtnis.';
@@ -5280,6 +5286,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
       if (s.vars[c.id] === undefined) s.vars[c.id] = S.pickVariant(c, !s.practice && S.isNew(c));
       var view = S.present(c, s.vars[c.id]);
       s.cur = { id: c.id, pos: s.pos, view: view, values: view.fields.map(function () { return ''; }), checked: false, results: null, correct: null, revealed: false };
+      var got = s.got && s.got[c.id];
+      if (got) { s.cur.done = {}; Object.keys(got).forEach(function (j) { if (view.fields[j]) { s.cur.values[j] = got[j]; s.cur.done[j] = 1; } }); }
     }
     var cur = s.cur, v = cur.view, root = h('div', { class: 'stack' });
     root.appendChild(h('div', { class: 'sess-top' },
@@ -5299,14 +5307,15 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
       var form = h('form', { class: 'fields' + (v.kind === 'conj' ? ' conj' : ''), id: 'answer', novalidate: true, onsubmit: function (e) { e.preventDefault(); if (cur.checked) commit(cur.correct); else check(); } });
       var needAcc = false;
       v.fields.forEach(function (f, i) {
-        var res = cur.results && cur.results[i], fid = 'f' + i;
-        var box = h('div', { class: 'field' + (res ? (res.ok ? ' ok' : ' bad') : '') });
+        var res = cur.results && cur.results[i], fid = 'f' + i, done = !!(cur.done && cur.done[i]);
+        var box = h('div', { class: 'field' + (res ? (res.ok ? ' ok' : ' bad') : done ? ' ok' : '') + (done ? ' done' : '') });
         if (f.opts) {
           box.appendChild(h('div', { class: 'flabel' }, h('span', { class: 'lbl', id: fid + '-l' }, f.l), f.s ? h('span', { class: 'fsub', lang: 'it' }, f.s) : null));
+          if (done && !cur.checked) box.appendChild(h('span', { class: 'fdone' }, 'schon richtig'));
           var seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-labelledby': fid + '-l' });
           f.opts.forEach(function (o, j) {
             var sel = cur.values[i] === o, right = res && S.norm(o) === S.norm(f.a);
-            seg.appendChild(h('button', { type: 'button', role: 'radio', id: fid + '-' + j, lang: 'it', 'aria-checked': sel ? 'true' : 'false', disabled: cur.checked,
+            seg.appendChild(h('button', { type: 'button', role: 'radio', id: fid + '-' + j, lang: 'it', 'aria-checked': sel ? 'true' : 'false', disabled: cur.checked || done,
               class: 'seg-b' + (sel ? ' sel' : '') + (right ? ' right' : '') + (res && sel && !res.ok ? ' wrong' : ''),
               onclick: function () {
                 cur.values[i] = o;
@@ -5319,8 +5328,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
           var fh = S.formHint(f, app.meta.settings.lang, S.tlOf(c));
           if (f.q) box.appendChild(h('label', { for: fid, class: 'fq' }, h('span', { class: 'fq-t', lang: 'it' }, f.q), h('span', { class: 'fq-d' }, f.l)));
           else box.appendChild(h('div', { class: 'flabel' }, h('label', { for: fid, class: f.lit ? 'lit' : f.mono ? 'mono' : null, lang: f.lit ? 'it' : null }, f.l), f.s && v.kind !== 'conj' ? h('span', { class: 'fsub', lang: 'it' }, f.s) : f.mean ? h('span', { class: 'fsub fmean', lang: app.meta.settings.lang === 'en' ? 'en' : 'de' }, f.mean) : null));
-          if (fh.h && !cur.checked) box.appendChild(h('p', { class: 'fhint', id: fid + '-h' }, fh.h));
-          box.appendChild(h('input', { id: fid, class: 'inp', type: 'text', value: cur.values[i], lang: f.it ? 'it' : null, readonly: cur.checked,
+          if (done && !cur.checked) box.appendChild(h('span', { class: 'fdone' }, 'schon richtig'));
+          if (fh.h && !cur.checked && !done) box.appendChild(h('p', { class: 'fhint', id: fid + '-h' }, fh.h));
+          box.appendChild(h('input', { id: fid, class: 'inp', type: 'text', value: cur.values[i], lang: f.it ? 'it' : null, readonly: cur.checked || done, tabindex: done && !cur.checked ? '-1' : null,
             placeholder: cur.checked ? null : fh.ph || null, 'aria-describedby': fh.h && !cur.checked ? fid + '-h' : null,
             autocapitalize: 'off', autocorrect: 'off', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'next',
             oninput: function (e) { cur.values[i] = e.target.value; if (cur.digits && cur.digits[i] && !/\d/.test(e.target.value)) { var n = doc.getElementById(fid + '-n'); if (n) n.remove(); } },
@@ -5436,8 +5446,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     cur.view.fields.forEach(function (f, i) { if (f.words && /\d/.test(cur.values[i] || '')) { digits[i] = 1; anyDigits = true; } });
     cur.digits = anyDigits ? digits : null;
     if (anyDigits) { render(); var first = doc.getElementById('f' + Object.keys(digits)[0]); if (first) first.focus(); return; }
-    cur.gaveUp = cur.values.every(function (v) { return !String(v || '').trim(); });   // „Weiß ich nicht“ oder leer abgeschickt
-    cur.results = cur.view.fields.map(function (f, i) { return S.checkField(f, cur.values[i], app.meta.settings.strict); });
+    var isDone = function (i) { return !!(cur.done && cur.done[i]); };
+    cur.gaveUp = cur.values.every(function (v, i) { return isDone(i) || !String(v || '').trim(); });   // „Weiß ich nicht“ oder leer abgeschickt
+    cur.results = cur.view.fields.map(function (f, i) { return isDone(i) ? { ok: true, accent: false, expected: f.a, done: true } : S.checkField(f, cur.values[i], app.meta.settings.strict); });
     cur.correct = cur.results.every(function (r) { return r.ok; });
     if (doc.activeElement && doc.activeElement.blur) doc.activeElement.blur();
     var c = app.cards[cur.id], cand = cur.correct || cur.gaveUp ? [] : aiCandidates(c, cur);
@@ -5497,6 +5508,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     var now = cur.results.every(function (r) { return r.ok; }), was = cur.correct;
     var u = !here && s && (s.hist || []).filter(function (x) { return x.cur === cur; })[0];
     var fixed = now && !was && u && !u.regraded && regrade(u);
+    if (!here && !now && s && s.got && s.queue.indexOf(cur.id, s.pos + (s.cur && s.cur.id === cur.id ? 1 : 0)) >= 0) {
+      var gg = s.got[cur.id] || (s.got[cur.id] = {});
+      acc.forEach(function (a) { gg[a.j] = a.answer; });
+    }
     acc.forEach(function (a) { rememberAlt(c, cur.view, a.j, a.answer); });
     if (now) cur.correct = true;
     if (here) { render(); focusNext(); return; }
@@ -5511,12 +5526,14 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
 
   /* ---------- Zurück: letzte Bewertung rückgängig machen ---------- */
   var META_KEYS = ['newDay', 'newCount', 'doneDay', 'doneCount', 'streak', 'lastStudy'];
+  var GAPS = [3, 6, 10], MAX_MISSES = 3;   // falsche Karte: nach 3, dann 6, dann 10 anderen Karten wieder; nach dem 3. Fehler erst morgen
   function remember(s, c) {
     var meta = {};
     META_KEYS.forEach(function (k) { meta[k] = app.meta[k]; });
     s.hist = s.hist || [];
     s.hist.push({ id: c.id, card: JSON.stringify(c), meta: meta, cur: s.cur,
-      sess: { seen: s.seen[c.id], ok: s.ok, ko: s.ko, finished: s.finished, queue: s.queue.slice(), pos: s.pos, vars: s.vars[c.id] } });
+      sess: { seen: s.seen[c.id], ok: s.ok, ko: s.ko, later: s.later || 0, finished: s.finished, queue: s.queue.slice(), pos: s.pos, vars: s.vars[c.id],
+        got: s.got && s.got[c.id] ? JSON.stringify(s.got[c.id]) : null, miss: s.miss ? s.miss[c.id] : undefined } });
     if (s.hist.length > 30) s.hist.shift();
   }
   /* Karte auf einen früheren Stand setzen; inzwischen gelernte richtige Antworten (alt) bleiben erhalten */
@@ -5536,7 +5553,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     if (!s.practice) { META_KEYS.forEach(function (k) { if (u.meta[k] === undefined) delete app.meta[k]; else app.meta[k] = u.meta[k]; }); saveMeta(); }
     if (u.sess.seen) s.seen[u.id] = u.sess.seen; else delete s.seen[u.id];
     if (u.sess.vars === undefined) delete s.vars[u.id]; else s.vars[u.id] = u.sess.vars;
-    s.ok = u.sess.ok; s.ko = u.sess.ko; s.finished = u.sess.finished; s.queue = u.sess.queue; s.pos = u.sess.pos; s.done = false;
+    s.ok = u.sess.ok; s.ko = u.sess.ko; s.later = u.sess.later; s.finished = u.sess.finished; s.queue = u.sess.queue; s.pos = u.sess.pos; s.done = false;
+    s.got = s.got || {}; s.miss = s.miss || {};
+    if (u.sess.got) s.got[u.id] = JSON.parse(u.sess.got); else delete s.got[u.id];
+    if (u.sess.miss === undefined) delete s.miss[u.id]; else s.miss[u.id] = u.sess.miss;
     s.cur = u.cur;   // die Karte so, wie sie nach dem Prüfen aussah: „Weiter“ oder „War doch richtig“
     render();
     g.scrollTo(0, 0);
@@ -5546,8 +5566,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
   function regrade(u) {
     var s = app.sess, c = app.cards[u.id], t = S.today(), m = app.meta, first = !u.sess.seen;
     if (!c) return false;
-    var k = s.queue.indexOf(u.id, u.sess.pos + 1);
-    if (k < s.pos || (k === s.pos && s.cur && s.cur.id === u.id && s.cur.checked)) return false;   // Wiederholung schon beantwortet
+    var k = s.queue.indexOf(u.id, u.sess.pos + 1), dropped = k < 0;   // keine Wiederholung in der Runde: nach dem 3. Fehler auf morgen verschoben
+    if ((k >= 0 && k < s.pos) || (k === s.pos && s.cur && s.cur.id === u.id && s.cur.checked)) return false;   // Wiederholung schon beantwortet
     restoreCard(c, u.card);
     if (c.x && c.x.t === 'p') S.poolRecord(c, u.cur.view, u.cur.results);
     if (!s.practice) {
@@ -5557,7 +5577,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
       saveMeta();
     }
     saveDeck(c.deck);
-    var fix = function (st) { if (first) { st.ok++; st.ko--; } st.finished++; };
+    var fix = function (st) { if (first) { st.ok++; st.ko--; } if (dropped) st.later = Math.max(0, (st.later || 0) - 1); else st.finished++; };
+    if (s.got) delete s.got[u.id];
+    if (s.miss) delete s.miss[u.id];
     fix(s);
     if (k >= 0) { s.queue.splice(k, 1); if (k === s.pos) s.cur = null; }
     if (s.pos >= s.queue.length) s.done = true;
@@ -5585,8 +5607,13 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
   function commit(correct) {
     var s = app.sess, c = app.cards[s.cur.id], t = S.today(), m = app.meta;
     remember(s, c);
-    var first = !s.seen[c.id];
-    if (c.x && c.x.t === 'p') { S.poolRecord(c, s.cur.view, s.cur.results); saveDeck(c.deck); }
+    var first = !s.seen[c.id], cur = s.cur, gen = c.x && c.x.t === 'g';
+    var misses = correct ? 0 : (s.miss[c.id] || 0) + 1, drop = !correct && misses >= MAX_MISSES;
+    if (c.x && c.x.t === 'p') {   // Statistik pro Eintrag, ohne die schon vorher richtigen Teile
+      var keep = function (f, j) { return !(cur.done && cur.done[j]); };
+      S.poolRecord(c, { fields: cur.view.fields.filter(keep) }, (cur.results || []).filter(keep));
+      saveDeck(c.deck);
+    }
     s.seen[c.id] = 1;
     if (first) { if (correct) s.ok++; else s.ko++; }
     if (!s.practice) {
@@ -5607,10 +5634,17 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
       if (changed) saveDeck(c.deck);
       saveMeta();
     }
-    if (correct) s.finished++;
+    if (correct) { s.finished++; delete s.got[c.id]; delete s.miss[c.id]; }
+    else if (drop) { s.finished++; s.later++; delete s.got[c.id]; s.miss[c.id] = misses; }   // für heute reicht's: morgen wieder
     else {
-      s.queue.splice(Math.min(s.queue.length, s.pos + 4), 0, c.id);
-      if (c.x && c.x.t === 'g') delete s.vars[c.id];   // Generator-Karte: beim nächsten Mal eine neue Aufgabe
+      s.miss[c.id] = misses;
+      s.queue.splice(Math.min(s.queue.length, s.pos + 1 + GAPS[misses - 1]), 0, c.id);
+      if (gen) { delete s.vars[c.id]; delete s.got[c.id]; }   // Generator-Karte: beim nächsten Mal eine neue Aufgabe
+      else {
+        var got = s.got[c.id] || {};
+        (cur.results || []).forEach(function (r, j) { if (r && r.ok) got[j] = cur.values[j]; });
+        s.got[c.id] = got;
+      }
     }
     s.pos++; s.cur = null;
     if (s.pos >= s.queue.length) s.done = true;
@@ -5642,7 +5676,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     return h('div', { class: 'stack summary' },
       h('p', { class: 'eyebrow' }, s.practice ? 'Übungsrunde beendet' : 'Runde beendet'),
       (function () { var t = sessTl(), LG = S.LANG(t); return h('h1', { class: 'display', lang: t, dir: LG.dir === 'rtl' ? 'rtl' : null }, LG.done || 'Geschafft!'); })(),
-      h('p', null, s.ok + ' von ' + s.total + ' auf Anhieb richtig' + (s.ko ? ', ' + s.ko + ' noch einmal geübt.' : '.')),
+      h('p', null, s.ok + ' von ' + s.total + ' auf Anhieb richtig' + (s.ko ? ', ' + s.ko + ' noch einmal geübt' : '') + (s.later ? ', ' + plural(s.later, 'Karte', 'Karten') + ' auf morgen verschoben.' : '.')),
       s.practice ? null : h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Karteikasten'), phaseBox(st.phases),
         h('p', { class: 'muted small' }, st.next !== null ? 'Nächste Wiederholung ' + whenText(st.next) + ': ' + plural(st.nextN, 'Karte', 'Karten') + '.' : '')),
       s.hist && s.hist.length ? h('button', { class: 'btn ghost', id: 'sum-back', onclick: undo }, 'Zurück zur letzten Karte') : null,
@@ -6121,6 +6155,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.8.0";
     learn.appendChild(h('div', { class: 'opt' }, h('span', null, 'Neue Karten pro Tag'), h('span', { class: 'stepper' },
       h('button', { type: 'button', id: 'npd-minus', 'aria-label': 'Weniger neue Karten', onclick: function () { step(-5); } }, '−'), out,
       h('button', { type: 'button', id: 'npd-plus', 'aria-label': 'Mehr neue Karten', onclick: function () { step(5); } }, '+'))));
+    var rsOut = h('output', { id: 'rsz', for: 'rsz-minus rsz-plus' }, roundSize());
+    function rstep(d) { st.roundSize = Math.max(5, Math.min(100, roundSize() + d)); rsOut.textContent = st.roundSize; saveMeta(); }
+    learn.appendChild(h('div', { class: 'opt' }, h('span', null, 'Karten pro Runde', h('br'), h('span', { class: 'muted small' }, 'Danach kannst du mit „Weiterlernen“ die nächste Runde starten.')), h('span', { class: 'stepper' },
+      h('button', { type: 'button', id: 'rsz-minus', 'aria-label': 'Weniger Karten pro Runde', onclick: function () { rstep(-5); } }, '−'), rsOut,
+      h('button', { type: 'button', id: 'rsz-plus', 'aria-label': 'Mehr Karten pro Runde', onclick: function () { rstep(5); } }, '+'))));
     learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Fehlende Akzente als Fehler werten', h('br'), h('span', { class: 'muted small' }, 'Aus: ' + ({ it: 'caffe statt caffè', fr: 'ecole statt école', es: 'cancion statt canción', pt: 'cafe statt café', pb: 'cafe statt café' }[accountTl()] || 'ein fehlender Akzent') + ' gilt, mit Hinweis. Akzente und Tilden, die die Bedeutung ändern (è, à, ñ, ã …), zählen immer.')),
       h('input', { type: 'checkbox', class: 'switch', id: 'strict', 'aria-label': 'Fehlende Akzente als Fehler werten', checked: st.strict, onchange: function (e) { st.strict = e.target.checked; saveMeta(); } })));
     var lsel = h('select', { class: 'sel', id: 'lang', style: 'width:auto;min-width:150px', onchange: function (e) { st.lang = e.target.value; saveMeta(); } }, h('option', { value: 'de' }, 'Deutsch'), h('option', { value: 'en' }, 'Englisch'));
