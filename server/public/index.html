@@ -1395,7 +1395,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.2";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.3";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5305,7 +5305,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.2";
       s.cur = { id: c.id, pos: s.pos, view: view, values: view.fields.map(function () { return ''; }), checked: false, results: null, correct: null, revealed: false };
       setTimeout(function () {
         if (!app.sess) return;
-        app.sess.queue.slice(app.sess.pos, app.sess.pos + 3).forEach(function (id) {
+        app.sess.queue.slice(app.sess.pos, app.sess.pos + (app.sess.pos === 0 ? 40 : 3)).forEach(function (id) {
           var cc = app.cards[id]; if (!cc) return;
           var vv = id === c.id ? view : S.present(cc, app.sess.vars[id] !== undefined ? app.sess.vars[id] : '');
           var tx = sayTexts(cc, vv).concat(vv.frontIt && !/_{2,}/.test(vv.front) ? [plain(vv.front)] : [], vv.fields.filter(function (f) { return f.lit; }).map(function (f) { return f.l; }));
@@ -5529,8 +5529,14 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.2";
       mine.sort(function (a, b) { return score(b) - score(a); });
       return (bestCache[tag] = mine[0] || null);
     }
+    var warned = false;
     function device(text, tl) {
       if (!g.speechSynthesis || !g.SpeechSynthesisUtterance) { toast('Vorlesen geht auf diesem Gerät nicht.'); return; }
+      if (!warned && /iPhone|iPad|iPod/.test((g.navigator && g.navigator.userAgent) || '')) {
+        warned = true;
+        toast(app.ttsServer === false ? 'Es liest die iPhone-Stimme vor. Die ist bei eingeschaltetem Stummschalter still.'
+          : 'Diese Aufnahme ist noch nicht gespeichert, deshalb liest die iPhone-Stimme vor. Die ist bei eingeschaltetem Stummschalter still.', 5000);
+      }
       var u = new g.SpeechSynthesisUtterance(text), tag = bcp(tl), v = voiceFor(tag);
       u.lang = v ? v.lang : tag; if (v) u.voice = v; u.rate = 0.9;
       u.onend = next;
