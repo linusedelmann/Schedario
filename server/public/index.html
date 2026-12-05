@@ -484,6 +484,13 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
     return out;
   };
 
+  /* Neue Karte gewusst: auf Anhieb (erster Versuch in der Runde) gleich Phase 2, sonst Phase 1 */
+  S.gradeNew = function (c, firstTry, today) {
+    var out = S.grade(c, true, today);
+    if (firstTry) { out.p = Math.min(S.LONGTERM, 2); out.due = today + S.WAITS[2]; }
+    return out;
+  };
+
   /* ---------- Zielsprachen ----------
      Jedes Deck hat eine Zielsprache (tl) und ein Niveau. Karten ohne tl sind Italienisch (ältere Decks). */
   S.LANGS = {
@@ -1440,7 +1447,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.12.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4515,6 +4522,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
+    fwd: '<path d="M9 6l6 6-6 6"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     speak: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>'
   };
@@ -5509,7 +5517,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
     if (s.practice) return correct ? 'Übungsrunde, ohne Einfluss auf die Phasen.' : last ? 'Für heute reicht\'s, die Karte ist aus dieser Runde raus.' : 'Kommt in dieser Runde noch einmal.';
     var first = !s.seen[c.id], p = c.p || 0;
     if (!correct) return (p && first ? 'Zurück in Phase 1. ' : '') + (last ? 'Kommt morgen wieder, für heute reicht\'s.' : 'Kommt in dieser Runde noch einmal, dann nur das Falsche.');
-    if (!p) return 'Ab morgen in Phase 1.';
+    if (!p) return first ? 'Auf Anhieb gewusst: gleich Phase 2, wieder in ' + plural(S.WAITS[2], 'Tag', 'Tagen') + '.' : 'Ab morgen in Phase 1.';
     if (!first) return 'Bleibt in Phase 1, morgen wieder.';
     if (p + 1 >= S.LONGTERM) return 'Geschafft: im Langzeitgedächtnis.';
     return 'Weiter in Phase ' + (p + 1) + ', wieder in ' + plural(S.WAITS[p + 1], 'Tag', 'Tagen') + '.';
@@ -5537,9 +5545,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
     var s = app.sess;
     if (!s) return viewHome();
     while (!s.done && !app.cards[s.queue[s.pos]]) { s.pos++; if (s.pos >= s.queue.length) s.done = true; }
-    if (s.done) return viewSummary();
-    var c = app.cards[s.queue[s.pos]];
-    if (!s.cur || s.cur.id !== c.id || s.cur.pos !== s.pos) {
+    // Zurückblättern: s.view zeigt auf eine schon beantwortete Karte; sie wird nur angezeigt, an der Bewertung ändert sich nichts
+    if (s.view != null && !(s.hist && s.hist[s.view] && app.cards[s.hist[s.view].id])) s.view = null;
+    var past = s.view != null ? s.hist[s.view] : null;
+    if (s.done && !past) return viewSummary();
+    var c = past ? app.cards[past.id] : app.cards[s.queue[s.pos]];
+    if (!past && (!s.cur || s.cur.id !== c.id || s.cur.pos !== s.pos)) {
       // Variante der Abfrage: pro Runde einmal gewählt (kommt die Karte nach einem Fehler wieder, wird dasselbe gefragt),
       // die Reihenfolge der Auswahlknöpfe wird bei jeder Abfrage neu gemischt.
       if (s.vars[c.id] === undefined) s.vars[c.id] = pickHear(s, c) || S.pickVariant(c, !s.practice && S.isNew(c));
@@ -5558,10 +5569,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
       var got = s.got && s.got[c.id];
       if (got) { s.cur.done = {}; Object.keys(got).forEach(function (j) { if (view.fields[j]) { s.cur.values[j] = got[j]; s.cur.done[j] = 1; } }); }
     }
-    var cur = s.cur, v = cur.view, root = h('div', { class: 'stack' });
+    var cur = past ? past.cur : s.cur, v = cur.view, root = h('div', { class: 'stack' });
+    var canBack = s.hist && s.hist.length && (past ? s.view > 0 : true);
     root.appendChild(h('div', { class: 'sess-top' },
       h('button', { class: 'icon-btn', id: 'sess-end', 'aria-label': 'Runde beenden', onclick: askEndSession }, svg(ICON.x)),
-      s.hist && s.hist.length ? h('button', { class: 'icon-btn', id: 'sess-back', 'aria-label': 'Zurück zur letzten Karte', title: 'Zurück zur letzten Karte', onclick: undo }, svg(ICON.undo)) : null,
+      canBack ? h('button', { class: 'icon-btn', id: 'sess-back', 'aria-label': 'Vorige Karte ansehen', title: 'Vorige Karte ansehen', onclick: goBack }, svg(ICON.back)) : null,
+      past ? h('button', { class: 'icon-btn', id: 'sess-fwd', 'aria-label': 'Nächste Karte', title: 'Nächste Karte', onclick: goForward }, svg(ICON.fwd)) : null,
       h('div', { class: 'prog', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': '0', 'aria-valuemax': String(s.total), 'aria-valuenow': String(s.finished) },
         h('i', { style: 'width:' + Math.round(s.finished / s.total * 100) + '%' })),
       h('span', { class: 'prog-n' }, s.finished + ' / ' + s.total)));
@@ -5597,7 +5610,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
       return root;
     }
     if (v.fields.length) {
-      var form = h('form', { class: 'fields' + (v.kind === 'conj' ? ' conj' : ''), id: 'answer', novalidate: true, onsubmit: function (e) { e.preventDefault(); if (cur.checked) commit(cur.correct); else check(); } });
+      var form = h('form', { class: 'fields' + (v.kind === 'conj' ? ' conj' : ''), id: 'answer', novalidate: true, onsubmit: function (e) { e.preventDefault(); if (past) goForward(); else if (cur.checked) commit(cur.correct); else check(); } });
       var needAcc = false;
       v.fields.forEach(function (f, i) {
         var res = cur.results && cur.results[i], fid = 'f' + i, done = !!(cur.done && cur.done[i]);
@@ -5657,7 +5670,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
         form.appendChild(h('button', { class: 'btn ghost', type: 'button', id: 'giveup', onclick: check }, 'Weiß ich nicht, Lösung zeigen'));
       }
       card.appendChild(form);
-      if (cur.checked) {
+      if (past) pastFooter(card, past, v);
+      else if (cur.checked) {
         var learning = !cur.correct && !s.practice && S.isNew(c);
         card.appendChild(h('div', { class: 'verdict ' + (cur.correct ? 'ok' : learning ? 'learn' : 'bad'), id: 'verdict', role: 'status' },
           cur.correct ? 'Richtig' : learning ? 'Zum Einprägen' : 'Noch nicht', h('small', null, verdictText(c, cur.correct, s))));
@@ -5668,6 +5682,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
           h('button', { class: 'btn primary big', id: 'next', onclick: function () { commit(cur.correct); } }, 'Weiter'),
           !cur.correct && !cur.gaveUp ? h('button', { class: 'btn ghost', id: 'override', onclick: function () { cur.correct = true; cur.results = cur.results.map(function (r) { return { ok: true, accent: false, expected: r.expected }; }); render(); focusNext(); } }, 'War doch richtig') : null));
       }
+    } else if (past) {
+      card.appendChild(solution(v));
+      pastFooter(card, past, null);
     } else if (!cur.revealed) {
       card.appendChild(h('div', { class: 'rule' }));
       card.appendChild(h('p', { class: 'muted' }, 'Antwort im Kopf formulieren, dann aufdecken.'));
@@ -5971,11 +5988,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
   /* ---------- Zurück: letzte Bewertung rückgängig machen ---------- */
   var META_KEYS = ['newDay', 'newCount', 'doneDay', 'doneCount', 'streak', 'lastStudy'];
   var GAPS = [3, 6, 10], MAX_MISSES = 3;   // falsche Karte: nach 3, dann 6, dann 10 anderen Karten wieder; nach dem 3. Fehler erst morgen
-  function remember(s, c) {
+  function remember(s, c, correct) {
     var meta = {};
     META_KEYS.forEach(function (k) { meta[k] = app.meta[k]; });
     s.hist = s.hist || [];
-    s.hist.push({ id: c.id, card: JSON.stringify(c), meta: meta, cur: s.cur,
+    s.hist.push({ id: c.id, card: JSON.stringify(c), meta: meta, cur: s.cur, correct: !!correct,
       sess: { seen: s.seen[c.id], ok: s.ok, ko: s.ko, later: s.later || 0, finished: s.finished, queue: s.queue.slice(), pos: s.pos, vars: s.vars[c.id],
         got: s.got && s.got[c.id] ? JSON.stringify(s.got[c.id]) : null, miss: s.miss ? s.miss[c.id] : undefined } });
     if (s.hist.length > 30) s.hist.shift();
@@ -5989,22 +6006,38 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
     if (keepItems && c.x && c.x.items) c.x.items.forEach(function (it, i) { if (keepItems[i]) { if (keepItems[i][0]) it.alt = keepItems[i][0]; if (keepItems[i][1]) it.falt = keepItems[i][1]; } });
     if (keepFields && c.fields) c.fields.forEach(function (f, i) { if (keepFields[i]) f.alt = keepFields[i]; });
   }
-  function undo() {
-    var s = app.sess, u = s && s.hist && s.hist.pop();
-    if (!u) return;
-    var c = app.cards[u.id];
-    if (c) { restoreCard(c, u.card); saveDeck(c.deck); }
-    if (!s.practice) { META_KEYS.forEach(function (k) { if (u.meta[k] === undefined) delete app.meta[k]; else app.meta[k] = u.meta[k]; }); saveMeta(); }
-    if (u.sess.seen) s.seen[u.id] = u.sess.seen; else delete s.seen[u.id];
-    if (u.sess.vars === undefined) delete s.vars[u.id]; else s.vars[u.id] = u.sess.vars;
-    s.ok = u.sess.ok; s.ko = u.sess.ko; s.later = u.sess.later; s.finished = u.sess.finished; s.queue = u.sess.queue; s.pos = u.sess.pos; s.done = false;
-    s.got = s.got || {}; s.miss = s.miss || {};
-    if (u.sess.got) s.got[u.id] = JSON.parse(u.sess.got); else delete s.got[u.id];
-    if (u.sess.miss === undefined) delete s.miss[u.id]; else s.miss[u.id] = u.sess.miss;
-    s.cur = u.cur;   // die Karte so, wie sie nach dem Prüfen aussah: „Weiter“ oder „War doch richtig“
-    render();
-    g.scrollTo(0, 0);
-    focusNext();
+  /* ---------- Blättern in der Runde ----------
+     Zurück und Vor zeigen schon beantwortete Karten so, wie sie nach dem Prüfen aussahen. Am Fortschritt ändert das nichts;
+     nur „War doch richtig“ auf einer früheren Karte wertet sie nachträglich als gewusst. */
+  function goBack() {
+    var s = app.sess;
+    if (!s || !s.hist || !s.hist.length) return;
+    s.view = s.view == null ? s.hist.length - 1 : Math.max(0, s.view - 1);
+    render(); g.scrollTo(0, 0); focusNext();
+  }
+  function goForward() {
+    var s = app.sess;
+    if (!s || s.view == null) return;
+    s.view++;
+    if (s.view >= s.hist.length) s.view = null;
+    render(); g.scrollTo(0, 0);
+    if (s.view == null && s.cur && !s.cur.checked) focusAnswer(); else focusNext();
+  }
+  function pastFooter(card, u, v) {
+    var ok = u.correct, can = !ok && !u.regraded && !(u.cur && u.cur.gaveUp);
+    card.appendChild(h('div', { class: 'verdict ' + (ok ? 'ok' : 'bad') + ' past', id: 'verdict', role: 'status' },
+      ok ? 'Richtig' : 'Nicht gewusst', h('small', null, 'Schon beantwortet. Hier schaust du sie nur noch einmal an; am Fortschritt ändert sich nichts.')));
+    if (v) card.appendChild(solution(v));
+    card.appendChild(h('div', { class: 'actions col' },
+      h('button', { class: 'btn primary big', id: 'next', onclick: goForward }, 'Weiter'),
+      can ? h('button', { class: 'btn ghost', id: 'override', onclick: function () { fixPast(u); } }, 'War doch richtig') : null));
+  }
+  function fixPast(u) {
+    if (!regrade(u)) { toast('Die Karte kam in dieser Runde schon noch einmal dran. Dort zählt, wie du sie beantwortet hast.', 5000); return; }
+    u.correct = true;
+    if (u.cur) { u.cur.correct = true; if (u.cur.results) u.cur.results = u.cur.results.map(function (r) { return { ok: true, accent: false, expected: r.expected }; }); }
+    toast('Zählt jetzt als gewusst.');
+    render(); focusNext();
   }
   /* Eine schon weitergeklickte falsche Antwort nachträglich als richtig werten (die Wiederholung in dieser Runde entfällt) */
   function regrade(u) {
@@ -6016,7 +6049,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
     if (c.x && c.x.t === 'p') S.poolRecord(c, u.cur.view, u.cur.results);
     if (!s.practice) {
       c.last = t;
-      if (S.isNew(c)) { Object.assign(c, S.grade(c, true, t)); if (m.newDay !== t) { m.newDay = t; m.newCount = 0; } m.newCount++; }
+      if (S.isNew(c)) { Object.assign(c, S.gradeNew(c, first, t)); if (m.newDay !== t) { m.newDay = t; m.newCount = 0; } m.newCount++; }
       else if (first) Object.assign(c, S.grade(c, true, t));
       saveMeta();
     }
@@ -6029,7 +6062,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
     if (s.pos >= s.queue.length) s.done = true;
     // spätere Zurück-Stände passend nachziehen
     s.hist.slice(s.hist.indexOf(u) + 1).forEach(function (w) { var i = w.sess.queue.indexOf(u.id, u.sess.pos + 1); if (i >= 0) w.sess.queue.splice(i, 1); fix(w.sess); });
-    u.regraded = true;
+    u.regraded = true; u.correct = true;
     return true;
   }
   function rememberAlt(c, view, j, answer) {
@@ -6050,7 +6083,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
 
   function commit(correct) {
     var s = app.sess, c = app.cards[s.cur.id], t = S.today(), m = app.meta;
-    remember(s, c);
+    remember(s, c, correct);
     var first = !s.seen[c.id], cur = s.cur, gen = c.x && c.x.t === 'g';
     var misses = correct ? 0 : (s.miss[c.id] || 0) + 1, drop = !correct && misses >= MAX_MISSES;
     if (c.x && c.x.t === 'p') {   // Statistik pro Eintrag, ohne die schon vorher richtigen Teile
@@ -6065,7 +6098,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
       var changed = false;
       if (S.isNew(c)) {
         if (correct) {
-          Object.assign(c, S.grade(c, true, t));
+          Object.assign(c, S.gradeNew(c, first, t));
           if (m.newDay !== t) { m.newDay = t; m.newCount = 0; }
           m.newCount++; changed = true;
         }
@@ -6123,7 +6156,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.11.0";
       h('p', null, s.ok + ' von ' + s.total + ' auf Anhieb richtig' + (s.ko ? ', ' + s.ko + ' noch einmal geübt' : '') + (s.later ? ', ' + plural(s.later, 'Karte', 'Karten') + ' auf morgen verschoben.' : '.')),
       s.practice ? null : h('section', { class: 'panel' }, h('p', { class: 'eyebrow' }, 'Karteikasten'), phaseBox(st.phases),
         h('p', { class: 'muted small' }, st.next !== null ? 'Nächste Wiederholung ' + whenText(st.next) + ': ' + plural(st.nextN, 'Karte', 'Karten') + '.' : '')),
-      s.hist && s.hist.length ? h('button', { class: 'btn ghost', id: 'sum-back', onclick: undo }, 'Zurück zur letzten Karte') : null,
+      s.hist && s.hist.length ? h('button', { class: 'btn ghost', id: 'sum-back', onclick: goBack }, 'Letzte Karte ansehen') : null,
       left ? h('button', { class: 'btn', id: 'again', onclick: function () { var d = s.deckId; app.sess = null; startSession(d, false); render(); } }, 'Weiterlernen (' + st.todo + ')') : null,
       h('button', { class: 'btn primary big', id: 'done', onclick: endSession }, 'Fertig'));
   }
