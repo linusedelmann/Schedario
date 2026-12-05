@@ -1395,7 +1395,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.1";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5527,7 +5527,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.0";
       u.onend = next;
       g.speechSynthesis.speak(u);
     }
-    function cloud(text, tl) {
+    function cloud(text, tl, offline) {
       var k = tl + '|' + text;
       if (mem[k]) return Promise.resolve(mem[k]);
       var req = new Request('https://tts.recap.invalid/' + encodeURIComponent(k));
@@ -5535,7 +5535,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.0";
       return cacheP.then(function (cache) {
         return (cache ? cache.match(req) : Promise.resolve(null)).then(function (hit) {
           if (hit) return hit.blob();
-          return fetch(S.server.url.replace(/\/+$/, '') + '/api/tts', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, S.authHeaders(S.server)), body: JSON.stringify({ tl: tl, text: text }) })
+          if (offline) throw new Error('nicht gespeichert');
+          var ctl = g.AbortController ? new AbortController() : null;
+          if (ctl) setTimeout(function () { ctl.abort(); }, 5000);
+          return fetch(S.server.url.replace(/\/+$/, '') + '/api/tts', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, S.authHeaders(S.server)), body: JSON.stringify({ tl: tl, text: text }), signal: ctl ? ctl.signal : undefined })
             .then(function (r) {
               if (r.status === 503) app.ttsServer = false;   // auf dem Server (noch) kein Google-Key
               if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) throw new Error('tts ' + r.status);
@@ -5546,9 +5549,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.0";
     }
     function useCloud(tl) { return !!(S.server && app.ttsServer !== false && (!g.navigator || g.navigator.onLine !== false) && BCP[tl] && ['sq', 'ga', 'la', 'eo', 'fa', 'ka', 'hy', 'ku'].indexOf(tl) < 0); }
     function playOne(item, my) {
-      var hit = mem[item.tl + '|' + item.text];
-      if (!useCloud(item.tl) && !hit) return device(item.text, item.tl);   // offline: schon gehörte Aufnahmen gehen trotzdem
-      cloud(item.text, item.tl).then(function (url) {
+      // offline: gespeicherte Aufnahmen aus dem Cache, sonst die Stimme des Geräts
+      cloud(item.text, item.tl, !useCloud(item.tl)).then(function (url) {
         if (my !== seq) return;
         var a = player(); a.src = url;
         var p = a.play(); if (p && p.catch) p.catch(function () { if (my === seq) device(item.text, item.tl); });
@@ -5556,12 +5558,18 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.0";
     }
     function next() { if (!queue.length) return; playOne(queue.shift(), seq); }
     /* Einen oder mehrere Texte nacheinander vorlesen; muss aus einem Klick oder Tastendruck heraus aufgerufen werden */
+    var primed = false;
+    function prime() {
+      if (primed || !g.speechSynthesis || !g.SpeechSynthesisUtterance) return;
+      primed = true;
+      try { var u = new g.SpeechSynthesisUtterance(' '); u.volume = 0; g.speechSynthesis.speak(u); } catch (e) { /* egal */ }
+    }
     function say(texts, tl) {
       texts = (Array.isArray(texts) ? texts : [texts]).map(clean).filter(Boolean);
       if (!texts.length) return;
       seq++;
       if (g.speechSynthesis) g.speechSynthesis.cancel();
-      if (useCloud(tl) || mem[tl + '|' + texts[0]]) unlock(); else if (el) el.pause();
+      prime(); unlock();
       queue = texts.map(function (t) { return { text: t, tl: tl }; });
       next();
     }
