@@ -302,6 +302,19 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .live li:last-child { color: var(--ink); font-weight: 600; }
 .field.done .inp { background: var(--ok-soft); }
 .fdone { display: block; font-size: 13px; font-weight: 600; color: var(--ok); margin: -2px 0 6px; }
+.say { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--accent); vertical-align: middle; flex: none; padding: 0; cursor: pointer; }
+.say svg { width: 18px; height: 18px; }
+.say:active { transform: scale(0.94); }
+.say-front { margin-left: 10px; position: relative; top: -2px; }
+.flabel .say { width: 28px; height: 28px; margin-left: 6px; }
+.flabel .say svg { width: 15px; height: 15px; }
+.flabel .say { margin-right: auto; }
+.inp-wrap { position: relative; }
+.inp-wrap .inp { padding-right: 52px; }
+.inp-wrap .say { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); }
+.fix .say, .dv-say .say { width: 30px; height: 30px; margin-left: 8px; }
+.fix .say svg, .dv-say .say svg { width: 16px; height: 16px; }
+.dv-say { display: flex; align-items: center; flex-wrap: wrap; }
 .ai-busy { color: var(--muted); font-size: 14.5px; flex-wrap: nowrap; }
 .spinner.small { width: 16px; height: 16px; border-width: 2px; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
@@ -1382,7 +1395,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.0";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4266,7 +4279,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     back: '<path d="M15 6l-6 6 6 6"/>',
-    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    speak: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>'
   };
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -4739,6 +4753,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
      damit Willkommenskarte und Impressum sofort da sind; frisch geholt wird trotzdem. */
   function applyHello(j) {
     app.legal = j.legal || null;
+    app.ttsServer = !!j.tts;
     if (!S.server) { app.serverHere = true; app.serverStart = j.start; }
     if (['heute', 'optionen', 'import', 'impressum', 'datenschutz'].indexOf(app.route) >= 0 && !(app.sess && !app.sess.done)) render();
   }
@@ -4748,7 +4763,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     if (c && c.schedario) applyHello(c);
     fetch('api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.schedario) return;
-      S.store.set('hello', { schedario: true, start: j.start, legal: j.legal || null });
+      S.store.set('hello', { schedario: true, start: j.start, legal: j.legal || null, tts: !!j.tts });
       applyHello(j);
     }).catch(function () { /* offline oder ohne Server */ });
   }
@@ -4804,8 +4819,10 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
       H('4. Karten und Lernstand'),
       P('Auf dem Server gespeichert werden: deine Decks und Karten, der Lernstand (Phase, Fälligkeit, richtig/falsch), deine Einstellungen (z. B. Sprache und Niveau), wann das Konto angelegt und zuletzt benutzt wurde sowie wie viel Guthaben du verbraucht hast. Das dient dazu, die App bereitzustellen, deine Karten zu sichern und zwischen deinen Geräten abzugleichen (Art. 6 Abs. 1 lit. b DSGVO). Der Betreiber sieht in einer Kontenübersicht nur Kennung, Datum, Verbrauch und Anzahl der gespeicherten Decks – nicht, wem ein Konto gehört.'),
       H('5. Claude (Anthropic)'),
-      P('Wenn du Material importierst, Beispielsätze oder Übersetzungen abrufst oder eine neue Sprache einrichtest, schickt der Server den Inhalt (Text, Bilder, PDF bzw. das angetippte Wort) an die Claude-API von Anthropic PBC, USA, und gibt die Antwort an deine App zurück. Anthropic verarbeitet die Daten als Auftragsverarbeiter nach seinen kommerziellen Bedingungen und seinem Auftragsverarbeitungsvertrag; die Übermittlung in die USA stützt sich auf die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Nach eigenen Angaben verwendet Anthropic Daten aus der API nicht zum Training und löscht Ein- und Ausgaben innerhalb von 30 Tagen, außer bei Verstößen gegen die Nutzungsrichtlinien oder wenn das Gesetz eine längere Aufbewahrung verlangt.'),
+      P('Wenn du Material importierst, Beispielsätze oder Übersetzungen abrufst, eine neue Sprache einrichtest oder die App eine als falsch gewertete Antwort nachprüft, schickt der Server den Inhalt (Text, Bilder, PDF, das angetippte Wort bzw. Karte und Antwort) an die Claude-API von Anthropic PBC, USA, und gibt die Antwort an deine App zurück. Anthropic verarbeitet die Daten als Auftragsverarbeiter nach seinen kommerziellen Bedingungen und seinem Auftragsverarbeitungsvertrag; die Übermittlung in die USA stützt sich auf die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Nach eigenen Angaben verwendet Anthropic Daten aus der API nicht zum Training und löscht Ein- und Ausgaben innerhalb von 30 Tagen, außer bei Verstößen gegen die Nutzungsrichtlinien oder wenn das Gesetz eine längere Aufbewahrung verlangt.'),
       P('Recap speichert die hochgeladenen Dateien nicht, sondern nur die daraus erzeugten Karten. Bitte lade möglichst keine Unterlagen mit persönlichen Daten anderer hoch (z. B. Namen von Mitlernenden); Claude ist angewiesen, solche Angaben nicht in Karten zu übernehmen.'),
+      H('5a. Vorlesen'),
+      P('Wenn du dir etwas vorlesen lässt, schickt der Server nur den vorzulesenden Text und die Sprache an Google Cloud Text-to-Speech (Google), ohne Kennung oder andere Angaben über dich, und speichert die fertige Aufnahme, damit sie für alle nur einmal erzeugt werden muss (Art. 6 Abs. 1 lit. b und f DSGVO). Google verarbeitet die Daten als Auftragsverarbeiter nach dem Cloud Data Processing Addendum; Google ist unter dem EU-U.S. Data Privacy Framework zertifiziert. Ohne Internetverbindung oder für Sprachen ohne Server-Stimme liest die Stimme deines Geräts vor; das geschieht auf deinem Gerät bzw. über den Sprachdienst deines Geräteherstellers.'),
       H('6. Erinnerungen'),
       P('Nur wenn du „Täglich erinnern“ einschaltest und Mitteilungen erlaubst (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO), speichert der Server: die Uhrzeit, deine Zeitzone, die Sprache der Mitteilung, die Push-Adresse deines Geräts und wie viele Karten an den nächsten Tagen fällig sind (nur Zahlen). Zugestellt wird die Mitteilung über den Push-Dienst deines Geräte- bzw. Browserherstellers (z. B. Apple); sie enthält nur die Anzahl der Karten. Du kannst die Erinnerungen jederzeit in den Optionen ausschalten; dann wird die Push-Adresse gelöscht.'),
       H('7. Speicher auf deinem Gerät'),
@@ -5300,7 +5317,13 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     var len = plain(v.front).length;
     var card = h('article', { class: 'card' + (cur.checked || cur.revealed ? ' done' : ''), id: 'card' },
       h('div', { class: 'card-head' }, h('span', { class: 'eyebrow' }, v.eyebrow), phasePill(c, s.practice)),
-      h('div', { class: 'front' + (v.frontIt ? ' it' : '') + (len > 60 ? ' long' : len > 20 ? ' mid' : ''), id: 'front', lang: v.frontIt ? 'it' : null, html: md(v.front) }),
+      (function () {
+        var fr = h('div', { class: 'front' + (v.frontIt ? ' it' : '') + (len > 60 ? ' long' : len > 20 ? ' mid' : ''), id: 'front', lang: v.frontIt ? 'it' : null, html: md(v.front) });
+        var spk = v.frontIt && !/_{2,}/.test(v.front) ? sayBtn(v.front, S.tlOf(c))
+          : v.kind === 'cloze' && (cur.checked || cur.revealed) ? sayBtn(String(c.back || '').split('\n')[0], S.tlOf(c)) : null;
+        if (spk) { spk.classList.add('say-front'); fr.appendChild(spk); }
+        return fr;
+      })(),
       v.sub ? h('p', { class: 'sub', html: md(v.sub) }) : null);
 
     if (v.fields.length) {
@@ -5327,7 +5350,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
           if (f.it) needAcc = true;
           var fh = S.formHint(f, app.meta.settings.lang, S.tlOf(c));
           if (f.q) box.appendChild(h('label', { for: fid, class: 'fq' }, h('span', { class: 'fq-t', lang: 'it' }, f.q), h('span', { class: 'fq-d' }, f.l)));
-          else box.appendChild(h('div', { class: 'flabel' }, h('label', { for: fid, class: f.lit ? 'lit' : f.mono ? 'mono' : null, lang: f.lit ? 'it' : null }, f.l), f.s && v.kind !== 'conj' ? h('span', { class: 'fsub', lang: 'it' }, f.s) : f.mean ? h('span', { class: 'fsub fmean', lang: app.meta.settings.lang === 'en' ? 'en' : 'de' }, f.mean) : null));
+          else box.appendChild(h('div', { class: 'flabel' }, h('label', { for: fid, class: f.lit ? 'lit' : f.mono ? 'mono' : null, lang: f.lit ? 'it' : null }, f.l), f.lit ? sayBtn(f.l, S.tlOf(c)) : null, f.s && v.kind !== 'conj' ? h('span', { class: 'fsub', lang: 'it' }, f.s) : f.mean ? h('span', { class: 'fsub fmean', lang: app.meta.settings.lang === 'en' ? 'en' : 'de' }, f.mean) : null));
           if (done && !cur.checked) box.appendChild(h('span', { class: 'fdone' }, 'schon richtig'));
           if (fh.h && !cur.checked && !done) box.appendChild(h('p', { class: 'fhint', id: fid + '-h' }, fh.h));
           box.appendChild(h('input', { id: fid, class: 'inp', type: 'text', value: cur.values[i], lang: f.it ? 'it' : null, readonly: cur.checked || done, tabindex: done && !cur.checked ? '-1' : null,
@@ -5341,7 +5364,9 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
               if (empty.length && e.target.value.trim()) { e.preventDefault(); empty[0].focus(); }
             } }));
           if (cur.digits && cur.digits[i] && !cur.checked) box.appendChild(h('p', { class: 'fnote', id: fid + '-n', role: 'alert' }, 'Schreib die Zahlen in Worten, nicht als Ziffern. Das zählt noch nicht als Antwort.'));
-          if (res && (!res.ok || res.accent)) box.appendChild(feedback(f, cur.values[i], res));
+          var spk = cur.checked && f.it && v.kind !== 'cloze' ? sayBtn(f.a, S.tlOf(c)) : null;
+          if (spk && res && res.ok && !res.accent) { var inpEl = box.querySelector('input.inp'), wrap = h('div', { class: 'inp-wrap' }); if (inpEl) { inpEl.parentNode.insertBefore(wrap, inpEl); wrap.appendChild(inpEl); wrap.appendChild(spk); } spk = null; }
+          if (res && (!res.ok || res.accent)) box.appendChild(feedback(f, cur.values[i], res, spk));
           if (res && res.ai) box.appendChild(h('p', { class: 'also' }, 'Stimmt auch, ab jetzt immer. Musterlösung: ', h('span', { lang: f.it ? 'it' : null }, f.a)));
           if (res && f.show && f.show.length) {
             var others = f.show.filter(function (t) { return S.norm(t) !== S.norm(cur.values[i]) && S.norm(t) !== S.norm(res.expected); }).slice(0, 2);
@@ -5376,7 +5401,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     } else if (!cur.revealed) {
       card.appendChild(h('div', { class: 'rule' }));
       card.appendChild(h('p', { class: 'muted' }, 'Antwort im Kopf formulieren, dann aufdecken.'));
-      card.appendChild(h('button', { class: 'btn primary big', id: 'reveal', onclick: function () { cur.revealed = true; render(); } }, 'Antwort zeigen'));
+      card.appendChild(h('button', { class: 'btn primary big', id: 'reveal', onclick: function () { cur.revealed = true; if (app.meta.settings.autoSay) Say.say(sayTexts(c, v), S.tlOf(c)); render(); } }, 'Antwort zeigen'));
     } else {
       card.appendChild(solution(v));
       card.appendChild(h('div', { class: 'actions' },
@@ -5415,18 +5440,18 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
   function marks(segs, cls) {
     return segs.map(function (s) { return s.x ? h('mark', { class: cls + (/^\s+$/.test(s.t) ? ' sp' : '') }, s.t) : s.t; });
   }
-  function feedback(f, input, res) {
+  function feedback(f, input, res, spk) {
     var lang = f.it ? 'it' : null, typed = String(input || '').trim();
     var close = typed && (!f.lenient || S.lev(S.norm(typed), S.norm(res.expected)) / Math.max(typed.length, res.expected.length) <= 0.4);
     if (res.ok && res.accent) {
       var da = S.diff(typed, res.expected);
-      return h('div', { class: 'fix warn' }, 'Akzent beachten: ', h('strong', { lang: lang }, markWords(da.ok, 'miss')));
+      return h('div', { class: 'fix warn' }, 'Akzent beachten: ', h('strong', { lang: lang }, markWords(da.ok, 'miss')), spk);
     }
-    if (!close) return h('p', { class: 'fix' }, 'Richtig: ', h('strong', { lang: lang }, res.expected));
+    if (!close) return h('p', { class: 'fix' }, 'Richtig: ', h('strong', { lang: lang }, res.expected), spk);
     var d = S.diff(typed, res.expected);
     return h('div', { class: 'diff', role: 'group', 'aria-label': 'Vergleich mit der richtigen Antwort' },
       h('span', { class: 'dl' }, 'Du'), h('span', { class: 'dv', lang: lang }, marks(d.you, 'bad')),
-      h('span', { class: 'dl' }, 'Richtig'), h('strong', { class: 'dv', lang: lang }, markWords(d.ok, 'miss')),
+      h('span', { class: 'dl' }, 'Richtig'), spk ? h('span', { class: 'dv dv-say' }, h('strong', { lang: lang }, markWords(d.ok, 'miss')), spk) : h('strong', { class: 'dv', lang: lang }, markWords(d.ok, 'miss')),
       res.missingStart ? h('span', { class: 'dn' }, f.startMsg || 'Am Anfang fehlt etwas.') : null,
       res.accent ? h('span', { class: 'dn' }, 'Achtung, auch ein Akzent fehlt.') : null);
   }
@@ -5454,6 +5479,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     var c = app.cards[cur.id], cand = cur.correct || cur.gaveUp ? [] : aiCandidates(c, cur);
     // Urteil sofort; ein kleines Modell schaut im Hintergrund noch einmal hin und korrigiert es, falls die Antwort doch stimmt
     if (cand.length) cur.aiBusy = true;
+    if (app.meta.settings.autoSay) Say.say(sayTexts(c, cur.view), S.tlOf(c));
     showVerdict(cur);
     if (cand.length) aiVerify(c, cur, cand).then(function (acc) { cur.aiBusy = false; applyAi(c, cur, acc); });
   }
@@ -5464,6 +5490,99 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     if (v && v.scrollIntoView) v.scrollIntoView({ block: 'nearest' });
     focusNext();
   }
+
+  /* ---------- Vorlesen ----------
+     Erst die neuronale Stimme vom Server (Google, einmal erzeugt und dann für alle gespeichert, auf dem Gerät im Cache),
+     sonst die Stimme des Geräts. iOS spielt Ton nur nach einer Berührung ab: deshalb wird im Klick sofort ein stilles
+     Stück gespielt, das den Player freischaltet; die echte Aufnahme folgt, sobald sie da ist. */
+  var Say = (function () {
+    var SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+    var BCP = { it: 'it-IT', fr: 'fr-FR', en: 'en-GB', es: 'es-ES', pt: 'pt-PT', pb: 'pt-BR', ja: 'ja-JP', zh: 'zh-CN', de: 'de-DE', nl: 'nl-NL', sv: 'sv-SE',
+      no: 'nb-NO', da: 'da-DK', is: 'is-IS', fi: 'fi-FI', et: 'et-EE', pl: 'pl-PL', cs: 'cs-CZ', sk: 'sk-SK', hu: 'hu-HU', ro: 'ro-RO', hr: 'hr-HR', sr: 'sr-RS',
+      sl: 'sl-SI', bg: 'bg-BG', ru: 'ru-RU', uk: 'uk-UA', lt: 'lt-LT', lv: 'lv-LV', el: 'el-GR', sq: 'sq-AL', tr: 'tr-TR', ca: 'ca-ES', eu: 'eu-ES', ga: 'ga-IE',
+      cy: 'cy-GB', la: 'la', eo: 'eo', ar: 'ar-SA', he: 'he-IL', fa: 'fa-IR', hi: 'hi-IN', ur: 'ur-PK', bn: 'bn-IN', ko: 'ko-KR', vi: 'vi-VN', th: 'th-TH',
+      id: 'id-ID', ms: 'ms-MY', tl: 'fil-PH', sw: 'sw-KE', ka: 'ka-GE', hy: 'hy-AM', ku: 'ku', af: 'af-ZA' };
+    var el = null, seq = 0, queue = [], mem = {};
+    function player() { if (!el) { el = new Audio(); el.preload = 'auto'; el.addEventListener('ended', next); } return el; }
+    function unlock() { var a = player(); try { a.src = SILENT; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* egal */ } }
+    function clean(t) { return String(t || '').replace(/\*+/g, '').replace(/_{2,}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200); }
+    function bcp(tl) { return BCP[tl] || tl; }
+    var bestCache = {};
+    function voiceFor(tag) {
+      if (!g.speechSynthesis) return null;
+      if (bestCache[tag]) return bestCache[tag];
+      var base = tag.split('-')[0].toLowerCase(), all = g.speechSynthesis.getVoices() || [];
+      var mine = all.filter(function (v) { return String(v.lang || '').replace('_', '-').toLowerCase().split('-')[0] === base; });
+      var score = function (v) {
+        var n = (v.name || '') + ' ' + (v.voiceURI || ''), l = String(v.lang || '').replace('_', '-').toLowerCase();
+        return (l === tag.toLowerCase() ? 4 : 0) + (/premium|enhanced|neural|natural|online/i.test(n) ? 3 : 0) + (/google|siri|microsoft/i.test(n) ? 1 : 0) - (/compact|eloquence|novelty/i.test(n) ? 3 : 0);
+      };
+      mine.sort(function (a, b) { return score(b) - score(a); });
+      return (bestCache[tag] = mine[0] || null);
+    }
+    function device(text, tl) {
+      if (!g.speechSynthesis || !g.SpeechSynthesisUtterance) { toast('Vorlesen geht auf diesem Gerät nicht.'); return; }
+      var u = new g.SpeechSynthesisUtterance(text), tag = bcp(tl), v = voiceFor(tag);
+      u.lang = v ? v.lang : tag; if (v) u.voice = v; u.rate = 0.9;
+      u.onend = next;
+      g.speechSynthesis.speak(u);
+    }
+    function cloud(text, tl) {
+      var k = tl + '|' + text;
+      if (mem[k]) return Promise.resolve(mem[k]);
+      var req = new Request('https://tts.recap.invalid/' + encodeURIComponent(k));
+      var cacheP = g.caches ? g.caches.open('recap-tts-1').catch(function () { return null; }) : Promise.resolve(null);
+      return cacheP.then(function (cache) {
+        return (cache ? cache.match(req) : Promise.resolve(null)).then(function (hit) {
+          if (hit) return hit.blob();
+          return fetch(S.server.url.replace(/\/+$/, '') + '/api/tts', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, S.authHeaders(S.server)), body: JSON.stringify({ tl: tl, text: text }) })
+            .then(function (r) {
+              if (r.status === 503) app.ttsServer = false;   // auf dem Server (noch) kein Google-Key
+              if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) throw new Error('tts ' + r.status);
+              return r.blob();
+            }).then(function (b) { if (cache) cache.put(req, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })).catch(function () {}); return b; });
+        });
+      }).then(function (b) { var url = URL.createObjectURL(b); mem[k] = url; return url; });
+    }
+    function useCloud(tl) { return !!(S.server && app.ttsServer !== false && (!g.navigator || g.navigator.onLine !== false) && BCP[tl] && ['sq', 'ga', 'la', 'eo', 'fa', 'ka', 'hy', 'ku'].indexOf(tl) < 0); }
+    function playOne(item, my) {
+      var hit = mem[item.tl + '|' + item.text];
+      if (!useCloud(item.tl) && !hit) return device(item.text, item.tl);   // offline: schon gehörte Aufnahmen gehen trotzdem
+      cloud(item.text, item.tl).then(function (url) {
+        if (my !== seq) return;
+        var a = player(); a.src = url;
+        var p = a.play(); if (p && p.catch) p.catch(function () { if (my === seq) device(item.text, item.tl); });
+      }).catch(function () { if (my === seq) device(item.text, item.tl); });
+    }
+    function next() { if (!queue.length) return; playOne(queue.shift(), seq); }
+    /* Einen oder mehrere Texte nacheinander vorlesen; muss aus einem Klick oder Tastendruck heraus aufgerufen werden */
+    function say(texts, tl) {
+      texts = (Array.isArray(texts) ? texts : [texts]).map(clean).filter(Boolean);
+      if (!texts.length) return;
+      seq++;
+      if (g.speechSynthesis) g.speechSynthesis.cancel();
+      if (useCloud(tl) || mem[tl + '|' + texts[0]]) unlock(); else if (el) el.pause();
+      queue = texts.map(function (t) { return { text: t, tl: tl }; });
+      next();
+    }
+    if (g.speechSynthesis && g.speechSynthesis.addEventListener) g.speechSynthesis.addEventListener('voiceschanged', function () { bestCache = {}; });
+    return { say: say };
+  })();
+  /* Lautsprecher-Knopf hinter einem fremdsprachigen Wort */
+  function sayBtn(text, tl) {
+    if (!String(text || '').trim()) return null;
+    return h('button', { type: 'button', class: 'say', 'aria-label': 'Vorlesen: ' + plain(text), title: 'Vorlesen',
+      onpointerdown: function (e) { e.preventDefault(); }, onmousedown: function (e) { e.preventDefault(); },   // Tastatur bleibt offen
+      onclick: function (e) { e.preventDefault(); e.stopPropagation(); Say.say(plain(text), tl); } }, svg(ICON.speak));
+  }
+  /* Was nach dem Prüfen vorgelesen wird: die zielsprachigen Antworten bzw. der ganze Lückensatz */
+  function sayTexts(c, v) {
+    if (v.kind === 'cloze') return [plain(String(c.back || '').split('\n')[0])];
+    var t = v.fields.filter(function (f) { return f.it && !f.opts; }).map(function (f) { return f.a; });
+    if (!t.length && v.frontIt && !/_{2,}/.test(v.front)) t = [plain(v.front)];
+    return t;
+  }
+
   /* ---------- Falsche Antworten nachprüfen ----------
      Nur Freitext-Felder (keine Auswahlknöpfe, keine Konjugationstabellen, keine Zahlen- oder Uhrzeitaufgaben), nur online mit Server.
      Was das Modell als richtig erkennt, zählt sofort und wird als weitere richtige Antwort in der Karte gespeichert. */
@@ -6160,6 +6279,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.9.0";
     learn.appendChild(h('div', { class: 'opt' }, h('span', null, 'Karten pro Runde', h('br'), h('span', { class: 'muted small' }, 'Danach kannst du mit „Weiterlernen“ die nächste Runde starten.')), h('span', { class: 'stepper' },
       h('button', { type: 'button', id: 'rsz-minus', 'aria-label': 'Weniger Karten pro Runde', onclick: function () { rstep(-5); } }, '−'), rsOut,
       h('button', { type: 'button', id: 'rsz-plus', 'aria-label': 'Mehr Karten pro Runde', onclick: function () { rstep(5); } }, '+'))));
+    learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Lösung automatisch vorlesen', h('br'), h('span', { class: 'muted small' }, 'Nach dem Prüfen. Vorlesen kannst du immer auch mit dem Lautsprecher-Knopf.')),
+      h('input', { type: 'checkbox', class: 'switch', id: 'autosay', 'aria-label': 'Lösung automatisch vorlesen', checked: !!st.autoSay, onchange: function (e) { st.autoSay = e.target.checked; saveMeta(); } })));
     learn.appendChild(h('label', { class: 'opt' }, h('span', null, 'Fehlende Akzente als Fehler werten', h('br'), h('span', { class: 'muted small' }, 'Aus: ' + ({ it: 'caffe statt caffè', fr: 'ecole statt école', es: 'cancion statt canción', pt: 'cafe statt café', pb: 'cafe statt café' }[accountTl()] || 'ein fehlender Akzent') + ' gilt, mit Hinweis. Akzente und Tilden, die die Bedeutung ändern (è, à, ñ, ã …), zählen immer.')),
       h('input', { type: 'checkbox', class: 'switch', id: 'strict', 'aria-label': 'Fehlende Akzente als Fehler werten', checked: st.strict, onchange: function (e) { st.strict = e.target.checked; saveMeta(); } })));
     var lsel = h('select', { class: 'sel', id: 'lang', style: 'width:auto;min-width:150px', onchange: function (e) { st.lang = e.target.value; saveMeta(); } }, h('option', { value: 'de' }, 'Deutsch'), h('option', { value: 'en' }, 'Englisch'));

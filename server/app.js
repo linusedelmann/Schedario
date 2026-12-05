@@ -3,6 +3,7 @@
 import { makeVapid, sendPush, vapidJwt, b64u } from './webpush.js';
 import { costMicro } from './price.js';
 import { LANG_LIST, BUILTIN, LANG_MODEL, LANG_MAX_TOKENS, langPrompt, extractJson, cleanProfile } from './langs.js';
+import { TTS_PER_DAY } from './tts.js';
 import { CHECK_MODEL, CHECK_MAX_TOKENS, CHECK_PER_DAY, CHECK_RESERVE, cleanCheck, checkKey, checkPrompt, normAnswer } from './check.js';
 
 export const VERSION = '2';
@@ -401,6 +402,19 @@ export class Backend {
     this.db.kvDel('lang:lock:' + code);
     return { ok: true };
   }
+
+  /* ---------- Sprachausgabe ---------- */
+  /* Vor einer Aufnahme: Konto prüfen, schon gespeicherte Aufnahme liefern, neue Aufnahmen pro Tag begrenzen */
+  async ttsStart(a, key) {
+    const me = await this.who(a);
+    if (me.fail) return Object.assign({ ok: false }, me.fail);
+    const hit = this.db.kvGet('tts:' + key);
+    if (hit) return { ok: true, audio: hit };
+    if (!me.owner && !this.bump('rl:tts:' + new Date(this.now()).toISOString().slice(0, 10) + ':' + me.u, TTS_PER_DAY))
+      return Object.assign({ ok: false }, fail(429, 'too_many', 'Heute wurden schon sehr viele neue Aufnahmen erzeugt.'));
+    return { ok: true };
+  }
+  ttsPut(key, b64) { if (typeof b64 === 'string' && b64.length < 1500000) this.db.kvPut('tts:' + key, b64); return { ok: true }; }
 
   /* ---------- Antwort nachprüfen (Haiku) ---------- */
   /* Vor der Prüfung: Wer fragt, gibt es schon ein Urteil (von irgendwem mit derselben Karte), ist Guthaben da? */

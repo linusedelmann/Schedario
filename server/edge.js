@@ -1,6 +1,7 @@
 // Recap-Server – Eingang: App ausliefern, Konto erkennen, Claude weiterreichen und abrechnen, Rest an das Durable Object.
 import { costMicro, guestProblem, meter, GUEST_MODELS } from './price.js';
 import { parseVerdict } from './check.js';
+import { TTS_LANG, cleanTts, ttsKey, synth, fromB64 } from './tts.js';
 
 export const ALLOW_HEADERS = 'content-type, x-schedario-code, x-recap-token, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access';
 
@@ -30,12 +31,13 @@ export async function handleFetch(req, env, deps) {
     const st = parseFloat(env.GUTHABEN_EUR), txt = (v, n) => String(v || '').trim().slice(0, n);
     // Impressum: steht in Cloudflare-Variablen, nicht im öffentlichen Repository
     const legal = env.IMPRESSUM_NAME ? { name: txt(env.IMPRESSUM_NAME, 120), address: txt(env.IMPRESSUM_ANSCHRIFT, 300), email: txt(env.IMPRESSUM_EMAIL, 120) } : null;
-    return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 1.2, legal }, req, env);
+    return json(200, { schedario: true, recap: 2, accounts: true, start: isFinite(st) && st >= 0 ? st : 1.2, legal, tts: !!env.GOOGLE_TTS_KEY }, req, env);
   }
   const auth = { code: req.headers.get('x-schedario-code') || '', token: req.headers.get('x-recap-token') || '', ip: req.headers.get('cf-connecting-ip') || '' };
   if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);
   if (path === '/api/lang/make' && req.method === 'POST') return makeLang(req, env, deps, auth);
   if (path === '/api/check' && req.method === 'POST') return checkAnswer(req, env, deps, auth);
+  if (path === '/api/tts' && req.method === 'POST') return speak(req, env, deps, auth);
 
   const text = req.method === 'POST' ? await req.text() : '';
   if (text.length > 8e6) return json(413, err('too_big', 'Zu viele Daten auf einmal.'), req, env);
@@ -175,4 +177,30 @@ async function checkAnswer(req, env, deps, auth) {
   } catch (e) { verdict = null; }
   await store.checkFinish(st.u, st.key, st.ans, verdict, usage);
   return json(200, verdict === null ? { skip: true } : { ok: verdict }, req, env);
+}
+
+/* Sprachausgabe: {tl, text} → MP3. Schon erzeugte Aufnahmen kommen aus dem Cache oder dem Durable Object, neue von Google. */
+async function speak(req, env, deps, auth) {
+  if (!env.GOOGLE_TTS_KEY) return json(503, err('tts_off', 'Die Sprachausgabe ist auf dem Server nicht eingerichtet.'), req, env);
+  let body = {};
+  try { body = JSON.parse((await req.text()) || '{}') || {}; } catch (e) { return json(400, err('bad_json', 'Ungültige Anfrage.'), req, env); }
+  const lang = TTS_LANG[String(body.tl || '')], text = cleanTts(body.text);
+  if (!lang) return json(404, err('tts_lang', 'Für diese Sprache gibt es keine Stimme auf dem Server.'), req, env);
+  if (!text) return json(400, err('bad_text', 'Kein Text.'), req, env);
+  const key = await ttsKey(lang, text), audio = (bytes) => new Response(bytes, { status: 200,
+    headers: Object.assign({ 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' }, corsHeaders(req, env)) });
+  const edge = typeof caches !== 'undefined' && caches.default ? caches.default : null, ck = new Request('https://tts.recap.invalid/' + key);
+  if (edge) { try { const hit = await edge.match(ck); if (hit) return audio(await hit.arrayBuffer()); } catch (e) { /* Cache ist nur Beschleunigung */ } }
+  const store = deps.store(), st = await store.ttsStart(auth, key);
+  if (!st.ok) { if (st.status === 401) await slow(); return json(st.status, st.body, req, env); }
+  let b64 = st.audio;
+  if (!b64) {
+    const r = await synth(deps.fetch, env.GOOGLE_TTS_KEY, lang, text);
+    if (!r.audio) return json(502, { error: { type: 'tts_failed', message: 'Google hat keine Aufnahme geliefert (' + r.error + ').', detail: r.detail } }, req, env);
+    b64 = r.audio;
+    await store.ttsPut(key, b64);
+  }
+  const bytes = fromB64(b64);
+  if (edge && deps.waitUntil) deps.waitUntil(edge.put(ck, new Response(bytes, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=2592000' } })).catch(() => {}));
+  return audio(bytes);
 }

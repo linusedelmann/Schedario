@@ -121,6 +121,26 @@ Mit dem Zurück-Pfeil oben in der Lernrunde lässt sich die letzte Bewertung rü
 Wer dieselbe Karte hat und dieselbe Antwort tippt, bekommt das Urteil ohne neue Anfrage. Offline, ohne Guthaben oder
 bei Auswahlknöpfen, Konjugationstabellen, Zahlen und Uhrzeiten prüft die App wie bisher allein.
 
+## Vorlesen (Google-Stimmen)
+
+Mit dem Lautsprecher-Knopf liest die App Wörter und Sätze vor. Am besten klingt das mit den neuronalen Stimmen
+von Google (Chirp 3: HD). Jede Aufnahme wird nur einmal erzeugt und dann auf dem Server für alle gespeichert.
+Die erste Million Zeichen pro Monat ist kostenlos, danach 30 $ pro Million; ein Wort hat etwa 15 Zeichen.
+Ohne Key (oder offline) liest die Stimme des Handys vor.
+
+1. Auf [console.cloud.google.com](https://console.cloud.google.com) ein Projekt anlegen, z. B. „recap“.
+2. Links **Abrechnung**: ein Rechnungskonto verknüpfen (auch für die kostenlose Menge nötig).
+   Tipp: unter **Budgets und Benachrichtigungen** ein Budget von z. B. 5 € mit E-Mail-Warnung anlegen.
+3. **APIs und Dienste → Bibliothek**: „Cloud Text-to-Speech API“ suchen und **Aktivieren**.
+4. **APIs und Dienste → Anmeldedaten → Anmeldedaten erstellen → API-Schlüssel**.
+   Den Schlüssel bearbeiten: unter **API-Einschränkungen** „Schlüssel einschränken“ und nur
+   „Cloud Text-to-Speech API“ auswählen, speichern.
+5. In Cloudflare beim Worker **schedario → Einstellungen → Variablen und Geheimnisse → Hinzufügen**:
+   Typ **Geheimnis**, Name `GOOGLE_TTS_KEY`, Wert = der Schlüssel, dann **Bereitstellen**.
+
+Pro Konto werden höchstens 600 neue Aufnahmen am Tag erzeugt (schon gespeicherte zählen nicht).
+Portugiesisch (Portugal) und einige kleinere Sprachen haben keine Chirp-Stimme; dort nimmt Google seine Standardstimme.
+
 ## Was der Server speichert
 
 - pro Konto: Decks, Karten und Lernstand (wie auf dem Handy), den Verbrauch an Claude-Guthaben,
