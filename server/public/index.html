@@ -1396,7 +1396,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.6";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.7";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5537,8 +5537,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.10.6";
     var warned = false, lastUtter = null, IOS = /iPhone|iPad|iPod/.test((g.navigator && g.navigator.userAgent) || '') || !!(g.navigator && g.navigator.platform === 'MacIntel' && g.navigator.maxTouchPoints > 1);
     function device(text, tl) {
       if (!g.speechSynthesis || !g.SpeechSynthesisUtterance) { toast('Vorlesen geht auf diesem Gerät nicht.'); return; }
-      if (!warned && !S.store.get('sayHint2') && IOS) {
-        warned = true; S.store.set('sayHint2', 1);   // nur ein einziges Mal
+      if (IOS) {   // iOS: Gerätestimme ist bei Stummschalter still – bei jedem Einspringen sagen, warum es still bleiben kann
         toast('Du bist offline, die iPhone-Stimme liest vor. Dafür darf das iPhone nicht auf stumm stehen.', 6000);
       }
       var u = new g.SpeechSynthesisUtterance(text), tag = bcp(tl), v = IOS ? null : voiceFor(tag);
