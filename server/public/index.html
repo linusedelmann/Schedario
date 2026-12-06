@@ -324,6 +324,11 @@ details.grp > summary .grow { overflow-wrap: anywhere; }
 .listen-ask { margin-top: 12px; }
 .listen-ask .ask-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .listen-ask .ask-row .btn { flex: 1; }
+.tip-erow { display: flex; align-items: flex-start; gap: 8px; }
+.tip-erow .tip-ei { flex: 1; }
+.tip-erow .say, .tip-h .say { width: 30px; height: 30px; flex: none; }
+.tip-erow .say svg, .tip-h .say svg { width: 16px; height: 16px; }
+.tip-h .say { margin-left: 6px; margin-right: auto; }
 .ai-busy { color: var(--muted); font-size: 14.5px; flex-wrap: nowrap; }
 .spinner.small { width: 16px; height: 16px; border-width: 2px; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; flex: none; }
@@ -1481,7 +1486,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.0";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.1";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5288,7 +5293,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.0";
     if (!means.length && res.builtin) means.push(res.builtin.de);
     var meaning = means.join('; ');
     tip.textContent = '';
-    tip.appendChild(h('div', { class: 'tip-h' }, h('span', { class: 'tip-w', lang: tl }, word),
+    tip.appendChild(h('div', { class: 'tip-h' }, h('span', { class: 'tip-w', lang: tl }, word), sayBtn(word, tl),
       h('button', { class: 'icon-btn tip-x', type: 'button', 'aria-label': en ? 'Close' : 'Schließen', onclick: closeTip }, svg(ICON.x))));
     var mean = h('div', { class: 'tip-m', id: 'tip-m' }), ex = h('div', { class: 'tip-ex', id: 'tip-ex' }), sent = h('div', { class: 'tip-s', id: 'tip-s' });
     tip.appendChild(mean); tip.appendChild(ex);
@@ -5309,7 +5314,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.0";
       var i = Math.floor(Math.random() * list.length);
       function draw() {
         ex.textContent = '';
-        ex.appendChild(h('p', { class: 'tip-ei', lang: tl, html: markWord(list[i].it, word, tl) }));
+        ex.appendChild(h('div', { class: 'tip-erow' }, h('p', { class: 'tip-ei', lang: tl, html: markWord(list[i].it, word, tl) }), sayBtn(list[i].it, tl)));
         ex.appendChild(h('p', { class: 'tip-ed' }, list[i].de));
         if (list.length > 1) ex.appendChild(h('button', { class: 'link tip-next', type: 'button', id: 'tip-next', onclick: function (e) { e.stopPropagation(); i = (i + 1) % list.length; draw(); } }, en ? 'Another sentence' : 'Anderer Satz'));
         placeTip(tip, el);
