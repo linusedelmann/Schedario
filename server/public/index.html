@@ -1486,7 +1486,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.2";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -6009,11 +6009,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.2";
   function aiCandidates(c, cur) {
     var v = cur.view;
     if (!c || !S.server || (g.navigator && g.navigator.onLine === false)) return [];
-    if (v.kind === 'gen' || v.kind === 'conj' || !(v.variant === '' || /^p:/.test(v.variant || ''))) return [];
+    var hear = v.kind === 'hear';   // Höraufgabe: das Diktat bleibt exakt, nur die Bedeutung wird nachgeprüft
+    if (v.kind === 'gen' || v.kind === 'conj' || !(hear || v.variant === '' || /^p:/.test(v.variant || ''))) return [];
     var out = [];
     v.fields.forEach(function (f, j) {
       var r = cur.results[j], val = String(cur.values[j] || '').trim();
-      if (!r || r.ok || r.accent || f.opts || val.length < 2 || val.length > 160) return;
+      if (!r || r.ok || r.accent || f.opts || val.length < 1 || val.length > 160 || (hear && !f.lenient)) return;
       out.push(j);
     });
     return out;
