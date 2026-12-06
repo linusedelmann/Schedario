@@ -1486,7 +1486,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.1";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.2";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -5892,7 +5892,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.1";
       var k = tl + '|' + text;
       if (mem[k]) return Promise.resolve(mem[k]);
       var req = new Request('https://tts.recap.invalid/' + encodeURIComponent(k));
-      var cacheP = g.caches ? g.caches.open('recap-tts-1').catch(function () { return null; }) : Promise.resolve(null);
+      var cacheP = g.caches ? g.caches.open('recap-tts-2').catch(function () { return null; }) : Promise.resolve(null);
       return cacheP.then(function (cache) {
         return (cache ? cache.match(req) : Promise.resolve(null)).then(function (hit) {
           if (hit) return hit.blob();
@@ -5902,7 +5902,12 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.1";
           return fetch(S.server.url.replace(/\/+$/, '') + '/api/tts', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, S.authHeaders(S.server)), body: JSON.stringify({ tl: tl, text: text }), signal: ctl ? ctl.signal : undefined })
             .then(function (r) {
               if (r.status === 503) app.ttsServer = false;   // auf dem Server (noch) kein Google-Key
-              if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) throw new Error('tts ' + r.status);
+              if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) {
+                return r.json().catch(function () { return null; }).then(function (j) {
+                  var e = new Error((j && j.error && j.error.message) || 'Vorlesen fehlgeschlagen (' + r.status + ').');
+                  e.server = r.status !== 503; throw e;
+                });
+              }
               return r.blob();
             }).then(function (b) { if (cache) cache.put(req, new Response(b, { headers: { 'content-type': 'audio/mpeg' } })).catch(function () {}); return b; });
         });
@@ -5915,7 +5920,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.1";
         if (my !== seq) return;
         var a = player(); a.src = url;
         var p = a.play(); if (p && p.catch) p.catch(function () { if (my === seq) device(item.text, item.tl); });
-      }).catch(function () { if (my === seq) device(item.text, item.tl); });
+      }).catch(function (e) {
+        if (my !== seq) return;
+        if (e && e.server) toast('Vorlesen von „' + item.text + '“ ging nicht: ' + e.message, 5000);   // Server-Fehler sichtbar machen, nicht still bleiben
+        device(item.text, item.tl);
+      });
     }
     function next() { if (!queue.length) return; playOne(queue.shift(), seq); }
     /* Einen oder mehrere Texte nacheinander vorlesen; muss aus einem Klick oder Tastendruck heraus aufgerufen werden */
@@ -5937,6 +5946,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.1";
       next();
     }
     if (g.speechSynthesis && g.speechSynthesis.addEventListener) g.speechSynthesis.addEventListener('voiceschanged', function () { bestCache = {}; });
+    if (g.caches) g.caches.delete('recap-tts-1').catch(function () {});   // alter Zwischenspeicher (konnte stumme Aufnahmen enthalten)
     /* Aufnahmen im Voraus laden (still), damit sie später auch offline in der guten Stimme da sind */
     var pending = {};
     function preload(texts, tl) {

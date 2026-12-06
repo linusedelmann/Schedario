@@ -21,21 +21,24 @@ const CHIRP = 'ar-XA bn-IN bg-BG hr-HR cs-CZ da-DK nl-NL en-GB en-US et-EE fi-FI
 export function cleanTts(t) {
   return String(t == null ? '' : t).replace(/\*+/g, '').replace(/_{2,}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TTS_MAX);
 }
+/* Sehr kurze Einzelwörter (z. B. „qui“) liefert die HD-Stimme manchmal stumm oder wie eine Abkürzung; mit Punkt klappt es */
+export const speakText = (text) => /^[^\s.!?…。！？]{1,4}$/u.test(text) ? text + '.' : text;
 export async function ttsKey(lang, text) {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([TTS_VERSION, lang, TTS_VOICE, TTS_RATE, text])));
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([TTS_VERSION, lang, TTS_VOICE, TTS_RATE, speakText(text)])));
   return [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 /* Eine Aufnahme bei Google bestellen; Ergebnis: MP3 als Base64 oder null */
 export async function synth(fetcher, key, lang, text) {
   const ask = (voice) => fetcher('https://texttospeech.googleapis.com/v1/text:synthesize', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ input: { text }, voice, audioConfig: { audioEncoding: 'MP3', speakingRate: TTS_RATE } })
+    body: JSON.stringify({ input: { text: speakText(text) }, voice, audioConfig: { audioEncoding: 'MP3', speakingRate: TTS_RATE } })
   });
   let r = CHIRP.indexOf(lang) >= 0 ? await ask({ languageCode: lang, name: lang + '-Chirp3-HD-' + TTS_VOICE }) : null;
   if (!r || r.status === 400) r = await ask({ languageCode: lang });   // keine HD-Stimme: Standardstimme der Sprache
   if (!r.ok) return { error: r.status, detail: (await r.text()).slice(0, 300) };
   const j = await r.json();
-  return j && j.audioContent ? { audio: j.audioContent } : { error: 502, detail: 'leere Antwort' };
+  if (!j || !j.audioContent || j.audioContent.length < 800) return { error: 502, detail: 'leere oder zu kurze Aufnahme' };   // < ca. 600 Byte: praktisch Stille
+  return { audio: j.audioContent };
 }
 export function fromB64(b64) {
   const bin = atob(b64), out = new Uint8Array(bin.length);
