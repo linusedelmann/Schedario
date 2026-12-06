@@ -435,6 +435,18 @@ export class Backend {
     const name = LANG_LIST[c.tl] ? LANG_LIST[c.tl][0] : c.tl;
     return { ok: true, u: me.u, key, ans, model: CHECK_MODEL, maxTokens: CHECK_MAX_TOKENS, prompt: checkPrompt(c, name) };
   }
+  /* Jemand meldet: „Stimmt nicht“ – die Antwort gilt für diese Karte ab jetzt für alle als falsch */
+  async checkReject(a, body) {
+    const me = await this.who(a);
+    if (me.fail) return Object.assign({ ok: false }, me.fail);
+    const c = cleanCheck(body);
+    if (!c) return Object.assign({ ok: false }, fail(400, 'bad_check', 'Ungültige Anfrage.'));
+    const key = 'chk:' + (await sha(checkKey(c))).slice(0, 32), ans = normAnswer(c.answer), e = this.db.kvGet(key) || { y: [], n: [] };
+    e.y = e.y.filter(x => x !== ans);
+    if (e.n.indexOf(ans) < 0) e.n.push(ans);
+    this.db.kvPut(key, e);
+    return { ok: true };
+  }
   /* Nach der Prüfung: abbuchen und das Urteil für alle merken (je Karte höchstens 40 richtige und 40 falsche Antworten) */
   checkFinish(u, key, ans, verdict, usage) {
     if (usage) this.charge(u, CHECK_MODEL, usage);

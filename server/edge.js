@@ -37,6 +37,11 @@ export async function handleFetch(req, env, deps) {
   if (path === '/api/v1/messages' || path === '/api/v1/models') return claude(req, env, deps, auth, url, path);
   if (path === '/api/lang/make' && req.method === 'POST') return makeLang(req, env, deps, auth);
   if (path === '/api/check' && req.method === 'POST') return checkAnswer(req, env, deps, auth);
+  if (path === '/api/check/no' && req.method === 'POST') {
+    let body = {}; try { body = JSON.parse((await req.text()) || '{}') || {}; } catch (e) { return json(400, err('bad_json', 'Ungültige Anfrage.'), req, env); }
+    const st = await deps.store().checkReject(auth, body);
+    return st.ok ? json(200, { ok: true }, req, env) : json(st.status, st.body, req, env);
+  }
   if (path === '/api/tts' && req.method === 'POST') return speak(req, env, deps, auth);
 
   const text = req.method === 'POST' ? await req.text() : '';

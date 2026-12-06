@@ -19,6 +19,7 @@ export class Store extends DurableObject {
   async langAbort(u, code, usage) { return this.backend.langAbort(u, code, usage); }
   async ttsStart(auth, key) { return this.backend.ttsStart(auth, key); }
   async ttsPut(key, b64) { return this.backend.ttsPut(key, b64); }
+  async checkReject(auth, body) { return this.backend.checkReject(auth, body); }
   async checkStart(auth, body) { return this.backend.checkStart(auth, body); }
   async checkFinish(u, key, ans, verdict, usage) { return this.backend.checkFinish(u, key, ans, verdict, usage); }
 }

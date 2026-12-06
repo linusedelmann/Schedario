@@ -1486,7 +1486,7 @@ details.admin summary { cursor: pointer; font-weight: 650; padding: 4px 0; color
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
+S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.4";
 /* Recap – eingebaute Sprachprofile (Englisch, Spanisch, Portugiesisch aus Portugal und Brasilien, Japanisch, Chinesisch).
    Format wie die Profile, die der Server für weitere Sprachen von Claude erstellen lässt (server/langs.js).
    Italienisch und Französisch sind von Hand gebaut (S.LANGS, S.PX) und haben zusätzlich Generatoren und Gegenteil-Listen. */
@@ -4653,6 +4653,23 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
   S.rebuildDecks = rebuildDecks;
   function upgrade() {
     rebuildDecks();
+    if (!app.meta.fixBello) {   // 2.13.4: falsch gelerntes „cattivo“ als Gegenteil von „bello“ entfernen
+      app.meta.fixBello = 1;
+      Object.keys(app.cards).forEach(function (id) {
+        var c = app.cards[id];
+        if (!c.x || c.x.t !== 'p') return;
+        var ch = false;
+        c.x.items.forEach(function (it) {
+          ['alt', 'falt'].forEach(function (k) {
+            if (!it[k]) return;
+            var bad = (S.norm(it.f) === 'bello' || S.norm(it.a) === 'bello') && it[k].some(function (x) { return S.norm(x) === 'cattivo'; });
+            if (bad) { it[k] = it[k].filter(function (x) { return S.norm(x) !== 'cattivo'; }); ch = true; }
+          });
+        });
+        if (ch) saveDeck(c.deck);
+      });
+      saveMeta();
+    }
     app.meta.decks.forEach(function (d) {      // Titel der Generator-Karten aktuell halten
       var ch = false;
       (app.order[d.id] || []).forEach(function (id) {
@@ -5717,7 +5734,8 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
           var spk = cur.checked && f.it && v.kind !== 'cloze' ? sayBtn(f.a, S.tlOf(c)) : null;
           if (spk && res && res.ok && !res.accent) { var inpEl = box.querySelector('input.inp'), wrap = h('div', { class: 'inp-wrap' }); if (inpEl) { inpEl.parentNode.insertBefore(wrap, inpEl); wrap.appendChild(inpEl); wrap.appendChild(spk); } spk = null; }
           if (res && (!res.ok || res.accent)) box.appendChild(feedback(f, cur.values[i], res, spk));
-          if (res && res.ai) box.appendChild(h('p', { class: 'also' }, 'Stimmt auch, ab jetzt immer. Musterlösung: ', h('span', { lang: f.it ? 'it' : null }, f.a)));
+          if (res && res.ai) box.appendChild(h('p', { class: 'also' }, 'Stimmt auch, ab jetzt immer. Musterlösung: ', h('span', { lang: f.it ? 'it' : null }, f.a),
+            !past ? h('button', { type: 'button', class: 'linkbtn small', id: 'ai-no-' + i, onclick: (function (jj) { return function () { rejectAi(jj); }; })(i) }, 'Stimmt nicht') : null));
           if (res && f.show && f.show.length) {
             var others = f.show.filter(function (t) { return S.norm(t) !== S.norm(cur.values[i]) && S.norm(t) !== S.norm(res.expected); }).slice(0, 2);
             if (others.length) box.appendChild(h('p', { class: 'also' }, 'Auch richtig: ', others.map(function (t, k) { return [k ? ' · ' : '', h('span', { lang: 'it' }, t)]; })));
@@ -6023,7 +6041,7 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
     var v = cur.view, f = v.fields[j], tl = S.tlOf(c), en = ((c.x && c.x.lang) || app.meta.settings.lang) === 'en';
     return { tl: tl, lang: en ? 'en' : 'de', topic: v.kind === 'pool' ? c.eyebrow : v.eyebrow,
       task: v.kind === 'pool' ? v.front : [plain(v.front), v.sub ? plain(v.sub) : ''].filter(Boolean).join(' – '),
-      label: plain(f.q ? f.q + ' (' + f.l + ')' : f.l || ''), mean: f.mean || '',
+      label: plain(f.q ? f.q + ' (' + f.l + ')' : f.l || ''), mean: f.mean || (f.lit && f.s) || '',
       expected: f.a, alts: (f.alt || []).slice(0, 12), answer: String(cur.values[j]).trim().replace(/\s+/g, ' '), target: !!f.it };
   }
   function aiVerify(c, cur, cand) {
@@ -6143,6 +6161,25 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
     u.regraded = true; u.correct = true;
     return true;
   }
+  function forgetAlt(c, view, j, answer) {
+    var f = view.fields[j], a = S.norm(answer), drop = function (list) { return (list || []).filter(function (x) { return S.norm(x) !== a; }); };
+    if (c.x && c.x.t === 'p' && f.item !== undefined && c.x.items[f.item]) {
+      var it = c.x.items[f.item]; it.alt = drop(it.alt); if (it.falt) it.falt = drop(it.falt); if (it.ai) it.ai = drop(it.ai);
+    } else if (c.fields && c.fields[j]) { c.fields[j].alt = drop(c.fields[j].alt); if (c.fields[j].ai) c.fields[j].ai = drop(c.fields[j].ai); }
+    if (f.alt) f.alt = drop(f.alt);
+    saveDeck(c.deck);
+  }
+  function rejectAi(j) {
+    var s = app.sess, cur = s && s.cur; if (!cur || !cur.results || !cur.results[j] || !cur.results[j].ai) return;
+    var c = app.cards[cur.id], body = aiPayload(c, cur, j);
+    forgetAlt(c, cur.view, j, body.answer);
+    cur.results[j] = S.checkField(cur.view.fields[j], cur.values[j], app.meta.settings.strict);
+    if (cur.results[j].ok) cur.results[j] = { ok: false, accent: false, expected: cur.view.fields[j].a };
+    cur.correct = cur.results.every(function (r) { return r.ok; });
+    aiSeen[JSON.stringify([body.tl, body.task, body.label, body.expected, S.norm(body.answer)])] = false;
+    S.srv('/api/check/no', body).catch(function () {});
+    render(); focusNext();
+  }
   function rememberAlt(c, view, j, answer) {
     var f = view.fields[j], a = String(answer || '').trim();
     if (!a) return;
@@ -6152,9 +6189,11 @@ S = globalThis.S = globalThis.S || {}; S.VERSION = "2.13.3";
       var flip = S.norm(f.a) === S.norm(it.f) && S.norm(f.a) !== S.norm(it.a), key = flip ? 'falt' : 'alt';
       if ((it[key] || []).some(function (x) { return S.norm(x) === S.norm(a); })) return;
       it[key] = (it[key] || []).concat([a]);
+      it.ai = (it.ai || []).concat([a]);   // von der Nachprüfung gelernt (kann mit „Stimmt nicht“ zurückgenommen werden)
     } else if (!view.variant && c.fields && c.fields[j] && c.fields[j].a === f.a) {
       if ((c.fields[j].alt || []).some(function (x) { return S.norm(x) === S.norm(a); })) return;
       c.fields[j].alt = (c.fields[j].alt || []).concat([a]);
+      c.fields[j].ai = (c.fields[j].ai || []).concat([a]);
     } else return;
     saveDeck(c.deck);
   }
